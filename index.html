@@ -362,15 +362,18 @@ const APPSHEET_DATA_TYPES = [
   'LatLong', 'Address', 'Image', 'File', 'Signature', 'Color', 'Url', 'Ref', 'Progress'
 ];
 
-const MENU_GROUPS = ['Daily Work', 'CRM', 'Master', 'Data', 'Reports', 'Users & Settings'];
+const MENU_GROUPS = ['Daily Work', 'CRM', 'Master', 'Data', 'Reports', 'History', 'Users & Settings'];
 const ALL_MODULES = [
   { id: 'dashboard', label: 'Dashboard', group: 'Daily Work', icon: 'layout-dashboard' },
+  { id: 'day-log', label: 'Day Start / End', group: 'Daily Work', icon: 'sunrise' },
   { id: 'tour-plan', label: 'Tour Plan', group: 'Daily Work', icon: 'calendar-days' },
   { id: 'in-visit', label: 'IN Visit', group: 'Daily Work', icon: 'log-in' },
   { id: 'out-visit', label: 'OUT Visit', group: 'Daily Work', icon: 'log-out' },
   { id: 'customer-calling', label: 'Customer Calls', group: 'Daily Work', icon: 'phone-call' },
+  { id: 'expenses', label: 'Expenses / TA-DA', group: 'Daily Work', icon: 'receipt-indian-rupee' },
   { id: 'crm-calling', label: 'CRM Follow-ups', group: 'CRM', icon: 'headset' },
   { id: 'master-book', label: 'Party Master', group: 'Master', icon: 'book-open' },
+  { id: 'party-add', label: 'Add Party', group: 'Master', icon: 'user-plus' },
   { id: 'gst-lookup', label: 'GST Lookup', group: 'Master', icon: 'search-check' },
   { id: 'party-profile', label: 'Party Profile', group: 'Reports', icon: 'building-2' },
   { id: 'broker-book', label: 'Broker Master', group: 'Master', icon: 'briefcase' },
@@ -380,6 +383,9 @@ const ALL_MODULES = [
   { id: 'accounts-merger', label: 'Merge Duplicates', group: 'Data', icon: 'combine' },
   { id: 'backup-center', label: 'Backups', group: 'Data', icon: 'archive' },
   { id: 'reports', label: 'Reports', group: 'Reports', icon: 'bar-chart-3' },
+  { id: 'targets', label: 'Targets', group: 'Reports', icon: 'target' },
+  { id: 'party-ageing', label: 'Party Ageing', group: 'Reports', icon: 'hourglass' },
+  { id: 'history-log', label: 'History Log', group: 'History', icon: 'scroll-text' },
   { id: 'audit-logs', label: 'Audit Log', group: 'Reports', icon: 'history' },
   { id: 'salesperson-book', label: 'Users', group: 'Users & Settings', icon: 'users' },
   { id: 'party-allotment', label: 'Party Allotment', group: 'Users & Settings', icon: 'user-plus' },
@@ -527,6 +533,19 @@ function migratePerms(perms) {
   };
   const out = {};
   ROLES.forEach(r => { out[r] = src[r] || defs[r](); });
+  // Modules added in v10.4: roles get these defaults until Admin changes them.
+  const F = { view: true, create: true, edit: true, exp: true }, VC = { view: true, create: true, exp: true }, VE = { view: true, edit: true, exp: true };
+  const NEW_PERMS = {
+    'day-log': { 'Sales Executive': F, 'Sales Leader': F, 'CRM Department': F, 'HOD': V, 'Accounts': V },
+    'expenses': { 'Sales Executive': VC, 'Sales Leader': VC, 'CRM Department': VC, 'HOD': VE, 'Accounts': VE },
+    'targets': { 'Sales Executive': R, 'Sales Leader': V, 'HOD': VE, 'Accounts': V, 'CRM Department': R },
+    'party-ageing': { 'Sales Executive': V, 'Sales Leader': V, 'HOD': V, 'Accounts': V, 'CRM Department': V },
+    'history-log': { 'Sales Executive': V, 'Sales Leader': V, 'HOD': V, 'Accounts': V, 'CRM Department': V }
+  };
+  ROLES.forEach(r => {
+    if (r === 'Admin' || !out[r]) return;
+    Object.keys(NEW_PERMS).forEach(m => { if (!src[r] || !src[r][m]) out[r][m] = Object.assign({}, blank, NEW_PERMS[m][r] || {}); });
+  });
   Object.keys(src).forEach(r => { if (!out[r]) out[r] = src[r]; });
   return out;
 }
@@ -800,7 +819,7 @@ let gstPrefill = null;
 function gstCreate(kind) {
   if (!gstLookupResult) return;
   gstPrefill = { kind, data: gstLookupResult.data, full: gstLookupResult.full };
-  if (kind === 'party') { editingPartyId = null; masterViewMode = 'add'; navigate('master-book'); }
+  if (kind === 'party') navigate('party-add');
   else { editingBrokerId = null; navigate('broker-book'); }
   setTimeout(() => {
     if (!gstPrefill) return;
@@ -830,17 +849,18 @@ function gstSettingsHtml() {
 // ---- Dashboard export
 function exportDashboard(fmt) {
   const today = getTodayISO();
-  const ins = visibleInVisits(), outs = visibleOutVisits();
-  const todayIns = ins.filter(v => recDateISO(v) === today);
+  const ins = dIns(), outs = dOuts();
+  const todayIns = dIns({ noDate: true }).filter(v => recDateISO(v) === today);
   const orders = outs.filter(o => o.orderStatus === 'YES');
   const rows = [
+    { Section: 'Filters', Item: dashFilterText(), Detail: '', Value: '' },
     { Section: 'Summary', Item: 'IN visits (all)', Detail: '', Value: ins.length },
     { Section: 'Summary', Item: 'IN visits today', Detail: today, Value: todayIns.length },
     { Section: 'Summary', Item: 'Pending OUT', Detail: '', Value: ins.filter(v => v.status === 'Pending OUT').length },
     { Section: 'Summary', Item: 'Orders', Detail: '', Value: orders.length },
     { Section: 'Summary', Item: 'Order qty', Detail: '', Value: orders.reduce((n, o) => n + Number(o.qty || 0), 0) },
-    { Section: 'Summary', Item: 'Customer calls', Detail: '', Value: state.customerCalls.filter(c => canSeePerson(c.personName)).length },
-    { Section: 'Summary', Item: 'Parties', Detail: '', Value: reportParties().length }
+    { Section: 'Summary', Item: 'Customer calls', Detail: '', Value: dCalls().length },
+    { Section: 'Summary', Item: 'Parties', Detail: '', Value: dParties().length }
   ].concat(todayIns.map(v => ({ Section: 'Today', Item: partyLabel(v) || v.partyName, Detail: `${v.inNo} • ${v.personName} • ${recTime(v)}`, Value: v.status })));
   const title = 'Dashboard ' + today;
   if (fmt === 'csv') exportToCSV('Dashboard_' + today + '.csv', rows);
@@ -849,7 +869,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '10.2.0';
+const APP_VERSION = '10.4.0';
 function appPlatform() {
   if (window.AndroidBridge || /AmbikaCRM-Android/.test(navigator.userAgent)) return 'android';
   if (location.hostname === '127.0.0.1' && location.port === '47811') return 'windows';
@@ -1212,6 +1232,9 @@ function _defaultStateRaw() {
     },
     idPool: {},
     tours: [],
+    expenses: [],
+    dayLogs: [],
+    targets: [],
     tableCols: {},
     currentModule: 'dashboard',
     settingsSubTab: 'fields',
@@ -1411,7 +1434,7 @@ function _defaultStateRaw() {
     ],
     formSettings: {
       gpsMandatory: true,
-      geofenceMeters: 500,
+      geofenceMeters: 200,
       autoFillFromMaster: true,
       allowOfflineSubmit: true,
       requireVisitingCard: false,
@@ -1570,6 +1593,7 @@ function canAccess(moduleId, action = 'view') {
   if (user.role === 'Admin') return true;
   if (moduleId === 'ledger-mapping' || moduleId === 'accounts-merger') return false;
   if (moduleId === 'app-updates' && action === 'view') return true;
+  if (moduleId === 'party-add') return action === 'view' ? canAccess('master-book', 'create') : canAccess('master-book', action);
   if (moduleId === 'gst-lookup') return action === 'view' && (canAccess('master-book', 'create') || canAccess('broker-book', 'create'));
   const uOver = state.userPermissions && state.userPermissions[user.username] && state.userPermissions[user.username][moduleId];
   if (uOver && uOver[action] !== undefined) return !!uOver[action];
@@ -1579,9 +1603,9 @@ function canAccess(moduleId, action = 'view') {
 }
 
 // IDs come from a pool reserved on the server, so two devices never create the same ID.
-const ID_PREFIX = { party: 'PTY-', broker: 'BRK-', allotment: 'ALT-', inNo: 'IN_' };
-const ID_SEQ_KEY = { party: 'partySeq', broker: 'brokerSeq', allotment: 'allotmentSeq', inNo: 'inSeq' };
-const ID_DEFAULT_SEQ = { party: 1005, broker: 1003, allotment: 1005, inNo: 4372 };
+const ID_PREFIX = { party: 'PTY-', broker: 'BRK-', allotment: 'ALT-', inNo: 'IN_', outNo: 'OUT_', ccNo: 'CUS_CALL_', crmNo: 'CRM_CALL_', expNo: 'EXP_' };
+const ID_SEQ_KEY = { party: 'partySeq', broker: 'brokerSeq', allotment: 'allotmentSeq', inNo: 'inSeq', outNo: 'outSeq', ccNo: 'ccSeq', crmNo: 'crmSeq', expNo: 'expSeq' };
+const ID_DEFAULT_SEQ = { party: 1005, broker: 1003, allotment: 1005, inNo: 4372, outNo: 1000, ccNo: 1000, crmNo: 1000, expNo: 1000 };
 function takeId(kind) {
   if (!state.idPool) state.idPool = {};
   const pool = state.idPool[kind] || (state.idPool[kind] = []);
@@ -1610,7 +1634,7 @@ async function refillIdPool() {
   if (_refillBusy || !isCloud() || !state.session || !navigator.onLine) return;
   _refillBusy = true;
   try {
-    const want = { party: 15, broker: 5, allotment: 10, inNo: 25 };
+    const want = { party: 15, broker: 5, allotment: 10, inNo: 25, outNo: 25, ccNo: 25, crmNo: 25, expNo: 10 };
     const counts = {};
     Object.keys(want).forEach(k => { const have = (state.idPool[k] || []).length; if (have < want[k]) counts[k] = want[k] - have; });
     if (!Object.keys(counts).length) return;
@@ -1622,6 +1646,22 @@ async function refillIdPool() {
   } catch (e) { /* offline: try later */ } finally { _refillBusy = false; }
 }
 function generateUniquePartyId() { return takeId('party'); }
+// Strip at the top of every form: the unique ID this entry will get and the live date & time.
+function formMetaBar(id) {
+  return `<div class="form-meta flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl text-[11px]" style="border:1px dashed var(--line)">
+    <span>Unique ID: <b class="font-mono">${escapeHtml(String(id || '(auto)'))}</b></span>
+    <span>Date &amp; time: <b class="live-ts font-mono">${escapeHtml(getNowFormatted())}</b></span></div>`;
+}
+function tickLiveTs() { const t = getNowFormatted(); document.querySelectorAll('.live-ts').forEach(el => { el.textContent = t; }); }
+// Recording file name: <unique ID>_<party name>_<YYYYMMDD_HHMMSS>.<ext>
+function recordingFileName(uniqueId, partyName, original) {
+  const ext = (String(original || '').match(/\.([a-z0-9]{1,5})$/i) || [, 'mp3'])[1].toLowerCase();
+  const party = String(partyName || 'PARTY').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'PARTY';
+  const d = new Date();
+  const p2 = n => String(n).padStart(2, '0');
+  const ts = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
+  return `${uniqueId}_${party}_${ts}.${ext}`;
+}
 function generateUniqueBrokerId() { return takeId('broker'); }
 function generateUniqueAllotmentId() { return takeId('allotment'); }
 function applyTheme(themeName) {
@@ -1939,6 +1979,13 @@ function openModal(title, htmlContent) {
   if (window.lucide) lucide.createIcons();
 }
 
+// Phone back key (Android app): close a window, else go to the dashboard; false = leave the app.
+window.androidBack = function () {
+  const m = document.getElementById('app-modal');
+  if (m && !m.classList.contains('hidden')) { closeModal(); return true; }
+  if (state.session && state.currentModule !== 'dashboard') { navigate('dashboard'); return true; }
+  return false;
+};
 function closeModal() {
   const m = document.getElementById('app-modal');
   m.classList.add('hidden');
@@ -2083,6 +2130,12 @@ function runReportExport(key, fmt, title) {
     erpAllotments: state.erpAllotments,
     appAllotments: state.parties.map(p => ({ AllotmentAppID: p.allotmentId || '—', PartyAppID: p.partyId, PartyName: p.partyName, City: p.city, Salesperson: p.allottedTo || 'Unassigned', ERPAllotmentID: p.erpAllotmentId || 'Unmapped', ERPSalesmanCode: p.erpSalesmanCode || '—', Status: p.allotmentMappingStatus || 'Pending' })),
     auditLogs: state.auditLogs,
+    historyLog: historyRows(),
+    expenses: expenseRows(),
+    dayLogs: dayLogRows(),
+    ageing: ageingRows(),
+    targets: targetRows(),
+    dataAudit: dataAuditRows(),
     snapshots: state.snapshots.map(({ payload, ...rest }) => rest),
     allotment: (isAdmin() ? state.parties : reportParties()).map(p => ({ PartyID: p.partyId, PartyName: p.partyName, City: p.city, State: p.state, Broker: p.brokerName, AllottedSP: p.allottedTo || 'Unassigned', MappingStatus: p.mappingStatus }))
   };
@@ -2315,6 +2368,18 @@ function recordAudit(moduleName, actionType, recordId, summary, beforeObj = null
   if (!state.auditLogs) state.auditLogs = [];
   state.auditLogs.unshift(aud);
   if (state.auditLogs.length > 300) state.auditLogs = state.auditLogs.slice(0, 300);
+  // Small permanent list of what this device created (for the nightly data check).
+  if (actionType === 'CREATE' && typeof AUDIT_TABLES !== 'undefined' && AUDIT_TABLES[moduleName]) {
+    if (!state.createdIndex) state.createdIndex = [];
+    state.createdIndex.push({ m: moduleName, r: String(recordId || ''), id: afterObj && afterObj.id ? afterObj.id : '', t: aud.tsIso, ts: aud.timestamp, by: u.username, s: String(summary || '').slice(0, 160) });
+    if (state.createdIndex.length > 6000) state.createdIndex = state.createdIndex.slice(-6000);
+  }
+  if (/DELETE|MERGE/.test(String(actionType))) {
+    if (!state.deletedIndex) state.deletedIndex = [];
+    state.deletedIndex.push(String(recordId || ''));
+    if (beforeObj && beforeObj.id) state.deletedIndex.push(String(beforeObj.id));
+    if (state.deletedIndex.length > 6000) state.deletedIndex = state.deletedIndex.slice(-6000);
+  }
   enqueueSync('Audit_Log', aud);
 }
 function recordAuditLocalOnly(moduleName, actionType) {
@@ -2412,7 +2477,7 @@ function enqueueSync(sheet, record, media = null, mode = null) {
     pending.queuedAt = getNowFormatted();
     pending.failed = false;
   } else {
-    state.offlineQueue.push({ qid: uid('Q'), op, sheet, key, record: clean, media, queuedAt: getNowFormatted(), attempts: 0 });
+    state.offlineQueue.push({ qid: uid('Q'), op, sheet, key, record: clean, media, queuedAt: getNowFormatted(), queuedIso: nowIso(), attempts: 0 });
   }
   saveState();
   scheduleSync();
@@ -2578,6 +2643,7 @@ async function pullFromServer(silent = true) {
     if (st.menuConfig) state.menuConfig = Object.assign(getDefaultState().menuConfig, st.menuConfig);
     if (Array.isArray(st.appReleases)) state.appReleases = st.appReleases;
     if (st.branding && typeof st.branding === 'object') { state.branding = st.branding; applyBranding(); }
+    if (st.uiLook && typeof st.uiLook === 'object') { state.uiLook = st.uiLook; applyUiLook(); }
     if (d.fieldSchemas && Object.keys(d.fieldSchemas).length) state.fieldSchemas = Object.assign(state.fieldSchemas, d.fieldSchemas);
     if (res.user && state.session) { state.session.user.role = res.user.role; state.session.user.fullName = res.user.fullName; state.activeUser = res.user.fullName; }
     // Re-apply changes that are still waiting in the queue so nothing disappears from the screen.
@@ -2782,7 +2848,12 @@ function getMenuModules() {
   const order = Array.isArray(cfg.order) && cfg.order.length ? cfg.order : ALL_MODULES.map(m => m.id);
   const list = [];
   order.forEach(id => { const m = ALL_MODULES.find(x => x.id === id); if (m) list.push(m); });
-  ALL_MODULES.forEach(m => { if (!list.includes(m)) list.push(m); });
+  // New menu items (not in a saved order yet) go right after the item before them in the default list.
+  ALL_MODULES.forEach((m, i) => {
+    if (list.includes(m)) return;
+    const prev = i > 0 ? list.indexOf(ALL_MODULES[i - 1]) : -1;
+    if (prev >= 0) list.splice(prev + 1, 0, m); else list.push(m);
+  });
   return list.map(m => ({
     id: m.id, icon: m.icon,
     label: (cfg.labels && cfg.labels[m.id]) || m.label,
@@ -2871,7 +2942,7 @@ function renderFastActions() {
   const bar = document.getElementById('fast-actions');
   const wrap = document.getElementById('fast-actions-wrap');
   if (!bar) return;
-  const on = !!(state.menuConfig && state.menuConfig.fastBar);
+  const on = false; // quick-action bar removed (v10.3); keyboard shortcuts still work
   if (wrap) wrap.classList.toggle('hidden', !on || !state.session);
   if (!on) { bar.innerHTML = ''; return; }
   const items = [
@@ -2879,7 +2950,7 @@ function renderFastActions() {
     ['out-visit', 'OUT Visit', 'Alt+3', "navigate('out-visit')"],
     ['customer-calling', 'Customer Call', 'Alt+4', "navigate('customer-calling')"],
     ['crm-calling', 'CRM Follow-up', 'Alt+5', "navigate('crm-calling')"],
-    ['master-book', 'New Party', 'Alt+M', "masterViewMode='add'; editingPartyId=null; navigate('master-book');"]
+    ['master-book', 'New Party', 'Alt+M', "navigate('party-add');"]
   ].filter(i => canAccess(i[0], i[0] === 'master-book' ? 'create' : 'view') && !(state.menuConfig?.hidden || {})[i[0]]);
   bar.innerHTML = items.map(i =>
     `<button type="button" onclick="${i[3]}" class="chip shrink-0"><i data-lucide="plus" class="w-3 h-3"></i>${i[1]}<span class="kbd">${i[2]}</span></button>`
@@ -2909,6 +2980,7 @@ function renderCurrentModule() {
     'out-visit': ['OUT Visit', 'Close an open visit and record the order'],
     'customer-calling': ['Customer Calls', 'Log sales calls and recordings'],
     'crm-calling': ['CRM Follow-ups', 'Follow-ups due, overdue and done'],
+    'party-add': ['Add Party', 'New party with GSTIN, location and visiting card'],
     'master-book': ['Party Master', 'All parties with ID, GSTIN, location and card'],
     'broker-book': ['Brokers', 'Brokers, contacts and GST details'],
     'ledger-mapping': ['ERP Mapping', 'Give each party its ERP ID and salespersons'],
@@ -2919,6 +2991,11 @@ function renderCurrentModule() {
     'erp-import': ['Bulk Upload', 'Party master and allotted parties from Excel'],
     'reports': ['Reports', 'Filter, view and export'],
     'audit-logs': ['Audit Log', 'Who changed what and when'],
+    'day-log': ['Day Start / End', 'Attendance and GPS route'],
+    'expenses': ['Expenses / TA-DA', 'Claims with bill photo and approval'],
+    'targets': ['Targets', 'Monthly target vs achievement'],
+    'party-ageing': ['Party Ageing', 'Parties with no visit or call for 30 / 60 / 90 days'],
+    'history-log': ['History Log', 'Every action with serial number — audit file and nightly data check'],
     'backup-center': ['Backups', 'Snapshots and full backup / restore'],
     'accounts-merger': ['Merge Duplicates', 'Merge duplicate parties, brokers or users'],
     'gst-lookup': ['GST Lookup', 'Fetch party details from a GST number'],
@@ -2929,8 +3006,10 @@ function renderCurrentModule() {
   document.getElementById('page-title').textContent = meta[0];
   document.getElementById('page-subtitle').textContent = meta[1];
   applyBranding();
+  if (!document.getElementById('ui-look-style')) applyUiLook();
 
   const main = document.getElementById('main-content');
+  main.dataset.module = state.currentModule;
   if (!state.session) { main.innerHTML = ''; return; }
   if (!canAccess(state.currentModule, 'view')) state.currentModule = 'dashboard';
   switch (state.currentModule) {
@@ -2940,7 +3019,8 @@ function renderCurrentModule() {
     case 'out-visit': renderOutVisit(main); break;
     case 'customer-calling': renderCustomerCalling(main); break;
     case 'crm-calling': renderCrmCalling(main); break;
-    case 'master-book': renderMasterBook(main); break;
+    case 'master-book': if (masterViewMode === 'add' && !editingPartyId) masterViewMode = 'book'; renderMasterBook(main); break;
+    case 'party-add': editingPartyId = null; masterViewMode = 'add'; renderMasterBook(main); break;
     case 'broker-book': renderBrokerBook(main); break;
     case 'ledger-mapping': renderLedgerMapping(main); break;
     case 'salesperson-book': renderSalespersonBook(main); break;
@@ -2950,6 +3030,11 @@ function renderCurrentModule() {
     case 'erp-import': renderErpImport(main); break;
     case 'reports': renderReports(main); break;
     case 'audit-logs': renderAuditLogs(main); break;
+    case 'day-log': renderDayLog(main); break;
+    case 'expenses': renderExpenses(main); break;
+    case 'targets': renderTargets(main); break;
+    case 'party-ageing': renderPartyAgeing(main); break;
+    case 'history-log': renderHistoryLog(main); break;
     case 'backup-center': renderBackupCenter(main); break;
     case 'accounts-merger': renderAccountsMerger(main); break;
     case 'app-updates': renderAppUpdates(main); break;
@@ -2963,32 +3048,167 @@ function renderCurrentModule() {
 // ============================================================================
 // 7. DASHBOARD
 // ============================================================================
+// ---- Dashboard filters (date, salesperson, department, segment, state, city, customer, party type, order).
+function dashF() {
+  if (!state.dashFilter) state.dashFilter = {};
+  return state.dashFilter;
+}
+function dashPartyOf(r) { return r && r.partyId ? state.parties.find(p => p.partyId === r.partyId) : null; }
+function dashUserOf(name) { return state.salespersons.find(s => normStrict(s.fullName) === normStrict(name)); }
+function dashKeep(r, opts = {}) {
+  const f = dashF();
+  if (!opts.noDate && (f.from || f.to)) { const d = recDateISO(r); if (!d || (f.from && d < f.from) || (f.to && d > f.to)) return false; }
+  if (f.person && normStrict(r.personName) !== normStrict(f.person)) return false;
+  if (f.dept || f.segment) { const u = dashUserOf(r.personName); if (!u || (f.dept && u.department !== f.dept) || (f.segment && u.segment !== f.segment)) return false; }
+  const p = dashPartyOf(r);
+  if (f.party && r.partyId !== f.party) return false;
+  if (f.state && normStrict(r.state || (p && p.state)) !== normStrict(f.state)) return false;
+  if (f.city && normStrict(r.city || (p && p.city)) !== normStrict(f.city)) return false;
+  if (f.partyType && (!p || p.partyType !== f.partyType)) return false;
+  return true;
+}
+function dIns(o) { return visibleInVisits().filter(r => dashKeep(r, o)); }
+function dOuts(o) { const f = dashF(); return visibleOutVisits().filter(r => dashKeep(r, o) && (!f.order || r.orderStatus === f.order)); }
+function dCalls(o) { return visibleCalls().filter(r => dashKeep(r, o)); }
+function dCrm(o) { return visibleCrm().filter(r => dashKeep(r, o)); }
+function dParties() {
+  const f = dashF();
+  return reportParties().filter(p => (!f.party || p.partyId === f.party) && (!f.state || normStrict(p.state) === normStrict(f.state)) && (!f.city || normStrict(p.city) === normStrict(f.city))
+    && (!f.partyType || p.partyType === f.partyType) && (!f.person || isAllottedTo(p, f.person))
+    && (!(f.dept || f.segment) || allottedList(p).some(n => { const u = dashUserOf(n); return u && (!f.dept || u.department === f.dept) && (!f.segment || u.segment === f.segment); })));
+}
+function dTeam() {
+  const f = dashF();
+  return visibleTeam().filter(s => (!f.person || normStrict(s.fullName) === normStrict(f.person)) && (!f.dept || s.department === f.dept) && (!f.segment || s.segment === f.segment));
+}
+function setDashFilter(k, v) {
+  const f = dashF();
+  if (v) f[k] = v; else delete f[k];
+  if (k === 'state') delete f.city;
+  saveState();
+  renderCurrentModule();
+}
+function setDashRange(kind) {
+  const f = dashF();
+  const today = getTodayISO();
+  const back = n => { const d = new Date(today + 'T00:00:00'); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); };
+  if (kind === 'today') { f.from = today; f.to = today; }
+  else if (kind === '7') { f.from = back(6); f.to = today; }
+  else if (kind === '30') { f.from = back(29); f.to = today; }
+  else if (kind === 'month') { f.from = today.slice(0, 8) + '01'; f.to = today; }
+  else { delete f.from; delete f.to; }
+  saveState();
+  renderCurrentModule();
+}
+function clearDashFilters() { state.dashFilter = {}; saveState(); renderCurrentModule(); }
+function dashFilterText() {
+  const f = dashF();
+  const pn = f.party && state.parties.find(p => p.partyId === f.party);
+  const parts = [
+    f.from || f.to ? `Date: ${fmtDateIN(f.from) || '…'} to ${fmtDateIN(f.to) || '…'}` : 'Date: all',
+    f.person && 'Salesperson: ' + f.person, f.dept && 'Department: ' + f.dept, f.segment && 'Segment: ' + f.segment,
+    f.state && 'State: ' + f.state, f.city && 'City: ' + f.city, pn && 'Customer: ' + partyLabel(pn), f.partyType && 'Party type: ' + f.partyType,
+    f.order && 'Order: ' + f.order
+  ].filter(Boolean);
+  return parts.join(' • ');
+}
+function dashFilterBarHtml() {
+  const f = dashF();
+  const v = visiblePeople();
+  const many = !v || v.size > 1;
+  const parties = reportParties();
+  const states = [...new Set(parties.map(p => String(p.state || '').toUpperCase()).filter(Boolean))].sort();
+  const cities = [...new Set(parties.filter(p => !f.state || normStrict(p.state) === normStrict(f.state)).map(p => String(p.city || '').toUpperCase()).filter(Boolean))].sort();
+  const sel = (k, label, opts) => `<div><label class="field-label">${label}</label><select class="input-dark !py-1.5 text-xs" onchange="setDashFilter(${jsArg(k)}, this.value)"><option value="">All</option>${opts.map(o => { const [val, txt] = Array.isArray(o) ? o : [o, o]; return `<option value="${escapeHtml(val)}" ${String(f[k] || '') === String(val) ? 'selected' : ''}>${escapeHtml(txt)}</option>`; }).join('')}</select></div>`;
+  const active = Object.keys(f).filter(k => f[k]).length;
+  const rangeBtn = (k, t) => `<button type="button" onclick="setDashRange(${jsArg(k)})" class="chip !h-7 text-[11px]">${t}</button>`;
+  return `<details class="glass-card rounded-2xl p-3" ${active ? 'open' : ''}>
+    <summary class="cursor-pointer flex items-center gap-2 text-xs font-bold select-none"><i data-lucide="filter" class="w-4 h-4"></i> Filters ${active ? `<span class="nav-count">${active}</span>` : ''}<span class="font-normal text-slate-400 truncate">${escapeHtml(dashFilterText())}</span></summary>
+    <div class="mt-3 space-y-3">
+      <div class="flex flex-wrap items-end gap-2">
+        <div><label class="field-label">From</label><input type="date" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.from || '')}" onchange="setDashFilter('from', this.value)" /></div>
+        <div><label class="field-label">To</label><input type="date" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.to || '')}" onchange="setDashFilter('to', this.value)" /></div>
+        ${rangeBtn('today', 'Today')}${rangeBtn('7', '7 days')}${rangeBtn('30', '30 days')}${rangeBtn('month', 'This month')}${rangeBtn('all', 'All dates')}
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-8 gap-2">
+        ${many ? sel('person', 'Salesperson / user', visibleTeam().map(s => s.fullName)) : ''}
+        ${many ? sel('dept', 'Department', state.formSettings.departments || []) : ''}
+        ${many ? sel('segment', 'Segment', state.formSettings.segments || []) : ''}
+        ${sel('state', 'State', states)}
+        ${sel('city', 'City', cities)}
+        ${sel('party', 'Customer', parties.slice().sort((a, b) => partyLabel(a).localeCompare(partyLabel(b))).map(p => [p.partyId, partyLabel(p)]))}
+        ${sel('partyType', 'Party type', state.formSettings.partyTypes || [])}
+        ${sel('order', 'Order', [['YES', 'Order received'], ['NO', 'No order']])}
+      </div>
+      ${active ? `<button type="button" onclick="clearDashFilters()" class="btn !h-8 text-[11px]">Clear all filters</button>` : ''}
+    </div>
+  </details>`;
+}
+// Printable dashboard (Print / Save as PDF): KPIs, charts and summaries with the filters used.
+function printDashboard() {
+  const b = branding();
+  const ins = dIns(), outs = dOuts(), calls = dCalls(), crm = dCrm(), parties = dParties();
+  const orders = outs.filter(o => o.orderStatus === 'YES');
+  const kpis = [['IN visits', ins.length], ['OUT visits', outs.length], ['Orders', orders.length], ['Order qty', orders.reduce((n, o) => n + Number(o.qty || 0), 0).toLocaleString('en-IN')],
+    ['Customer calls', calls.length], ['CRM follow-ups', crm.length], ['Pending OUT', ins.filter(v => v.status === 'Pending OUT').length], ['Parties', parties.length]];
+  const charts = [...document.querySelectorAll('#main-content canvas')].map(c => { try { return c.toDataURL('image/png'); } catch (e) { return ''; } }).filter(Boolean);
+  const byPerson = dTeam().map(s => ({ n: s.fullName, i: ins.filter(v => v.personName === s.fullName).length, o: outs.filter(v => v.personName === s.fullName).length, q: orders.filter(v => v.personName === s.fullName).reduce((n, v) => n + Number(v.qty || 0), 0), c: calls.filter(v => v.personName === s.fullName).length }))
+    .filter(r => r.i || r.o || r.c);
+  const cityMap = {};
+  ins.forEach(v => { const c = String(v.city || '—').toUpperCase(); cityMap[c] = (cityMap[c] || 0) + 1; });
+  const byCity = Object.entries(cityMap).sort((a, b) => b[1] - a[1]).slice(0, 15);
+  const th = 'style="border:1px solid #cbd5e1;padding:4px 6px;background:#f1f5f9;text-align:left"', td = 'style="border:1px solid #cbd5e1;padding:4px 6px"';
+  document.getElementById('print-area').innerHTML = `
+    <div style="font-family:Inter,Arial,sans-serif;color:#0f172a;font-size:11px">
+      <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:8px">
+        <div style="display:flex;align-items:center;gap:8px">${b.logo ? `<img src="${escapeHtml(safeImgSrc(b.logo))}" style="width:34px;height:34px;border-radius:8px" />` : ''}<div><div style="font-size:16px;font-weight:800">${escapeHtml(b.name)}</div><div style="font-weight:600;color:#334155">Dashboard report</div></div></div>
+        <div style="text-align:right;color:#475569"><div>Printed: ${escapeHtml(getNowFormatted())}</div><div>By: ${escapeHtml(getCurrentUserObj().fullName)}</div></div>
+      </div>
+      <div style="margin-bottom:8px;color:#334155"><b>Filters:</b> ${escapeHtml(dashFilterText())}</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:10px">${kpis.map(k => `<div style="border:1px solid #cbd5e1;border-radius:8px;padding:6px 8px"><div style="color:#475569">${k[0]}</div><div style="font-size:16px;font-weight:800">${k[1]}</div></div>`).join('')}</div>
+      ${charts.length ? `<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px">${charts.map(c => `<img src="${c}" style="width:100%;border:1px solid #e2e8f0;border-radius:8px;background:#0f172a" />`).join('')}</div>` : ''}
+      <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px">
+        <table style="border-collapse:collapse;width:100%"><thead><tr><th ${th}>Salesperson</th><th ${th}>IN</th><th ${th}>OUT</th><th ${th}>Order qty</th><th ${th}>Calls</th></tr></thead>
+          <tbody>${byPerson.map(r => `<tr><td ${td}>${escapeHtml(r.n)}</td><td ${td}>${r.i}</td><td ${td}>${r.o}</td><td ${td}>${r.q.toLocaleString('en-IN')}</td><td ${td}>${r.c}</td></tr>`).join('') || `<tr><td ${td} colspan="5">No activity</td></tr>`}</tbody></table>
+        <table style="border-collapse:collapse;width:100%"><thead><tr><th ${th}>City</th><th ${th}>IN visits</th></tr></thead>
+          <tbody>${byCity.map(r => `<tr><td ${td}>${escapeHtml(r[0])}</td><td ${td}>${r[1]}</td></tr>`).join('') || `<tr><td ${td} colspan="2">—</td></tr>`}</tbody></table>
+      </div>
+    </div>`;
+  openModal('Dashboard — Print / Save PDF', `<div class="space-y-3">
+    <div class="flex items-center justify-between gap-2 p-3 rounded-xl" style="border:1px solid var(--line)"><span class="text-xs">${escapeHtml(dashFilterText())}</span>
+      <button type="button" onclick="printPage()" class="btn-primary"><i data-lucide="printer" class="w-3.5 h-3.5"></i>Print / Save PDF</button></div>
+    <div class="bg-white text-slate-900 p-4 rounded-xl overflow-auto max-h-[60vh]">${document.getElementById('print-area').innerHTML}</div></div>`);
+}
+
 function renderDashboard(el) {
   const today = getTodayISO();
-  const pendingOut = visibleInVisits().filter(v => v.status === 'Pending OUT');
-  const todayIns = visibleInVisits().filter(v => String(v.tsIso || '').slice(0, 10) === today || String(v.timestamp || '').startsWith(today)).length;
-  const totalOrderQty = visibleOutVisits().reduce((s, v) => s + (v.orderStatus === 'YES' ? Number(v.qty || 0) : 0), 0);
-  const orderHits = visibleOutVisits().filter(v => v.orderStatus === 'YES').length;
-  const convRate = visibleOutVisits().length ? Math.round((orderHits / visibleOutVisits().length) * 100) : 0;
-  const pendingCrm = visibleCrm().filter(c => c.status === 'Pending' && c.nextFollowUpDate && c.nextFollowUpDate <= today)
+  const pendingOut = dIns({ noDate: true }).filter(v => v.status === 'Pending OUT');
+  const todayIns = dIns({ noDate: true }).filter(v => String(v.tsIso || '').slice(0, 10) === today || String(v.timestamp || '').startsWith(today)).length;
+  const totalOrderQty = dOuts().reduce((s, v) => s + (v.orderStatus === 'YES' ? Number(v.qty || 0) : 0), 0);
+  const orderHits = dOuts().filter(v => v.orderStatus === 'YES').length;
+  const convRate = dOuts().length ? Math.round((orderHits / dOuts().length) * 100) : 0;
+  const pendingCrm = dCrm({ noDate: true }).filter(c => c.status === 'Pending' && c.nextFollowUpDate && c.nextFollowUpDate <= today)
     .sort((a, b) => String(a.nextFollowUpDate).localeCompare(String(b.nextFollowUpDate)));
-  const pendingMap = reportParties().filter(p => p.mappingStatus === 'Pending Admin Mapping');
+  const pendingMap = dParties().filter(p => p.mappingStatus === 'Pending Admin Mapping');
 
   el.innerHTML = `
     <div class="space-y-5">
+      ${dashFilterBarHtml()}
+      ${targetsDashHtml()}
       <div class="flex flex-wrap items-center justify-end gap-1.5">
         <span class="text-[11px] text-slate-500 mr-1">Dashboard:</span>
-        <button type="button" onclick="exportDashboard('pdf')" class="btn"><i data-lucide="printer" class="w-3.5 h-3.5"></i>PDF</button>
+        <button type="button" onclick="printDashboard()" class="btn"><i data-lucide="file-text" class="w-3.5 h-3.5"></i>PDF view</button>
+        <button type="button" onclick="exportDashboard('pdf')" class="btn"><i data-lucide="printer" class="w-3.5 h-3.5"></i>PDF table</button>
         <button type="button" onclick="exportDashboard('excel')" class="btn"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>Excel</button>
         <button type="button" onclick="exportDashboard('csv')" class="btn"><i data-lucide="download" class="w-3.5 h-3.5"></i>CSV</button>
       </div>
       <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3">
-        ${kpiCard('IN Visits', visibleInVisits().length, todayIns + ' today', 'log-in', 'from-cyan-500/20 to-blue-600/10 border-cyan-500/30 text-cyan-300', "navigate('in-visit')")}
+        ${kpiCard('IN Visits', dIns().length, todayIns + ' today', 'log-in', 'from-cyan-500/20 to-blue-600/10 border-cyan-500/30 text-cyan-300', "navigate('in-visit')")}
         ${kpiCard('Pending OUT', pendingOut.length, 'Waiting for OUT', 'clock', 'from-amber-500/20 to-orange-600/10 border-amber-500/35 text-amber-300', "navigate('out-visit')")}
-        ${kpiCard('Customer Calls', visibleCalls().length, 'Logged calls', 'phone-call', 'from-indigo-500/20 to-violet-600/10 border-indigo-500/30 text-indigo-300', "navigate('customer-calling')")}
+        ${kpiCard('Customer Calls', dCalls().length, 'Logged calls', 'phone-call', 'from-indigo-500/20 to-violet-600/10 border-indigo-500/30 text-indigo-300', "navigate('customer-calling')")}
         ${kpiCard('CRM Follow-Ups', pendingCrm.length, 'Due today / overdue', 'headset', 'from-pink-500/20 to-rose-600/10 border-pink-500/30 text-pink-300', "navigate('crm-calling')")}
         ${kpiCard('Order Qty', totalOrderQty.toLocaleString('en-IN'), convRate + '% Conversion', 'shopping-bag', 'from-emerald-500/20 to-teal-600/10 border-emerald-500/30 text-emerald-300', "navigate('out-visit')")}
-        ${kpiCard('Pending Mapping', pendingMap.length, reportParties().length + ' parties', 'git-merge', 'from-rose-500/20 to-fuchsia-600/10 border-rose-500/35 text-rose-300', "navigate('ledger-mapping')")}
+        ${kpiCard('Pending Mapping', pendingMap.length, dParties().length + ' parties', 'git-merge', 'from-rose-500/20 to-fuchsia-600/10 border-rose-500/35 text-rose-300', "navigate('ledger-mapping')")}
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
@@ -3058,9 +3278,9 @@ function renderDashboard(el) {
             <button type="button" onclick="navigate('salesperson-book')" class="text-[11px] text-cyan-400 hover:underline font-semibold">Team</button>
           </div>
           <div class="space-y-2 flex-1">
-            ${visibleTeam().map(sp => {
-              const ins = visibleInVisits().filter(v => v.personName === sp.fullName).length;
-              const calls = visibleCalls().filter(c => c.personName === sp.fullName).length + visibleCrm().filter(c => c.personName === sp.fullName).length;
+            ${dTeam().map(sp => {
+              const ins = dIns().filter(v => v.personName === sp.fullName).length;
+              const calls = dCalls().filter(c => c.personName === sp.fullName).length + dCrm().filter(c => c.personName === sp.fullName).length;
               const statusColor = sp.status === 'On Trip' ? 'bg-cyan-500/20 text-cyan-300' : sp.status === 'Active' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-300';
               return `
                 <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800 flex items-center justify-between">
@@ -3079,10 +3299,10 @@ function renderDashboard(el) {
     </div>
   `;
 
-  const spNames = visibleTeam().map(s => s.fullName.split(' ')[0]);
-  const inData = visibleTeam().map(s => visibleInVisits().filter(v => v.personName === s.fullName).length);
-  const outData = visibleTeam().map(s => visibleOutVisits().filter(v => v.personName === s.fullName).length);
-  const callData = visibleTeam().map(s => visibleCalls().filter(c => c.personName === s.fullName).length + visibleCrm().filter(c => c.personName === s.fullName).length);
+  const spNames = dTeam().map(s => s.fullName.split(' ')[0]);
+  const inData = dTeam().map(s => dIns().filter(v => v.personName === s.fullName).length);
+  const outData = dTeam().map(s => dOuts().filter(v => v.personName === s.fullName).length);
+  const callData = dTeam().map(s => dCalls().filter(c => c.personName === s.fullName).length + dCrm().filter(c => c.personName === s.fullName).length);
 
   const ctx1 = document.getElementById('dash-team-chart');
   if (ctx1 && window.Chart) {
@@ -3108,7 +3328,7 @@ function renderDashboard(el) {
   }
 
   const typeCounts = {};
-  reportParties().forEach(p => { typeCounts[p.partyType] = (typeCounts[p.partyType] || 0) + 1; });
+  dParties().forEach(p => { typeCounts[p.partyType] = (typeCounts[p.partyType] || 0) + 1; });
   const ctx2 = document.getElementById('dash-segment-chart');
   if (ctx2 && window.Chart) {
     chartInstances.push(new Chart(ctx2, {
@@ -3288,6 +3508,7 @@ function renderInVisit(el) {
         </div>` : ''}
 
         <form id="in-visit-form" onsubmit="submitInVisit(event)" class="space-y-3">
+          ${formMetaBar(nextInNo)}
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div><label class="field-label">Time</label><input type="text" id="in-stamp" class="input-dark" value="${escapeHtml(getNowFormatted())}" readonly /></div>
             <div><label class="field-label">Person name</label><input type="text" id="in-person" class="input-dark" value="${escapeHtml(me.fullName)}" readonly /></div>
@@ -3584,6 +3805,7 @@ function renderOutVisit(el) {
         </div>
 
         <form id="out-visit-form" onsubmit="submitOutVisit(event)" class="space-y-3">
+          ${formMetaBar(peekId('outNo'))}
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[11px] font-bold text-slate-400 mb-1">TIME</label>
@@ -3723,6 +3945,8 @@ function visibleOutVisits() {
 }
 function OUT_COLS() {
   return [
+    { k: 'share', label: '', fixed: true, html: o => waBtn('out', o.id) },
+    { k: 'outNo', label: 'OUT No.', html: o => `<span class="font-bold text-emerald-300">${escapeHtml(o.outNo || '—')}</span>` },
     { k: 'inNo', label: 'IN No.', html: o => `<span class="font-bold text-amber-300">${escapeHtml(o.inNo)}</span>` },
     { k: 'time', label: 'Date & time', html: o => `<span class="text-slate-400">${escapeHtml(o.timestamp)}</span>` },
     { k: 'party', label: 'Party', html: o => `<span class="font-semibold">${escapeHtml(o.partyName)}</span>` },
@@ -3778,6 +4002,7 @@ function submitOutVisit(e) {
 
   const outRec = {
     id: uid('OUT-'),
+    outNo: takeId('outNo'),
     timestamp: getNowFormatted(),
     tsIso: nowIso(),
     personName: inRec.personName,
@@ -3823,6 +4048,7 @@ function renderCustomerCalling(el) {
       <div class="xl:col-span-5 glass-card rounded-2xl p-4 sm:p-5">
         <h2 class="text-sm font-extrabold text-indigo-300 flex items-center gap-2 mb-4"><i data-lucide="phone-call" class="w-4 h-4"></i> Customer Calling (CALLING 2)</h2>
         <form id="cc-form" onsubmit="submitCustomerCall(event)" class="space-y-3">
+          ${formMetaBar(peekId('ccNo'))}
           <div class="grid grid-cols-2 gap-3">
             <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Time Stamp *</label><input type="text" class="input-dark" value="${getNowFormatted()}" readonly /></div>
             <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Person Name *</label>
@@ -3911,6 +4137,7 @@ function renderCustomerCalling(el) {
           <table class="w-full text-left text-xs border-collapse">
             <thead>
               <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                <th class="py-2 pr-3">Call No. / Time</th>
                 <th class="py-2 pr-3">Party / City</th>
                 <th class="py-2 pr-3">Segment &amp; Making</th>
                 <th class="py-2 pr-3">Min</th>
@@ -3921,11 +4148,12 @@ function renderCustomerCalling(el) {
             <tbody class="divide-y divide-slate-800/70">
               ${myCalls.slice(0, 300).map(c => `
                 <tr class="hover:bg-slate-800/35">
+                  <td class="py-2.5 pr-3 whitespace-nowrap"><span class="font-mono text-[11px] font-bold text-cyan-300">${escapeHtml(c.callNo || '—')}</span><div class="text-[10px] text-slate-400">${escapeHtml(c.timestamp || '')}</div></td>
                   <td class="py-2.5 pr-3 font-semibold text-white"><span class="font-mono text-[10px] text-cyan-400 mr-1">${escapeHtml(c.partyId || '')}</span>${escapeHtml(c.partyName)}<div class="text-[10px] text-slate-400">${escapeHtml(c.city)}, ${escapeHtml(c.state)} • ${escapeHtml(c.personName)}</div></td>
                   <td class="py-2.5 pr-3 text-slate-200">${escapeHtml(c.workingSegment)}<div class="text-[10px] text-indigo-300">${escapeHtml(c.makingType)}</div></td>
                   <td class="py-2.5 pr-3 font-bold text-cyan-300">${escapeHtml(c.callTime)}m</td>
                   <td class="py-2.5 pr-3 text-slate-300 max-w-[200px]"><div class="truncate">Cust: ${escapeHtml(c.customerComments)}</div><div class="text-[10px] text-slate-400 truncate">SP: ${escapeHtml(c.salesPersonComments)}</div></td>
-                  <td class="py-2.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${c.salesTrip === 'YES' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">Trip: ${escapeHtml(c.salesTrip)}</span>${c.recordingUrl ? `<div class="mt-0.5"><a href="${escapeHtml(c.recordingUrl)}" target="_blank" rel="noopener" class="text-[10px] text-cyan-400 underline">▶ Recording</a></div>` : c.addRecording === 'YES' ? `<div class="text-[10px] text-amber-300 mt-0.5">Audio (uploading)</div>` : ''}</td>
+                  <td class="py-2.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${c.salesTrip === 'YES' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">Trip: ${escapeHtml(c.salesTrip)}</span>${waBtn('cc', c.id)}${c.recordingUrl ? `<div class="mt-0.5"><a href="${escapeHtml(c.recordingUrl)}" target="_blank" rel="noopener" class="text-[10px] text-cyan-400 underline">▶ Recording</a></div>` : c.addRecording === 'YES' ? `<div class="text-[10px] text-amber-300 mt-0.5">Audio (uploading)</div>` : ''}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -3983,6 +4211,7 @@ async function submitCustomerCall(e) {
 
   const rec = {
     id: uid('CC-'),
+    callNo: takeId('ccNo'),
     timestamp: getNowFormatted(),
     tsIso: nowIso(),
     personName: isAdmin() ? document.getElementById('cc-person').value : me.fullName,
@@ -4001,15 +4230,16 @@ async function submitCustomerCall(e) {
     salesPersonComments: document.getElementById('cc-sp-comments').value,
     salesTrip: document.getElementById('cc-sales-trip').value,
     addRecording: file ? 'YES' : 'NO',
-    recordingName: file ? file.name : '',
+    recordingName: '',
     recordingUrl: '',
     customFields
   };
+  if (file) rec.recordingName = recordingFileName(rec.callNo, party.partyName, file.name);
   let media = null;
   if (file) {
     const dataUrl = await readFileAsDataUrl(file);
     if (isCloud()) {
-      media = await stashMedia(dataUrl, `${rec.id}_${file.name}`, 'call_recordings', 'recordingUrl');
+      media = await stashMedia(dataUrl, rec.recordingName, 'call_recordings', 'recordingUrl');
       if (!media) return;
     }
   }
@@ -4017,7 +4247,7 @@ async function submitCustomerCall(e) {
   enqueueSync('Customer_Calling', rec, media);
   recordAudit('Customer_Calling', 'CREATE', rec.id, `Customer Call (${rec.callTime}m) to ${rec.partyName}${file ? ' + recording' : ''}`, null, rec);
   saveState();
-  showToast(file ? `Customer Call + recording (${file.name}) saved!` : `Customer Call logged for ${rec.partyName}!`, 'success');
+  showToast(file ? `Customer Call ${rec.callNo} + recording (${rec.recordingName}) saved!` : `Customer Call logged for ${rec.partyName}!`, 'success');
   renderCurrentModule();
 }
 
@@ -4040,6 +4270,7 @@ function renderCrmCalling(el) {
       <div class="xl:col-span-5 glass-card rounded-2xl p-4 sm:p-5">
         <h2 class="text-sm font-extrabold text-pink-300 flex items-center gap-2 mb-4"><i data-lucide="headset" class="w-4 h-4"></i> CRM Entry &amp; Follow-Up</h2>
         <form onsubmit="submitCrmCall(event)" class="space-y-3">
+          ${formMetaBar(peekId('crmNo'))}
           <div class="grid grid-cols-2 gap-3">
             <div><label class="block text-[11px] font-bold text-slate-400 mb-1">CRM Executive</label>
               ${isAdmin() ? `<select id="crm-person" class="input-dark">${state.salespersons.map(s => `<option value="${escapeHtml(s.fullName)}" ${s.fullName === getCurrentUserObj().fullName ? 'selected' : ''}>${escapeHtml(s.fullName)}</option>`).join('')}</select>` : `<input id="crm-person" class="input-dark" value="${escapeHtml(getCurrentUserObj().fullName)}" readonly />`}
@@ -4094,6 +4325,8 @@ function renderCrmCalling(el) {
               <div class="p-3.5 rounded-xl bg-slate-900/85 border border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <div class="min-w-0 flex-1">
                   <div class="flex flex-wrap items-center gap-2">
+                    <span class="font-mono text-[11px] font-bold text-cyan-300">${escapeHtml(c.crmNo || '—')}</span>
+                    <span class="text-[10px] text-slate-400">${escapeHtml(c.timestamp || '')}</span>
                     <span class="font-mono text-[10px] text-cyan-400">${escapeHtml(c.partyId || '')}</span>
                     <span class="text-xs font-extrabold text-white">${escapeHtml(c.partyName)}</span>
                     <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${pCol}">${escapeHtml(c.priority)}</span>
@@ -4103,7 +4336,8 @@ function renderCrmCalling(el) {
                   <div class="text-xs text-slate-300 mt-1">${escapeHtml(c.remarks)}</div>
                   <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(c.personName)} • ${escapeHtml(c.city)} • ${escapeHtml(c.mobile)} • Outcome: ${escapeHtml(c.outcome)}</div>
                 </div>
-                <div>
+                <div class="flex items-center gap-1.5">
+                  ${waBtn('crm', c.id)}
                   ${c.status === 'Pending' ? `<button type="button" onclick="markCrmDone(${jsArg(c.id)})" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">Mark Done</button>` : `<span class="px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-400 text-[11px] font-bold">Completed</span>`}
                 </div>
               </div>
@@ -4136,6 +4370,7 @@ function submitCrmCall(e) {
   if (!date) { showToast('Pick the next follow-up date.', 'warn'); return; }
   const rec = {
     id: uid('CRM-'),
+    crmNo: takeId('crmNo'),
     timestamp: getNowFormatted(),
     tsIso: nowIso(),
     personName: isAdmin() ? document.getElementById('crm-person').value : getCurrentUserObj().fullName,
@@ -4153,6 +4388,7 @@ function submitCrmCall(e) {
   };
   state.crmCalls.unshift(rec);
   enqueueSync('CRM_Calling', rec);
+  setTimeout(scheduleNativeReminders, 500);
   recordAudit('CRM_Calling', 'CREATE', rec.id, `CRM Call (${rec.purpose}) for ${rec.partyName}, next ${rec.nextFollowUpDate}`, null, rec);
   saveState();
   showToast(`CRM Follow-up scheduled for ${rec.partyName}!`, 'success');
@@ -4226,6 +4462,7 @@ function renderTourPlan(el) {
           ${ed ? `<button type="button" onclick="editingTourId=null; renderCurrentModule();" class="text-[11px] text-slate-400 underline">Cancel edit</button>` : ''}
         </div>
         <form onsubmit="submitTour(event)" class="space-y-3">
+          ${formMetaBar('TOUR (auto)')}
           <div><label class="field-label">Salesperson *</label>
             ${admin ? `<select id="tr-user" class="input-dark" required>${state.salespersons.filter(s => s.status !== 'Inactive' || (ed && ed.username === s.username)).map(s => `<option value="${escapeHtml(s.username)}" ${(ed ? ed.username : me.username) === s.username ? 'selected' : ''}>${escapeHtml(s.fullName)} (@${escapeHtml(s.username)})</option>`).join('')}</select>`
               : `<input type="text" class="input-dark" value="${escapeHtml(me.fullName)} (@${escapeHtml(me.username)})" readonly /><input type="hidden" id="tr-user" value="${escapeHtml(me.username)}" />`}
@@ -4365,13 +4602,11 @@ function renderMasterBook(el) {
   el.innerHTML = `
     <div class="space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
-          <button type="button" onclick="masterViewMode='book'; editingPartyId=null; renderCurrentModule();" class="tab-btn ${masterViewMode === 'book' ? 'active' : 'text-slate-400'} px-3.5 py-1.5 rounded-lg text-xs">Master Book (${partyScope().length})</button>
-          ${canAccess('master-book', 'create') ? `<button type="button" onclick="masterViewMode='add'; editingPartyId=null; renderCurrentModule();" class="tab-btn ${masterViewMode === 'add' ? 'active' : 'text-slate-400'} px-3.5 py-1.5 rounded-lg text-xs">+ Add party</button>` : ''}
-        </div>
+        <div class="section-title">${masterViewMode === 'book' ? `Master Book (${partyScope().length})` : editing ? `Edit party — ${escapeHtml(editing.partyName)}` : 'New party'}</div>
         <div class="flex flex-wrap items-center gap-2">
-          ${canAccess('erp-import', 'view') ? `<button type="button" onclick="navigate('erp-import')" class="btn"><i data-lucide="upload" class="w-3.5 h-3.5"></i>Bulk upload (Excel)</button>` : ''}
-          ${renderExportBar('parties', 'Master Book Report')}
+          ${masterViewMode === 'book' && canAccess('master-book', 'create') ? `<button type="button" onclick="navigate('party-add')" class="btn-primary"><i data-lucide="plus" class="w-3.5 h-3.5"></i>Add party</button>` : ''}
+          ${masterViewMode === 'book' && canAccess('erp-import', 'view') ? `<button type="button" onclick="navigate('erp-import')" class="btn"><i data-lucide="upload" class="w-3.5 h-3.5"></i>Bulk upload (Excel)</button>` : ''}
+          ${masterViewMode === 'book' ? renderExportBar('parties', 'Master Book Report') : ''}
         </div>
       </div>
 
@@ -4408,6 +4643,7 @@ function renderMasterBook(el) {
             </div>
           </div>
           <form onsubmit="submitMasterParty(event)" class="space-y-3.5">
+          ${formMetaBar(previewUid)}
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div><label class="field-label">Party name *</label><input type="text" id="m-name" class="input-dark uppercase" value="${escapeHtml(editing?.partyName || '')}" required /></div>
               <div><label class="field-label">Brand name</label><input type="text" id="m-brand" class="input-dark" value="${escapeHtml(editing?.brandName || '')}" /></div>
@@ -4428,7 +4664,7 @@ function renderMasterBook(el) {
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div><label class="field-label">Mobile no. * <span class="font-normal normal-case text-slate-500">(10 digits)</span></label><input type="tel" id="m-mobile" inputmode="numeric" class="input-dark" value="${escapeHtml(editing?.mobile || '')}" required /></div>
-              <div><label class="field-label">GSTIN <span class="font-normal normal-case text-slate-500">(optional)</span></label><div class="flex gap-1.5"><input type="text" id="m-gstin" maxlength="15" class="input-dark uppercase" value="${escapeHtml(editing?.gstin || '')}" placeholder="24ABCDE1234F1Z5" /><button type="button" onclick="fetchGstDetails()" class="btn shrink-0" title="Fill name, address and state from the GSTIN">Fetch</button></div><div id="m-gst-hint" class="text-[11px] text-slate-500 mt-1"></div></div>
+              <div><label class="field-label">GSTIN <span class="font-normal normal-case text-slate-500">(optional)</span></label><div class="flex gap-1.5"><input type="text" id="m-gstin" maxlength="15" class="input-dark uppercase" value="${escapeHtml(editing?.gstin || '')}" placeholder="24ABCDE1234F1Z5" />${state.formSettings.gstFetchButton !== false ? `<button type="button" onclick="fetchGstDetails()" class="btn shrink-0" title="Fill name, address and state from the GSTIN">Fetch</button>` : ''}</div><div id="m-gst-hint" class="text-[11px] text-slate-500 mt-1"></div></div>
               <div><label class="field-label">Party type *</label><select id="m-type" class="input-dark" required>${state.formSettings.partyTypes.map(t => `<option value="${escapeHtml(t)}" ${editing?.partyType === t ? 'selected' : ''}>${escapeHtml(t)}</option>`).join('')}</select></div>
             </div>
 
@@ -4476,7 +4712,7 @@ function renderMasterBook(el) {
 
             <div class="flex items-center gap-3 pt-2">
               <button type="submit" class="btn-primary !py-2.5 !px-6">${editing ? 'Update party' : 'Save party'}</button>
-              <button type="button" onclick="masterViewMode='book'; editingPartyId=null; renderCurrentModule();" class="btn !py-2.5">Cancel</button>
+              <button type="button" onclick="masterViewMode='book'; editingPartyId=null; navigate('master-book');" class="btn !py-2.5">Cancel</button>
             </div>
           </form>
         </div>
@@ -4851,7 +5087,7 @@ async function submitMasterParty(e) {
   editingPartyId = null;
   masterViewMode = 'book';
   renderSidebar();
-  renderCurrentModule();
+  if (state.currentModule === 'party-add' && !isNew) navigate('master-book'); else renderCurrentModule();
 }
 
 // ============================================================================
@@ -5767,10 +6003,11 @@ function renderBrokerBook(el) {
           ${ed ? `<button type="button" onclick="editingBrokerId=null; renderCurrentModule();" class="text-[11px] text-slate-400 underline">Cancel edit</button>` : `<span class="font-mono text-[11px] text-cyan-300">${escapeHtml(peekId('broker'))}</span>`}
         </div>
         <form onsubmit="submitBroker(event)" class="space-y-3">
+          ${formMetaBar((typeof editingBrokerId !== 'undefined' && editingBrokerId ? ((state.brokers.find(b => b.id === editingBrokerId) || {}).brokerId || '') : peekId('broker')))}
           <div><label class="block text-[11px] font-bold text-slate-400 mb-1">BROKER NAME *</label><input type="text" id="b-name" class="input-dark uppercase" value="${escapeHtml(ed?.brokerName || '')}" required /></div>
           <div><label class="block text-[11px] font-bold text-slate-400 mb-1">ADDRESS</label><input type="text" id="b-address" class="input-dark" value="${escapeHtml(ed?.address || '')}" /></div>
           <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">GST NO <span class="font-normal text-slate-500">(optional)</span></label><div class="flex gap-1.5"><input type="text" id="b-gst" maxlength="15" class="input-dark uppercase" value="${escapeHtml(ed?.gstNo || '')}" /><button type="button" onclick="fetchBrokerGst()" class="btn shrink-0">Fetch</button></div><div id="b-gst-hint" class="text-[11px] text-slate-500 mt-1"></div></div>
+            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">GST NO <span class="font-normal text-slate-500">(optional)</span></label><div class="flex gap-1.5"><input type="text" id="b-gst" maxlength="15" class="input-dark uppercase" value="${escapeHtml(ed?.gstNo || '')}" />${state.formSettings.gstFetchButton !== false ? `<button type="button" onclick="fetchBrokerGst()" class="btn shrink-0">Fetch</button>` : ''}</div><div id="b-gst-hint" class="text-[11px] text-slate-500 mt-1"></div></div>
             <div><label class="block text-[11px] font-bold text-slate-400 mb-1">STATE *</label><input id="b-state" list="b-state-list" class="input-dark uppercase" value="${escapeHtml(ed?.state || '')}" required /><datalist id="b-state-list">${states.map(s => `<option value="${escapeHtml(s)}"></option>`).join('')}</datalist></div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -7161,6 +7398,108 @@ function renderAccountsMerger(el) {
   `;
 }
 
+// ---- Look & Forms (Admin): app font, text size, and per-form width / columns / text size. Synced to every device.
+const UI_FONTS = [
+  ['inter', 'Inter (default)', "Inter, 'Segoe UI', system-ui, sans-serif"],
+  ['segoe', 'Segoe UI', "'Segoe UI', system-ui, sans-serif"],
+  ['roboto', 'Roboto', "Roboto, 'Segoe UI', system-ui, sans-serif"],
+  ['noto', 'Noto Sans (Hindi friendly)', "'Noto Sans', 'Noto Sans Devanagari', 'Segoe UI', sans-serif"],
+  ['poppins', 'Poppins', "Poppins, 'Segoe UI', sans-serif"],
+  ['arial', 'Arial', 'Arial, Helvetica, sans-serif'],
+  ['system', 'Phone / PC default', 'system-ui, -apple-system, sans-serif']
+];
+const UI_WEB_FONTS = { roboto: 'Roboto:wght@400;500;700', noto: 'Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600', poppins: 'Poppins:wght@400;500;600;700' };
+const UI_FORMS = [
+  ['in-visit', 'IN Visit'], ['out-visit', 'OUT Visit'], ['customer-calling', 'Customer Calls'], ['crm-calling', 'CRM Follow-ups'],
+  ['tour-plan', 'Tour Plan'], ['party-add', 'Add Party'], ['broker-book', 'Broker Master'], ['gst-lookup', 'GST Lookup'],
+  ['salesperson-book', 'Users'], ['dashboard', 'Dashboard'], ['master-book', 'Party Master'], ['reports', 'Reports']
+];
+const UI_WIDTHS = [['', 'Normal'], ['640', 'Compact (640 px)'], ['860', 'Medium (860 px)'], ['1100', 'Wide (1100 px)'], ['full', 'Full screen']];
+const UI_SIZES = [['', '100%'], ['0.85', '85%'], ['0.9', '90%'], ['0.95', '95%'], ['1.05', '105%'], ['1.1', '110%'], ['1.2', '120%'], ['1.3', '130%']];
+function uiLook() {
+  state.uiLook = Object.assign({ font: 'inter', scale: '', forms: {} }, state.uiLook || {});
+  if (!state.uiLook.forms) state.uiLook.forms = {};
+  return state.uiLook;
+}
+function applyUiLook() {
+  const L = uiLook();
+  const font = UI_FONTS.find(f => f[0] === L.font) || UI_FONTS[0];
+  if (UI_WEB_FONTS[L.font] && !document.getElementById('ui-webfont')) {
+    const link = document.createElement('link');
+    link.id = 'ui-webfont'; link.rel = 'stylesheet';
+    link.href = `https://fonts.googleapis.com/css2?family=${UI_WEB_FONTS[L.font]}&display=swap`;
+    document.head.appendChild(link);
+  } else if (UI_WEB_FONTS[L.font]) {
+    document.getElementById('ui-webfont').href = `https://fonts.googleapis.com/css2?family=${UI_WEB_FONTS[L.font]}&display=swap`;
+  }
+  let css = `body, button, input, select, textarea { font-family: ${font[2]} !important; }\n`;
+  if (L.scale) css += `#main-content { zoom: ${Number(L.scale)}; }\n`;
+  Object.entries(L.forms).forEach(([id, f]) => {
+    if (!f) return;
+    const sel = `#main-content[data-module="${id}"]`;
+    if (f.width === 'full') css += `${sel} > * { max-width: none !important; }\n`;
+    else if (f.width) css += `${sel} > * { max-width: ${Number(f.width)}px !important; margin-left: auto; margin-right: auto; }\n`;
+    if (f.size) css += `${sel} { zoom: ${Number(f.size) * (Number(L.scale) || 1)}; }\n`;
+    if (f.cols === '1') css += `${sel} form .grid { grid-template-columns: minmax(0, 1fr) !important; }\n`;
+    else if (f.cols) css += `@media (min-width: 768px) { ${sel} form .grid { grid-template-columns: repeat(${Number(f.cols)}, minmax(0, 1fr)) !important; } }\n`;
+  });
+  let st = document.getElementById('ui-look-style');
+  if (!st) { st = document.createElement('style'); st.id = 'ui-look-style'; document.head.appendChild(st); }
+  st.textContent = css;
+}
+function setUiLook(k, v) {
+  if (!isAdmin()) return;
+  uiLook()[k] = v;
+  saveUiLook();
+}
+function setUiForm(id, k, v) {
+  if (!isAdmin()) return;
+  const L = uiLook();
+  L.forms[id] = Object.assign({}, L.forms[id] || {}, { [k]: v });
+  if (!L.forms[id].width && !L.forms[id].cols && !L.forms[id].size) delete L.forms[id];
+  saveUiLook();
+}
+function resetUiLook() {
+  if (!isAdmin()) return;
+  state.uiLook = { font: 'inter', scale: '', forms: {} };
+  saveUiLook();
+}
+function saveUiLook() {
+  saveState();
+  applyUiLook();
+  if (isCloud()) enqueueSync('Settings_Permissions', { key: 'uiLook', jsonValue: JSON.stringify(state.uiLook), updatedAt: nowIso() });
+  renderCurrentModule();
+}
+function renderLookTab(panel) {
+  const L = uiLook();
+  const opt = (list, cur) => list.map(([v, t]) => `<option value="${v}" ${String(cur || '') === v ? 'selected' : ''}>${t}</option>`).join('');
+  panel.innerHTML = `
+    <div class="space-y-4">
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <h3 class="text-sm font-extrabold">Whole app</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-w-2xl">
+          <div><label class="field-label">Font</label><select class="input-dark" ${isAdmin() ? '' : 'disabled'} onchange="setUiLook('font', this.value)">${UI_FONTS.map(f => `<option value="${f[0]}" ${L.font === f[0] ? 'selected' : ''} style="font-family:${f[2].replace(/"/g, '')}">${f[1]}</option>`).join('')}</select></div>
+          <div><label class="field-label">Text &amp; screen size</label><select class="input-dark" ${isAdmin() ? '' : 'disabled'} onchange="setUiLook('scale', this.value)">${opt(UI_SIZES, L.scale)}</select></div>
+        </div>
+        <p class="text-[11px] text-slate-400">Roboto, Noto Sans and Poppins load from Google Fonts when online; offline the app uses the closest font on the device.</p>
+      </div>
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2"><h3 class="text-sm font-extrabold">Each form / screen</h3>
+          ${isAdmin() ? `<button type="button" onclick="resetUiLook()" class="btn !h-8 text-[11px]">Reset all to default</button>` : ''}</div>
+        <p class="text-[11px] text-slate-400">Width = how wide the form is on a PC. Columns = fields side by side (phones always show 1). Text size = zoom of only that screen.</p>
+        <div class="overflow-x-auto"><table class="w-full text-xs">
+          <thead><tr class="text-left text-[10px] uppercase text-slate-400"><th class="py-2 pr-3">Form</th><th class="py-2 pr-3">Width</th><th class="py-2 pr-3">Columns</th><th class="py-2 pr-3">Text size</th><th></th></tr></thead>
+          <tbody>${UI_FORMS.map(([id, name]) => { const f = L.forms[id] || {}; return `<tr class="border-t border-slate-800">
+            <td class="py-2 pr-3 font-semibold">${name}</td>
+            <td class="py-2 pr-3"><select class="input-dark !py-1 text-xs" ${isAdmin() ? '' : 'disabled'} onchange="setUiForm('${id}', 'width', this.value)">${opt(UI_WIDTHS, f.width)}</select></td>
+            <td class="py-2 pr-3"><select class="input-dark !py-1 text-xs" ${isAdmin() ? '' : 'disabled'} onchange="setUiForm('${id}', 'cols', this.value)">${opt([['', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']], f.cols)}</select></td>
+            <td class="py-2 pr-3"><select class="input-dark !py-1 text-xs" ${isAdmin() ? '' : 'disabled'} onchange="setUiForm('${id}', 'size', this.value)">${opt(UI_SIZES, f.size)}</select></td>
+            <td class="py-2 text-right"><button type="button" onclick="navigate('${id}')" class="btn !h-7 !px-2 text-[11px]">Open</button></td></tr>`; }).join('')}</tbody>
+        </table></div>
+      </div>
+    </div>`;
+}
+
 function renderSettings(el) {
   const tab = state.settingsSubTab || 'cloud';
   const tabs = [
@@ -7171,9 +7510,9 @@ function renderSettings(el) {
     ['forms', 'Form Settings', 'file-cog'],
     ['users', 'Userwise Permissions', 'shield-check'],
     ['devices', 'Device & Lock', 'fingerprint'],
-    ['merger', 'Accounts & ID Merger', 'combine'],
     ['bulk', 'Bulk Import', 'history'],
-    ['branding', 'App Name & Logo', 'image']
+    ['branding', 'App Name & Logo', 'image'],
+    ['look', 'Look & Forms', 'type']
   ];
   el.innerHTML = `
     <div class="space-y-4">
@@ -7193,6 +7532,7 @@ function renderSettings(el) {
   else if (tab === 'location') renderLocationFetchTab(panel);
   else if (tab === 'bulk') renderBulkImportTab(panel);
   else if (tab === 'branding') renderBrandingTab(panel);
+  else if (tab === 'look') renderLookTab(panel);
   else renderCloudSyncTab(panel);
   if (window.lucide) lucide.createIcons();
 }
@@ -7390,11 +7730,18 @@ function renderFormSettingsTab(panel) {
         ${settingToggle('allowOfflineSubmit', 'Offline 2G Queue & Auto-Sync', fs.allowOfflineSubmit)}
         ${settingToggle('requireVisitingCard', 'Require Visiting Card Photo on Add Master / Broker', fs.requireVisitingCard)}
         ${settingToggle('requireCallRecording', 'Require Call Recording on Customer Call', fs.requireCallRecording)}
+        ${settingToggle('followupReminders', 'CRM follow-up reminders (phone / PC notification)', state.formSettings.followupReminders !== false)}
+        ${settingToggle('expenseBillRequired', 'Bill photo is required for expense claims', !!state.formSettings.expenseBillRequired)}
+        <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 grid grid-cols-2 gap-2">
+          <div><label class="field-label">Reminder time (phone app)</label><input type="time" class="input-dark" value="${escapeHtml(state.formSettings.reminderTime || '09:30')}" onchange="setFormSetting('reminderTime', this.value || '09:30')" /></div>
+          <div><label class="field-label">Fuel rate ₹ per km (expenses)</label><input type="number" min="0" step="0.5" class="input-dark" value="${escapeHtml(state.formSettings.kmRate || '')}" onchange="setFormSetting('kmRate', +this.value || 0)" /></div>
+        </div>
+        ${settingToggle('gstFetchButton', 'Show the GST Fetch button in Party and Broker forms', state.formSettings.gstFetchButton !== false)}
         ${settingToggle('onlyAllottedParties', 'Sales users see only parties allotted to them', fs.onlyAllottedParties !== false)}
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
         <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Map under IN / OUT visit</label><select class="input-dark" onchange="setFormSetting('visitMap', this.value)">${[['off', 'Hidden (only lat / long, fastest)'], ['google', 'Google Map']].map(o => `<option value="${o[0]}" ${((fs.visitMap === 'street' ? 'google' : fs.visitMap) || 'off') === o[0] ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
-        <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Geo-Fence Alert Radius (Meters)</label><input type="number" id="fs-geo" class="input-dark" value="${fs.geofenceMeters}" onchange="setFormSetting('geofenceMeters', Math.max(10, +this.value || 500));" /></div>
+        <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Allowed distance from party (GPS range)</label><select id="fs-geo" class="input-dark" onchange="setFormSetting('geofenceMeters', +this.value)">${[50, 100, 150, 200, 250, 300, 500, 1000].concat([Number(fs.geofenceMeters)].filter(v => v && ![50, 100, 150, 200, 250, 300, 500, 1000].includes(v))).map(v => `<option value="${v}" ${Number(fs.geofenceMeters) === v ? 'selected' : ''}>± ${v} m${v === 200 ? ' (recommended)' : ''}</option>`).join('')}</select><p class="text-[10px] text-slate-500 mt-1">IN / OUT shows OKAY when the phone is this close to the party's saved location.</p></div>
         <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Max GPS accuracy allowed (Meters)</label><input type="number" class="input-dark" value="${Number(fs.maxGpsAccuracyM || 200)}" onchange="setFormSetting('maxGpsAccuracyM', Math.max(10, +this.value || 200));" /></div>
         <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Working Segments (Comma Separated)</label><input type="text" class="input-dark" value="${escapeHtml(fs.segments.join(', '))}" onchange="setFormSetting('segments', this.value.split(',').map(s=>s.trim()).filter(Boolean));" /></div>
         <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Making Types (Comma Separated)</label><input type="text" class="input-dark" value="${escapeHtml(fs.makingTypes.join(', '))}" onchange="setFormSetting('makingTypes', this.value.split(',').map(s=>s.trim()).filter(Boolean));" /></div>
@@ -7932,6 +8279,7 @@ function pushSettingsToServer() {
   enqueueSync('Settings_Permissions', { key: 'formSettings', jsonValue: JSON.stringify(state.formSettings), updatedAt: now });
   enqueueSync('Settings_Permissions', { key: 'menuConfig', jsonValue: JSON.stringify(state.menuConfig), updatedAt: now });
   if (state.branding) enqueueSync('Settings_Permissions', { key: 'branding', jsonValue: JSON.stringify(state.branding), updatedAt: now });
+  if (state.uiLook) enqueueSync('Settings_Permissions', { key: 'uiLook', jsonValue: JSON.stringify(state.uiLook), updatedAt: now });
 }
 function pushFieldSchema(formId) {
   if (!isCloud() || !isAdmin()) return;
@@ -8011,7 +8359,6 @@ function renderMenuSettingsTab(panel) {
           </table>
         </div>
         <p class="text-[10px] text-slate-500">Dashboard and Settings cannot be hidden (so nobody gets locked out). Bottom bar shows max 4 items on phones.</p>
-        <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer pt-1"><input type="checkbox" ${cfg.fastBar ? 'checked' : ''} onchange="state.menuConfig.fastBar=this.checked; _menuChanged();" class="w-4 h-4" /> Show quick-action buttons under the header</label>
       </div>
       <div class="glass-card rounded-2xl p-5 space-y-3">
         <h3 class="text-xs font-extrabold text-white">Preview (${escapeHtml(getCurrentUserObj().role)})</h3>
@@ -8209,6 +8556,830 @@ function executeResetDemo() {
 // ============================================================================
 // 15B. AUDIT LOGS, HISTORY TRACKING & FIELD DIFF VIEWER
 // ============================================================================
+// ============================================================================
+// v10.4: Day start / end + GPS route, Expenses (TA-DA), Targets, Party ageing,
+// History log (audit file), follow-up reminders, WhatsApp share
+// ============================================================================
+function myName() { return getCurrentUserObj().fullName; }
+function visibleList(k) { return (state[k] || []).filter(r => canSeePerson(r.personName)); }
+function isSalesRole(r) { return ['Sales Executive', 'Sales Leader'].includes(normRole(r)); }
+
+// ---------------- Day start / end ----------------
+function todayLog(name) {
+  const t = getTodayISO();
+  const n = normStrict(name || myName());
+  return (state.dayLogs || []).find(d => d.date === t && normStrict(d.personName) === n);
+}
+function routeOf(d) {
+  if (!d) return [];
+  try { const r = JSON.parse(d.routeJson || '[]'); return Array.isArray(r) ? r : []; } catch (e) { return []; }
+}
+function routeKm(pts) {
+  let km = 0;
+  for (let i = 1; i < pts.length; i++) km += haversineKm(+pts[i - 1][0], +pts[i - 1][1], +pts[i][0], +pts[i][1]);
+  return Math.round(km * 10) / 10;
+}
+function hoursBetween(a, b) {
+  const t1 = Date.parse(a), t2 = b ? Date.parse(b) : Date.now();
+  if (!t1 || !t2 || t2 < t1) return '';
+  const m = Math.round((t2 - t1) / 60000);
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`;
+}
+function saveDayLog(d) {
+  d.distanceKm = routeKm(routeOf(d));
+  d.updatedAt = nowIso();
+  if (!state.dayLogs) state.dayLogs = [];
+  const i = state.dayLogs.findIndex(x => x.id === d.id);
+  if (i >= 0) state.dayLogs[i] = d; else state.dayLogs.unshift(d);
+  enqueueSync('Day_Log', d);
+  saveState();
+}
+function gpsNow() {
+  return new Promise(res => {
+    let done = false;
+    const t = setTimeout(() => { if (!done) { done = true; res(null); } }, 25000);
+    fetchLiveGPS(false, null, null, null, g => { if (done) return; done = true; clearTimeout(t); res(g && g.source === 'device' ? g : null); });
+  });
+}
+async function startDay() {
+  if (todayLog()) { showToast('The day is already started.', 'info'); return; }
+  showToast('Reading GPS…', 'info', 2500);
+  const g = await gpsNow();
+  if (!g && state.formSettings.gpsMandatory) { showToast('Turn on Location to start the day.', 'error'); return; }
+  const me = getCurrentUserObj();
+  const d = {
+    id: uid('DAY-'), date: getTodayISO(), personName: me.fullName, username: me.username,
+    startTs: getNowFormatted(), startIso: nowIso(), startLat: g ? g.lat : '', startLng: g ? g.lng : '',
+    endTs: '', endIso: '', endLat: '', endLng: '', status: 'Started', notes: '', distanceKm: 0,
+    routeJson: JSON.stringify(g ? [[+Number(g.lat).toFixed(6), +Number(g.lng).toFixed(6), nowIso()]] : [])
+  };
+  saveDayLog(d);
+  recordAudit('Day_Log', 'DAY_START', d.id, `${me.fullName} started the day`, null, d);
+  showToast('Day started. Your route is saved while the app is open.', 'success');
+  renderCurrentModule();
+}
+function endDay() {
+  const d = todayLog();
+  if (!d || d.status === 'Ended') return;
+  confirmAction('End the day?', 'Today\'s attendance closes and the route is saved.', async () => {
+    const g = await gpsNow();
+    const pts = routeOf(d);
+    if (g) pts.push([+Number(g.lat).toFixed(6), +Number(g.lng).toFixed(6), nowIso()]);
+    const notes = (document.getElementById('day-notes') || {}).value;
+    Object.assign(d, { endTs: getNowFormatted(), endIso: nowIso(), endLat: g ? g.lat : '', endLng: g ? g.lng : '', status: 'Ended', routeJson: JSON.stringify(pts), notes: notes || d.notes || '' });
+    saveDayLog(d);
+    recordAudit('Day_Log', 'DAY_END', d.id, `${d.personName} ended the day (${d.distanceKm} km)`, null, d);
+    showToast(`Day ended — ${d.distanceKm} km recorded.`, 'success');
+    renderCurrentModule();
+  }, 'End day', false);
+}
+let _routeBusy = false;
+async function trackRoutePoint() {
+  const d = state.session && todayLog();
+  if (!d || d.status !== 'Started' || _routeBusy) return;
+  _routeBusy = true;
+  try {
+    const g = await gpsNow();
+    if (!g) return;
+    const pts = routeOf(d);
+    const last = pts[pts.length - 1];
+    // A new point only after moving 100 m, or every 30 minutes.
+    const moved = !last || haversineKm(+last[0], +last[1], g.lat, g.lng) * 1000 >= 100 || (Date.now() - Date.parse(last[2] || 0)) > 30 * 60000;
+    if (!moved) return;
+    pts.push([+Number(g.lat).toFixed(6), +Number(g.lng).toFixed(6), nowIso()]);
+    d.routeJson = JSON.stringify(pts.slice(-500));
+    saveDayLog(d);
+    if (state.currentModule === 'day-log') renderCurrentModule();
+  } finally { _routeBusy = false; }
+}
+function dayVisits(d) {
+  return (state.inVisits || []).filter(v => recDateISO(v) === d.date && normStrict(v.personName) === normStrict(d.personName) && v.lat && v.lng);
+}
+// Simple offline route drawing (start = green, end = red, numbered blue dots = IN visits).
+function routeSvg(pts, visits) {
+  const all = pts.map(p => [+p[0], +p[1]]).concat(visits.map(v => [+v.lat, +v.lng])).filter(p => !isNaN(p[0]) && !isNaN(p[1]));
+  if (!all.length) return `<div class="text-xs text-slate-400 p-8 text-center">No GPS points yet.</div>`;
+  const lat0 = all[0][0] * Math.PI / 180;
+  const xy = p => [p[1] * Math.cos(lat0), p[0]];
+  const P = all.map(xy);
+  const minX = Math.min(...P.map(p => p[0])), maxX = Math.max(...P.map(p => p[0]));
+  const minY = Math.min(...P.map(p => p[1])), maxY = Math.max(...P.map(p => p[1]));
+  const W = 640, H = 340, pad = 28;
+  const sx = (maxX - minX) || 0.002, sy = (maxY - minY) || 0.002;
+  const k = Math.min((W - 2 * pad) / sx, (H - 2 * pad) / sy);
+  const ox = (W - sx * k) / 2, oy = (H - sy * k) / 2;
+  const T = p => { const q = xy(p); return [(ox + (q[0] - minX) * k).toFixed(1), (H - oy - (q[1] - minY) * k).toFixed(1)]; };
+  const line = pts.map(p => T([+p[0], +p[1]]).join(',')).join(' ');
+  const s = pts.length ? T([+pts[0][0], +pts[0][1]]) : null, e = pts.length > 1 ? T([+pts[pts.length - 1][0], +pts[pts.length - 1][1]]) : null;
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full rounded-xl" style="background:var(--panel-2, #0b1220);border:1px solid var(--line)">
+    ${pts.length > 1 ? `<polyline points="${line}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />` : ''}
+    ${visits.map((v, i) => { const c = T([+v.lat, +v.lng]); return `<g><circle cx="${c[0]}" cy="${c[1]}" r="9" fill="#6366f1" /><text x="${c[0]}" y="${+c[1] + 3.5}" text-anchor="middle" font-size="10" fill="#fff" font-weight="700">${i + 1}</text><title>${escapeHtml(v.inNo + ' ' + v.partyName)}</title></g>`; }).join('')}
+    ${s ? `<circle cx="${s[0]}" cy="${s[1]}" r="7" fill="#22c55e" stroke="#fff" stroke-width="2"><title>Start</title></circle>` : ''}
+    ${e ? `<circle cx="${e[0]}" cy="${e[1]}" r="7" fill="#ef4444" stroke="#fff" stroke-width="2"><title>End / latest</title></circle>` : ''}
+  </svg>`;
+}
+function routeGoogleUrl(pts, visits) {
+  const seq = pts.map(p => [+p[0], +p[1]]);
+  const all = seq.length ? seq : visits.map(v => [+v.lat, +v.lng]);
+  if (!all.length) return '';
+  const step = Math.max(1, Math.ceil(all.length / 10));
+  const pick = all.filter((p, i) => i % step === 0 || i === all.length - 1).slice(0, 11);
+  return 'https://www.google.com/maps/dir/' + pick.map(p => `${p[0]},${p[1]}`).join('/');
+}
+function showDayRoute(id) {
+  const d = (state.dayLogs || []).find(x => x.id === id);
+  if (!d) return;
+  const pts = routeOf(d), vis = dayVisits(d), url = routeGoogleUrl(pts, vis);
+  openModal(`Route — ${d.personName}, ${fmtDateIN(d.date)}`, `<div class="space-y-3">
+    ${routeSvg(pts, vis)}
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+      <div class="chip">Start: <b>${escapeHtml(d.startTs ? d.startTs.split(', ')[1] || d.startTs : '—')}</b></div>
+      <div class="chip">End: <b>${escapeHtml(d.endTs ? d.endTs.split(', ')[1] || d.endTs : 'running')}</b></div>
+      <div class="chip">Worked: <b>${hoursBetween(d.startIso, d.endIso) || '—'}</b></div>
+      <div class="chip">Distance: <b>${d.distanceKm || 0} km</b></div>
+    </div>
+    ${vis.length ? `<div class="text-xs space-y-1">${vis.map((v, i) => `<div><b>${i + 1}.</b> ${escapeHtml(v.inNo)} — ${escapeHtml(v.partyName)} <span class="text-slate-400">${escapeHtml(v.timestamp)}</span></div>`).join('')}</div>` : ''}
+    ${url ? `<button type="button" onclick="openExternal(${jsArg(url)})" class="btn-primary"><i data-lucide="map" class="w-3.5 h-3.5"></i>Open route in Google Maps</button>` : ''}
+  </div>`);
+}
+function renderDayLog(el) {
+  const me = getCurrentUserObj();
+  const d = todayLog();
+  const f = state.dayFilter || (state.dayFilter = { date: getTodayISO(), person: '' });
+  const many = visiblePeople() === null || visiblePeople().size > 1;
+  const rows = visibleList('dayLogs').filter(x => (!f.date || x.date === f.date) && (!f.person || normStrict(x.personName) === normStrict(f.person)))
+    .sort((a, b) => String(b.date + b.startIso).localeCompare(String(a.date + a.startIso)));
+  const team = visibleTeam().filter(s => isSalesRole(s.role) || s.fullName === me.fullName);
+  const absent = f.date && many ? team.filter(s => !visibleList('dayLogs').some(x => x.date === f.date && normStrict(x.personName) === normStrict(s.fullName))) : [];
+  el.innerHTML = `<div class="space-y-5">
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+      <div class="glass-card rounded-2xl p-5 space-y-3">
+        <div class="section-title flex items-center gap-2"><i data-lucide="sunrise" class="w-4 h-4"></i> My day — ${fmtDateIN(getTodayISO())}</div>
+        ${formMetaBar(d ? d.id : 'DAY (auto)')}
+        ${!d ? `<p class="text-xs text-slate-400">Start your day when you begin field work. Attendance time and GPS are saved, and your route is recorded while the app is open.</p>
+          <button type="button" onclick="startDay()" class="btn-primary w-full !py-3"><i data-lucide="play" class="w-4 h-4"></i>Start day</button>`
+        : `<div class="grid grid-cols-3 gap-2 text-center">
+            <div class="chip !h-auto py-2 flex-col"><span class="text-[10px] text-slate-400">Started</span><b>${escapeHtml((d.startTs || '').split(', ')[1] || '')}</b></div>
+            <div class="chip !h-auto py-2 flex-col"><span class="text-[10px] text-slate-400">${d.status === 'Ended' ? 'Worked' : 'Working'}</span><b>${hoursBetween(d.startIso, d.endIso)}</b></div>
+            <div class="chip !h-auto py-2 flex-col"><span class="text-[10px] text-slate-400">Distance</span><b>${d.distanceKm || 0} km</b></div>
+          </div>
+          ${d.status === 'Started' ? `<textarea id="day-notes" class="input-dark" rows="2" placeholder="Notes for today (optional)">${escapeHtml(d.notes || '')}</textarea>
+            <div class="flex gap-2"><button type="button" onclick="trackRoutePoint().then(()=>showToast('Location added to route.','success'))" class="btn flex-1"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i>Add my location now</button>
+            <button type="button" onclick="endDay()" class="btn-primary flex-1" style="background:#e11d48"><i data-lucide="square" class="w-3.5 h-3.5"></i>End day</button></div>`
+          : `<div class="text-xs text-emerald-400 font-bold">✓ Day ended at ${escapeHtml((d.endTs || '').split(', ')[1] || '')}</div>`}
+          <button type="button" onclick="showDayRoute(${jsArg(d.id)})" class="btn w-full"><i data-lucide="route" class="w-3.5 h-3.5"></i>View today's route (${routeOf(d).length} points)</button>`}
+      </div>
+      <div class="glass-card rounded-2xl p-5">${d ? routeSvg(routeOf(d), dayVisits(d)) : `<div class="text-xs text-slate-400 h-full flex items-center justify-center p-10">Route appears here after you start the day.</div>`}</div>
+    </div>
+    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div class="flex flex-wrap items-end gap-2">
+          <div><label class="field-label">Date</label><input type="date" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.date || '')}" onchange="state.dayFilter.date=this.value; renderCurrentModule();" /></div>
+          ${many ? `<div><label class="field-label">Person</label><select class="input-dark !py-1.5 text-xs" onchange="state.dayFilter.person=this.value; renderCurrentModule();"><option value="">All</option>${visibleTeam().map(s => `<option ${f.person === s.fullName ? 'selected' : ''}>${escapeHtml(s.fullName)}</option>`).join('')}</select></div>` : ''}
+          <button type="button" onclick="state.dayFilter.date=''; renderCurrentModule();" class="btn !h-8 text-[11px]">All dates</button>
+        </div>
+        ${renderExportBar('dayLogs', 'Attendance and Route')}
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+        <thead><tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800"><th class="py-2 pr-3">Date</th><th class="py-2 pr-3">Person</th><th class="py-2 pr-3">Start</th><th class="py-2 pr-3">End</th><th class="py-2 pr-3">Worked</th><th class="py-2 pr-3">Km</th><th class="py-2 pr-3">IN visits</th><th class="py-2 pr-3">Status</th><th></th></tr></thead>
+        <tbody>${rows.map(x => `<tr class="border-b border-slate-800/60"><td class="py-2 pr-3">${fmtDateIN(x.date)}</td><td class="py-2 pr-3 font-semibold">${escapeHtml(x.personName)}</td>
+          <td class="py-2 pr-3">${escapeHtml((x.startTs || '').split(', ')[1] || '')}</td><td class="py-2 pr-3">${escapeHtml((x.endTs || '').split(', ')[1] || '—')}</td>
+          <td class="py-2 pr-3">${hoursBetween(x.startIso, x.endIso)}</td><td class="py-2 pr-3">${x.distanceKm || 0}</td><td class="py-2 pr-3">${dayVisits(x).length}</td>
+          <td class="py-2 pr-3"><span class="chip !h-6 text-[10px] ${x.status === 'Ended' ? 'text-emerald-400' : 'text-amber-400'}">${escapeHtml(x.status)}</span></td>
+          <td class="py-2 text-right"><button type="button" onclick="showDayRoute(${jsArg(x.id)})" class="btn !h-7 !px-2 text-[11px]">Route</button></td></tr>`).join('') || `<tr><td colspan="9" class="py-6 text-center text-slate-400">No attendance for this filter.</td></tr>`}</tbody>
+      </table></div>
+      ${absent.length ? `<div class="text-[11px] text-rose-400"><b>Not started on ${fmtDateIN(f.date)}:</b> ${absent.map(s => escapeHtml(s.fullName)).join(', ')}</div>` : ''}
+    </div>
+  </div>`;
+}
+function dayLogRows() {
+  return visibleList('dayLogs').map(x => ({ Date: fmtDateIN(x.date), Person: x.personName, Start: x.startTs, End: x.endTs, Worked: hoursBetween(x.startIso, x.endIso), DistanceKm: x.distanceKm || 0,
+    InVisits: dayVisits(x).length, Status: x.status, StartGPS: x.startLat ? `${x.startLat},${x.startLng}` : '', EndGPS: x.endLat ? `${x.endLat},${x.endLng}` : '', Notes: x.notes || '' }));
+}
+
+// ---------------- Expenses / TA-DA ----------------
+const EXP_CATEGORIES = ['Travel (bus / train / air)', 'Fuel / own vehicle (per km)', 'Local conveyance (auto / taxi)', 'Food', 'Hotel / stay', 'Courier / samples', 'Phone / internet', 'Other'];
+function expAmountAuto() {
+  const cat = document.getElementById('exp-cat').value;
+  const km = Number(document.getElementById('exp-km').value || 0);
+  const rate = Number(state.formSettings.kmRate || 0);
+  document.getElementById('exp-km-wrap').classList.toggle('hidden', !/per km/.test(cat));
+  if (/per km/.test(cat) && rate && km) document.getElementById('exp-amt').value = Math.round(km * rate);
+}
+function renderExpenses(el) {
+  const me = getCurrentUserObj();
+  const canCreate = canAccess('expenses', 'create');
+  const canApprove = canAccess('expenses', 'edit');
+  const f = state.expFilter || (state.expFilter = { status: '', person: '', month: getTodayISO().slice(0, 7) });
+  const all = visibleList('expenses');
+  const rows = all.filter(x => (!f.status || x.status === f.status) && (!f.person || normStrict(x.personName) === normStrict(f.person)) && (!f.month || String(x.expDate || '').startsWith(f.month)))
+    .sort((a, b) => String(b.tsIso).localeCompare(String(a.tsIso)));
+  const sum = st => rows.filter(x => !st || x.status === st).reduce((n, x) => n + Number(x.amount || 0), 0);
+  const money = n => '₹ ' + Number(n || 0).toLocaleString('en-IN');
+  const myTours = (state.tours || []).filter(t => normStrict(t.personName) === normStrict(me.fullName)).slice(0, 20);
+  const many = visiblePeople() === null || visiblePeople().size > 1;
+  el.innerHTML = `<div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+    ${canCreate ? `<div class="xl:col-span-4 glass-card rounded-2xl p-4 sm:p-5">
+      <div class="section-title flex items-center gap-2 mb-3"><i data-lucide="receipt-indian-rupee" class="w-4 h-4"></i> New expense claim</div>
+      <form id="exp-form" onsubmit="submitExpense(event)" class="space-y-3">
+        ${formMetaBar(peekId('expNo'))}
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="field-label">Expense date *</label><input type="date" id="exp-date" class="input-dark" value="${getTodayISO()}" max="${getTodayISO()}" required /></div>
+          <div><label class="field-label">Amount (₹) *</label><input type="number" id="exp-amt" class="input-dark" min="1" step="1" required /></div>
+        </div>
+        <div><label class="field-label">Type *</label><select id="exp-cat" class="input-dark" onchange="expAmountAuto()">${EXP_CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select></div>
+        <div id="exp-km-wrap" class="hidden"><label class="field-label">Kilometres ${state.formSettings.kmRate ? `(₹ ${state.formSettings.kmRate}/km)` : ''}</label><input type="number" id="exp-km" class="input-dark" min="0" step="0.1" oninput="expAmountAuto()" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="field-label">From</label><input type="text" id="exp-from" class="input-dark" placeholder="City / place" /></div>
+          <div><label class="field-label">To</label><input type="text" id="exp-to" class="input-dark" placeholder="City / place" /></div>
+        </div>
+        ${myTours.length ? `<div><label class="field-label">Tour (optional)</label><select id="exp-tour" class="input-dark"><option value="">—</option>${myTours.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(fmtDateIN(t.startDate) + ' ' + (t.cities || '') + ', ' + (t.state || ''))}</option>`).join('')}</select></div>` : ''}
+        <div><label class="field-label">Notes</label><textarea id="exp-notes" class="input-dark" rows="2"></textarea></div>
+        <div><label class="field-label">Bill photo ${state.formSettings.expenseBillRequired ? '*' : '(optional)'}</label><input type="file" id="exp-bill" accept="image/*,application/pdf" capture="environment" class="input-dark text-xs" /></div>
+        <button type="submit" class="btn-primary w-full !py-2.5">Submit claim</button>
+      </form>
+    </div>` : ''}
+    <div class="${canCreate ? 'xl:col-span-8' : 'xl:col-span-12'} glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div class="flex flex-wrap items-end gap-2">
+          <div><label class="field-label">Month</label><input type="month" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.month || '')}" onchange="state.expFilter.month=this.value; renderCurrentModule();" /></div>
+          <div><label class="field-label">Status</label><select class="input-dark !py-1.5 text-xs" onchange="state.expFilter.status=this.value; renderCurrentModule();"><option value="">All</option>${['Pending', 'Approved', 'Rejected'].map(s => `<option ${f.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+          ${many ? `<div><label class="field-label">Person</label><select class="input-dark !py-1.5 text-xs" onchange="state.expFilter.person=this.value; renderCurrentModule();"><option value="">All</option>${visibleTeam().map(s => `<option ${f.person === s.fullName ? 'selected' : ''}>${escapeHtml(s.fullName)}</option>`).join('')}</select></div>` : ''}
+        </div>
+        ${renderExportBar('expenses', 'Expense Claims')}
+      </div>
+      <div class="grid grid-cols-3 gap-2 text-xs">
+        <div class="chip !h-auto py-2 flex-col"><span class="text-[10px] text-slate-400">Pending</span><b>${money(sum('Pending'))}</b></div>
+        <div class="chip !h-auto py-2 flex-col"><span class="text-[10px] text-slate-400">Approved</span><b class="text-emerald-400">${money(sum('Approved'))}</b></div>
+        <div class="chip !h-auto py-2 flex-col"><span class="text-[10px] text-slate-400">Rejected</span><b class="text-rose-400">${money(sum('Rejected'))}</b></div>
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+        <thead><tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800"><th class="py-2 pr-3">Claim No. / Time</th><th class="py-2 pr-3">Person</th><th class="py-2 pr-3">Date &amp; type</th><th class="py-2 pr-3">Route</th><th class="py-2 pr-3 text-right">Amount</th><th class="py-2 pr-3">Bill</th><th class="py-2 pr-3">Status</th><th></th></tr></thead>
+        <tbody>${rows.map(x => `<tr class="border-b border-slate-800/60 align-top">
+          <td class="py-2 pr-3"><b class="font-mono text-cyan-300">${escapeHtml(x.expNo || '')}</b><div class="text-[10px] text-slate-400">${escapeHtml(x.timestamp || '')}</div></td>
+          <td class="py-2 pr-3 font-semibold">${escapeHtml(x.personName)}</td>
+          <td class="py-2 pr-3">${fmtDateIN(x.expDate)}<div class="text-[10px] text-slate-400">${escapeHtml(x.category)}${x.km ? ' · ' + escapeHtml(x.km) + ' km' : ''}</div>${x.notes ? `<div class="text-[10px] text-slate-400 max-w-[220px] truncate">${escapeHtml(x.notes)}</div>` : ''}</td>
+          <td class="py-2 pr-3">${escapeHtml([x.fromPlace, x.toPlace].filter(Boolean).join(' → ') || '—')}</td>
+          <td class="py-2 pr-3 text-right font-bold">${money(x.amount)}</td>
+          <td class="py-2 pr-3">${x.billUrl ? (String(x.billUrl).startsWith('data:') ? `<button type="button" onclick="openModal('Bill ${escapeHtml(x.expNo || '')}', '<img src=&quot;${escapeHtml(x.billUrl)}&quot; class=&quot;w-full rounded-xl&quot;>')" class="text-cyan-400 underline">View</button>` : `<a href="${escapeHtml(x.billUrl)}" target="_blank" rel="noopener" class="text-cyan-400 underline">View</a>`) : '—'}</td>
+          <td class="py-2 pr-3"><span class="chip !h-6 text-[10px] ${x.status === 'Approved' ? 'text-emerald-400' : x.status === 'Rejected' ? 'text-rose-400' : 'text-amber-400'}">${escapeHtml(x.status)}</span>${x.approvedBy ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(x.approvedBy)}${x.adminRemarks ? ': ' + escapeHtml(x.adminRemarks) : ''}</div>` : ''}</td>
+          <td class="py-2 text-right whitespace-nowrap">${canApprove && x.status === 'Pending' && (isAdmin() || normStrict(x.personName) !== normStrict(me.fullName)) ? `<button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Approved')" class="btn !h-7 !px-2 text-[11px] text-emerald-400">Approve</button> <button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Rejected')" class="btn !h-7 !px-2 text-[11px] text-rose-400">Reject</button>` : ''}</td>
+        </tr>`).join('') || `<tr><td colspan="8" class="py-6 text-center text-slate-400">No claims for this filter.</td></tr>`}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+}
+async function submitExpense(e) {
+  e.preventDefault();
+  if (!canAccess('expenses', 'create')) { showToast('Permission denied.', 'error'); return; }
+  const amt = Number(document.getElementById('exp-amt').value || 0);
+  if (!(amt > 0)) { showToast('Enter the amount.', 'warn'); return; }
+  const file = document.getElementById('exp-bill').files[0];
+  if (state.formSettings.expenseBillRequired && !file) { showToast('Attach the bill photo.', 'error'); return; }
+  const me = getCurrentUserObj();
+  const rec = {
+    id: uid('EXP-'), expNo: takeId('expNo'), timestamp: getNowFormatted(), tsIso: nowIso(), personName: me.fullName,
+    expDate: document.getElementById('exp-date').value, category: document.getElementById('exp-cat').value, amount: amt,
+    km: document.getElementById('exp-km').value || '', fromPlace: document.getElementById('exp-from').value.trim(), toPlace: document.getElementById('exp-to').value.trim(),
+    tourId: (document.getElementById('exp-tour') || {}).value || '', notes: document.getElementById('exp-notes').value.trim(),
+    billUrl: '', status: 'Pending', approvedBy: '', approvedAt: '', adminRemarks: ''
+  };
+  let media = null;
+  if (file) {
+    let dataUrl = await readFileAsDataUrl(file);
+    const isImg = /^data:image\//.test(dataUrl);
+    if (isImg) dataUrl = await compressImageDataUrl(dataUrl, isCloud() ? 1400 : 700, isCloud() ? 0.8 : 0.6);
+    const name = recordingFileName(rec.expNo, me.fullName, isImg ? 'bill.jpg' : file.name);
+    if (isCloud()) { media = await stashMedia(dataUrl, name, 'expense_bills', 'billUrl'); if (!media) return; }
+    else if (isImg) rec.billUrl = dataUrl;
+  }
+  if (!state.expenses) state.expenses = [];
+  state.expenses.unshift(rec);
+  enqueueSync('Expense_Claims', rec, media);
+  recordAudit('Expense_Claims', 'CREATE', rec.expNo, `Expense ${rec.expNo}: ₹${amt} ${rec.category}`, null, rec);
+  saveState();
+  showToast(`Expense claim ${rec.expNo} submitted.`, 'success');
+  renderCurrentModule();
+}
+function decideExpense(id, status) {
+  const x = (state.expenses || []).find(r => r.id === id);
+  if (!x || !canAccess('expenses', 'edit')) return;
+  openModal(`${status === 'Approved' ? 'Approve' : 'Reject'} ${x.expNo}`, `<div class="space-y-3">
+    <div class="text-xs">${escapeHtml(x.personName)} — ₹ ${Number(x.amount).toLocaleString('en-IN')} — ${escapeHtml(x.category)}</div>
+    <textarea id="exp-dec-note" class="input-dark" rows="2" placeholder="Remarks (optional)"></textarea>
+    <button type="button" onclick="confirmExpenseDecision(${jsArg(id)}, ${jsArg(status)})" class="btn-primary w-full">${status === 'Approved' ? 'Approve' : 'Reject'}</button></div>`);
+}
+function confirmExpenseDecision(id, status) {
+  const x = (state.expenses || []).find(r => r.id === id);
+  if (!x) return;
+  const before = Object.assign({}, x);
+  Object.assign(x, { status, approvedBy: myName(), approvedAt: getNowFormatted(), adminRemarks: (document.getElementById('exp-dec-note') || {}).value || '' });
+  enqueueSync('Expense_Claims', x);
+  recordAudit('Expense_Claims', status.toUpperCase(), x.expNo, `${status} expense ${x.expNo} of ${x.personName} (₹${x.amount})`, before, x);
+  saveState();
+  closeModal();
+  showToast(`${x.expNo} ${status.toLowerCase()}.`, 'success');
+  renderCurrentModule();
+}
+function expenseRows() {
+  return visibleList('expenses').map(x => ({ ClaimNo: x.expNo, Submitted: x.timestamp, Person: x.personName, ExpenseDate: fmtDateIN(x.expDate), Type: x.category, Km: x.km || '',
+    From: x.fromPlace || '', To: x.toPlace || '', Amount: Number(x.amount || 0), Status: x.status, ApprovedBy: x.approvedBy || '', ApprovedAt: x.approvedAt || '', Remarks: x.adminRemarks || '', Notes: x.notes || '', Bill: String(x.billUrl || '').startsWith('http') ? x.billUrl : '' }));
+}
+
+// ---------------- Targets vs achievement ----------------
+function monthOf(r) { return recDateISO(r).slice(0, 7); }
+function achievementFor(name, month) {
+  const n = normStrict(name);
+  const ins = (state.inVisits || []).filter(v => normStrict(v.personName) === n && monthOf(v) === month && v.status !== 'Cancelled').length;
+  const outs = (state.outVisits || []).filter(o => normStrict(o.personName) === n && monthOf(o) === month && o.orderStatus === 'YES');
+  const qty = outs.reduce((s, o) => s + Number(o.qty || 0), 0);
+  const calls = (state.customerCalls || []).filter(c => normStrict(c.personName) === n && monthOf(c) === month).length;
+  return { visits: ins, orders: outs.length, qty, calls };
+}
+function targetFor(name, month) { return (state.targets || []).find(t => t.month === month && normStrict(t.personName) === normStrict(name)) || null; }
+function pctBar(done, target) {
+  if (!Number(target)) return `<span class="text-[10px] text-slate-500">${done} (no target)</span>`;
+  const p = Math.round(done * 100 / Number(target));
+  const col = p >= 100 ? '#22c55e' : p >= 60 ? '#f59e0b' : '#ef4444';
+  return `<div class="min-w-[120px]"><div class="flex justify-between text-[10px]"><span>${Number(done).toLocaleString('en-IN')} / ${Number(target).toLocaleString('en-IN')}</span><b style="color:${col}">${p}%</b></div>
+    <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden mt-0.5"><div style="width:${Math.min(100, p)}%;background:${col}" class="h-full rounded-full"></div></div></div>`;
+}
+function targetPeople() { return visibleTeam().filter(s => isSalesRole(s.role) && String(s.status || 'Active') !== 'Inactive'); }
+function renderTargets(el) {
+  const month = state.targetMonth || (state.targetMonth = getTodayISO().slice(0, 7));
+  const canEdit = canAccess('targets', 'edit');
+  const ppl = targetPeople();
+  el.innerHTML = `<div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div class="flex items-end gap-2"><div><label class="field-label">Month</label><input type="month" class="input-dark !py-1.5 text-xs" value="${month}" onchange="state.targetMonth=this.value; renderCurrentModule();" /></div>
+        ${canEdit ? `<button type="button" onclick="copyTargetsFromLastMonth()" class="btn !h-8 text-[11px]">Copy last month's targets</button>` : ''}</div>
+      ${renderExportBar('targets', 'Target vs Achievement')}
+    </div>
+    <p class="text-[11px] text-slate-400">Visits = IN visits (not cancelled). Order qty = OUT visits with an order. Calls = customer calls. ${canEdit ? 'Type the targets and press Save.' : ''}</p>
+    <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+      <thead><tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800"><th class="py-2 pr-3">Salesperson</th><th class="py-2 pr-3">Visits</th><th class="py-2 pr-3">Order qty</th><th class="py-2 pr-3">Calls</th>${canEdit ? '<th class="py-2 pr-3">Targets (visits / qty / calls)</th><th></th>' : ''}</tr></thead>
+      <tbody>${ppl.map((s, i) => { const t = targetFor(s.fullName, month) || {}; const a = achievementFor(s.fullName, month); return `<tr class="border-b border-slate-800/60">
+        <td class="py-2 pr-3 font-semibold">${escapeHtml(s.fullName)}<div class="text-[10px] text-slate-400">${escapeHtml(s.role)}${s.segment ? ' · ' + escapeHtml(s.segment) : ''}</div></td>
+        <td class="py-2 pr-3">${pctBar(a.visits, t.visitTarget)}</td><td class="py-2 pr-3">${pctBar(a.qty, t.orderQtyTarget)}</td><td class="py-2 pr-3">${pctBar(a.calls, t.callTarget)}</td>
+        ${canEdit ? `<td class="py-2 pr-3"><div class="flex gap-1"><input id="tg-v-${i}" type="number" min="0" class="input-dark !py-1 !w-20 text-xs" value="${escapeHtml(t.visitTarget || '')}" placeholder="Visits" />
+          <input id="tg-q-${i}" type="number" min="0" class="input-dark !py-1 !w-24 text-xs" value="${escapeHtml(t.orderQtyTarget || '')}" placeholder="Qty" />
+          <input id="tg-c-${i}" type="number" min="0" class="input-dark !py-1 !w-20 text-xs" value="${escapeHtml(t.callTarget || '')}" placeholder="Calls" /></div></td>
+          <td class="py-2 text-right"><button type="button" onclick="saveTarget(${jsArg(s.fullName)}, ${i})" class="btn !h-7 !px-2 text-[11px]">Save</button></td>` : ''}
+      </tr>`; }).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No salespersons.</td></tr>`}</tbody>
+    </table></div>
+  </div>`;
+}
+function putTarget(name, month, v, q, c) {
+  if (!state.targets) state.targets = [];
+  const id = 'TGT-' + month + '-' + normStrict(name).replace(/[^A-Z0-9]+/g, '_');
+  const rec = { id, personName: name, month, visitTarget: v, orderQtyTarget: q, callTarget: c, updatedBy: myName(), updatedAt: nowIso() };
+  const i = state.targets.findIndex(t => t.id === id);
+  if (i >= 0) state.targets[i] = rec; else state.targets.push(rec);
+  enqueueSync('Sales_Targets', rec);
+  return rec;
+}
+function saveTarget(name, i) {
+  if (!canAccess('targets', 'edit')) return;
+  const g = k => Number(document.getElementById(`tg-${k}-${i}`).value || 0);
+  const rec = putTarget(name, state.targetMonth, g('v'), g('q'), g('c'));
+  recordAudit('Sales_Targets', 'UPDATE', rec.id, `Target ${rec.month} for ${name}: ${rec.visitTarget} visits, ${rec.orderQtyTarget} qty, ${rec.callTarget} calls`, null, rec);
+  saveState();
+  showToast(`Target saved for ${name}.`, 'success');
+  renderCurrentModule();
+}
+function copyTargetsFromLastMonth() {
+  const m = state.targetMonth;
+  const d = new Date(m + '-01T00:00:00'); d.setMonth(d.getMonth() - 1);
+  const prev = d.toLocaleDateString('en-CA').slice(0, 7);
+  let n = 0;
+  targetPeople().forEach(s => { const t = targetFor(s.fullName, prev); if (t && !targetFor(s.fullName, m)) { putTarget(s.fullName, m, t.visitTarget, t.orderQtyTarget, t.callTarget); n++; } });
+  saveState();
+  showToast(n ? `${n} targets copied from ${prev}.` : 'Nothing to copy.', n ? 'success' : 'info');
+  renderCurrentModule();
+}
+function targetRows() {
+  const m = state.targetMonth || getTodayISO().slice(0, 7);
+  return targetPeople().map(s => { const t = targetFor(s.fullName, m) || {}; const a = achievementFor(s.fullName, m);
+    const pc = (x, y) => Number(y) ? Math.round(x * 100 / Number(y)) + '%' : '';
+    return { Month: m, Salesperson: s.fullName, VisitTarget: t.visitTarget || '', Visits: a.visits, 'Visit%': pc(a.visits, t.visitTarget), QtyTarget: t.orderQtyTarget || '', OrderQty: a.qty, 'Qty%': pc(a.qty, t.orderQtyTarget), CallTarget: t.callTarget || '', Calls: a.calls, 'Call%': pc(a.calls, t.callTarget) }; });
+}
+function targetsDashHtml() {
+  const m = getTodayISO().slice(0, 7);
+  const ppl = dTeam().filter(s => isSalesRole(s.role) && targetFor(s.fullName, m));
+  if (!ppl.length || !canAccess('targets', 'view')) return '';
+  return `<div class="glass-card rounded-2xl p-4 sm:p-5">
+    <div class="flex items-center justify-between mb-3"><div class="section-title flex items-center gap-2"><i data-lucide="target" class="w-4 h-4"></i> Targets — ${new Date(m + '-01').toLocaleDateString('en-IN', { month: 'long', year: 'numeric' })}</div>
+      <button type="button" onclick="navigate('targets')" class="btn !h-7 text-[11px]">Open</button></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">${ppl.slice(0, 12).map(s => { const t = targetFor(s.fullName, m); const a = achievementFor(s.fullName, m); return `<div class="p-3 rounded-xl space-y-1.5" style="border:1px solid var(--line)">
+      <div class="text-xs font-bold">${escapeHtml(s.fullName)}</div>
+      <div class="text-[10px] text-slate-400">Visits</div>${pctBar(a.visits, t.visitTarget)}
+      <div class="text-[10px] text-slate-400">Order qty</div>${pctBar(a.qty, t.orderQtyTarget)}
+      <div class="text-[10px] text-slate-400">Calls</div>${pctBar(a.calls, t.callTarget)}</div>`; }).join('')}</div></div>`;
+}
+
+// ---------------- Party ageing ----------------
+function lastActivityMap() {
+  const map = {};
+  const take = (r, type) => { if (!r.partyId) return; const d = recDateISO(r); if (!d) return; const cur = map[r.partyId]; if (!cur || d > cur.date) map[r.partyId] = { date: d, type, by: r.personName }; };
+  (state.inVisits || []).forEach(r => { if (r.status !== 'Cancelled') take(r, 'IN visit'); });
+  (state.outVisits || []).forEach(r => take(r, 'OUT visit'));
+  (state.customerCalls || []).forEach(r => take(r, 'Customer call'));
+  (state.crmCalls || []).forEach(r => take(r, 'CRM call'));
+  return map;
+}
+const AGE_BUCKETS = [['0-30', '0–30 days', 0, 30], ['31-60', '31–60 days', 31, 60], ['61-90', '61–90 days', 61, 90], ['90+', 'Over 90 days', 91, 1e9], ['never', 'Never contacted', -1, -1]];
+function ageingData() {
+  const map = lastActivityMap();
+  const today = Date.parse(getTodayISO() + 'T00:00:00');
+  return reportParties().map(p => {
+    const a = map[p.partyId];
+    const days = a ? Math.round((today - Date.parse(a.date + 'T00:00:00')) / 86400000) : null;
+    const b = days === null ? 'never' : (AGE_BUCKETS.find(x => x[0] !== 'never' && days >= x[2] && days <= x[3]) || AGE_BUCKETS[3])[0];
+    return { p, a, days, b };
+  });
+}
+function renderPartyAgeing(el) {
+  const f = state.ageFilter || (state.ageFilter = { bucket: '', person: '', city: '', q: '' });
+  const data = ageingData();
+  const rows = data.filter(r => (!f.bucket || r.b === f.bucket) && (!f.person || isAllottedTo(r.p, f.person)) && (!f.city || normStrict(r.p.city) === normStrict(f.city))
+    && (!f.q || (partyLabel(r.p) + ' ' + r.p.partyId).toUpperCase().includes(f.q.toUpperCase())))
+    .sort((x, y) => (y.days === null ? 1e9 : y.days) - (x.days === null ? 1e9 : x.days));
+  const cities = [...new Set(data.map(r => String(r.p.city || '').toUpperCase()).filter(Boolean))].sort();
+  const many = visiblePeople() === null || visiblePeople().size > 1;
+  el.innerHTML = `<div class="space-y-4">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-2">${AGE_BUCKETS.map(b => { const n = data.filter(r => r.b === b[0]).length; return `<button type="button" onclick="state.ageFilter.bucket=${jsArg(f.bucket === b[0] ? '' : b[0])}; renderCurrentModule();" class="glass-card rounded-2xl p-3 text-left ${f.bucket === b[0] ? 'ring-2 ring-cyan-400' : ''}">
+      <div class="text-[11px] text-slate-400">${b[1]}</div><div class="text-xl font-extrabold ${b[0] === '90+' || b[0] === 'never' ? 'text-rose-400' : b[0] === '61-90' ? 'text-amber-400' : ''}">${n}</div></button>`; }).join('')}</div>
+    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-end justify-between gap-2">
+        <div class="flex flex-wrap items-end gap-2">
+          <div><label class="field-label">Search</label><input type="text" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.q)}" placeholder="Party / ID" onchange="state.ageFilter.q=this.value; renderCurrentModule();" /></div>
+          ${many ? `<div><label class="field-label">Salesperson</label><select class="input-dark !py-1.5 text-xs" onchange="state.ageFilter.person=this.value; renderCurrentModule();"><option value="">All</option>${visibleTeam().map(s => `<option ${f.person === s.fullName ? 'selected' : ''}>${escapeHtml(s.fullName)}</option>`).join('')}</select></div>` : ''}
+          <div><label class="field-label">City</label><select class="input-dark !py-1.5 text-xs" onchange="state.ageFilter.city=this.value; renderCurrentModule();"><option value="">All</option>${cities.map(c => `<option ${f.city === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>
+        </div>
+        ${renderExportBar('ageing', 'Party Ageing')}
+      </div>
+      <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+        <thead><tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800"><th class="py-2 pr-3">Party</th><th class="py-2 pr-3">City</th><th class="py-2 pr-3">Salesperson</th><th class="py-2 pr-3">Last contact</th><th class="py-2 pr-3">Days</th><th></th></tr></thead>
+        <tbody>${rows.slice(0, 500).map(r => `<tr class="border-b border-slate-800/60">
+          <td class="py-2 pr-3 font-semibold">${escapeHtml(partyLabel(r.p))}<div class="text-[10px] font-mono text-cyan-400">${escapeHtml(r.p.partyId)}</div></td>
+          <td class="py-2 pr-3">${escapeHtml(r.p.city || '')}</td><td class="py-2 pr-3">${escapeHtml(allottedList(r.p).join(', ') || '—')}</td>
+          <td class="py-2 pr-3">${r.a ? `${fmtDateIN(r.a.date)}<div class="text-[10px] text-slate-400">${escapeHtml(r.a.type)} · ${escapeHtml(r.a.by || '')}</div>` : '<span class="text-rose-400">Never</span>'}</td>
+          <td class="py-2 pr-3 font-bold ${r.days === null || r.days > 90 ? 'text-rose-400' : r.days > 60 ? 'text-amber-400' : 'text-emerald-400'}">${r.days === null ? '—' : r.days}</td>
+          <td class="py-2 text-right whitespace-nowrap">${r.p.mobile ? `<button type="button" onclick="waOpen(${jsArg(r.p.mobile)}, ${jsArg('Namaste ' + partyLabel(r.p) + ' ji,\n')})" class="btn !h-7 !px-2 text-[11px]">WhatsApp</button>` : ''}
+            ${canAccess('tour-plan', 'create') ? `<button type="button" onclick="navigate('tour-plan')" class="btn !h-7 !px-2 text-[11px]">Plan visit</button>` : ''}</td>
+        </tr>`).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No parties.</td></tr>`}</tbody>
+      </table></div>
+      ${rows.length > 500 ? `<div class="text-[11px] text-slate-400">Showing 500 of ${rows.length}. Export for the full list.</div>` : ''}
+    </div>
+  </div>`;
+}
+function ageingRows() {
+  return ageingData().map(r => ({ PartyID: r.p.partyId, Party: partyLabel(r.p), City: r.p.city || '', State: r.p.state || '', Salesperson: allottedList(r.p).join(', '),
+    LastContact: r.a ? fmtDateIN(r.a.date) : 'Never', LastType: r.a ? r.a.type : '', By: r.a ? r.a.by || '' : '', Days: r.days === null ? '' : r.days, Bucket: (AGE_BUCKETS.find(b => b[0] === r.b) || [])[1] || '' }));
+}
+
+// ---------------- History log (audit file) ----------------
+function historyEntries() {
+  const me = getCurrentUserObj();
+  const byUser = {};
+  (state.salespersons || []).forEach(s => { byUser[String(s.username || '').toLowerCase()] = s.fullName; });
+  return (state.auditLogs || []).filter(l => {
+    if (isAdmin()) return true;
+    if (String(l.username || '').toLowerCase() === String(me.username || '').toLowerCase()) return true;
+    const n = byUser[String(l.username || '').toLowerCase()];
+    return n ? canSeePerson(n) : false;
+  }).slice().sort((a, b) => String(a.tsIso || '').localeCompare(String(b.tsIso || '')));
+}
+function historyFiltered() {
+  const f = state.histFilter || (state.histFilter = { from: '', to: '', user: '', module: '', action: '', q: '' });
+  const all = historyEntries();
+  const withSr = all.map((l, i) => Object.assign({ sr: i + 1 }, l));
+  return withSr.filter(l => {
+    const d = recDateISO(l);
+    if (f.from && d < f.from) return false;
+    if (f.to && d > f.to) return false;
+    if (f.user && String(l.username) !== f.user) return false;
+    if (f.module && String(l.module) !== f.module) return false;
+    if (f.action && String(l.action) !== f.action) return false;
+    if (f.q && !(String(l.summary) + ' ' + l.recordId).toUpperCase().includes(f.q.toUpperCase())) return false;
+    return true;
+  }).reverse();
+}
+function renderHistoryLog(el) {
+  const f = state.histFilter || (state.histFilter = { from: '', to: '', user: '', module: '', action: '', q: '' });
+  const all = historyEntries();
+  const rows = historyFiltered();
+  const limit = state.histLimit || 200;
+  const uniq = k => [...new Set(all.map(l => String(l[k] || '')).filter(Boolean))].sort();
+  const sel = (k, label, list) => `<div><label class="field-label">${label}</label><select class="input-dark !py-1.5 text-xs" onchange="state.histFilter.${k}=this.value; state.histLimit=200; renderCurrentModule();"><option value="">All</option>${list.map(v => `<option ${f[k] === v ? 'selected' : ''}>${escapeHtml(v)}</option>`).join('')}</select></div>`;
+  el.innerHTML = `<div class="space-y-4">${dataAuditCardHtml()}<div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div class="flex flex-wrap items-end gap-2">
+        <div><label class="field-label">From</label><input type="date" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.from)}" onchange="state.histFilter.from=this.value; renderCurrentModule();" /></div>
+        <div><label class="field-label">To</label><input type="date" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.to)}" onchange="state.histFilter.to=this.value; renderCurrentModule();" /></div>
+        ${sel('user', 'User', uniq('username'))}${sel('module', 'Module', uniq('module'))}${sel('action', 'Action', uniq('action'))}
+        <div><label class="field-label">Search</label><input type="text" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.q)}" placeholder="ID, party, text" onchange="state.histFilter.q=this.value; renderCurrentModule();" /></div>
+        <button type="button" onclick="state.histFilter={from:'',to:'',user:'',module:'',action:'',q:''}; renderCurrentModule();" class="btn !h-8 text-[11px]">Clear</button>
+      </div>
+      ${renderExportBar('historyLog', 'History Log - Audit File')}
+    </div>
+    <p class="text-[11px] text-slate-400">${rows.length} of ${all.length} entries. Sr. No. is the permanent order of the entries on this device (1 = oldest). ${isCloud() ? 'Google keeps the full log in the Audit_Log file; the app shows the latest entries.' : ''}</p>
+    <div class="overflow-x-auto"><table class="w-full text-xs text-left">
+      <thead><tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800"><th class="py-2 pr-3">Sr.</th><th class="py-2 pr-3">Date &amp; time</th><th class="py-2 pr-3">User</th><th class="py-2 pr-3">Module</th><th class="py-2 pr-3">Action</th><th class="py-2 pr-3">Record ID</th><th class="py-2 pr-3">Details</th></tr></thead>
+      <tbody>${rows.slice(0, limit).map(l => `<tr class="border-b border-slate-800/60 align-top">
+        <td class="py-2 pr-3 font-mono text-slate-400">${l.sr}</td>
+        <td class="py-2 pr-3 whitespace-nowrap">${escapeHtml(l.timestamp || '')}</td>
+        <td class="py-2 pr-3">${escapeHtml(l.username || '')}<div class="text-[10px] text-slate-400">${escapeHtml(l.role || '')}</div></td>
+        <td class="py-2 pr-3">${escapeHtml(l.module || '')}</td>
+        <td class="py-2 pr-3"><span class="chip !h-6 text-[10px]">${escapeHtml(l.action || '')}</span></td>
+        <td class="py-2 pr-3">${l.recordId ? `<button type="button" onclick="showRecordHistory(${jsArg(l.recordId)})" class="font-mono text-cyan-400 underline">${escapeHtml(l.recordId)}</button>` : '—'}</td>
+        <td class="py-2 pr-3 max-w-[420px]">${escapeHtml(l.summary || '')}${l.lat && l.lng ? ` <button type="button" onclick="openExternal('https://www.google.com/maps?q=${Number(l.lat)},${Number(l.lng)}')" class="text-[10px] text-cyan-400 underline">GPS</button>` : ''}${l.beforeJson || l.afterJson ? ` <button type="button" onclick="viewAuditDetail(${jsArg(l.id)})" class="text-[10px] text-cyan-400 underline">Changes</button>` : ''}</td>
+      </tr>`).join('') || `<tr><td colspan="7" class="py-6 text-center text-slate-400">No entries.</td></tr>`}</tbody>
+    </table></div>
+    ${rows.length > limit ? `<button type="button" onclick="state.histLimit=${limit + 300}; renderCurrentModule();" class="btn w-full">Show more (${rows.length - limit} left)</button>` : ''}
+  </div></div>`;
+}
+function showRecordHistory(recordId) {
+  const list = historyEntries().map((l, i) => Object.assign({ sr: i + 1 }, l)).filter(l => String(l.recordId) === String(recordId));
+  openModal(`History of ${recordId}`, `<div class="space-y-2 text-xs">${list.map(l => `<div class="p-2.5 rounded-xl" style="border:1px solid var(--line)">
+    <div class="flex justify-between gap-2"><b>#${l.sr} ${escapeHtml(l.action)}</b><span class="text-slate-400">${escapeHtml(l.timestamp)}</span></div>
+    <div>${escapeHtml(l.summary || '')}</div><div class="text-[10px] text-slate-400">${escapeHtml(l.username || '')} · ${escapeHtml(l.role || '')}</div></div>`).join('') || 'No history.'}</div>`);
+}
+function historyRows() {
+  return historyFiltered().slice().reverse().map(l => ({ SrNo: l.sr, DateTime: l.timestamp, User: l.username, Role: l.role, Module: l.module, Action: l.action, RecordID: l.recordId, Details: l.summary,
+    GPS: l.lat && l.lng ? `${l.lat},${l.lng}` : '', Device: l.deviceId || '', EntryID: l.id }));
+}
+
+// ---------------- Follow-up reminders ----------------
+function notifyUser(title, body, moduleId) {
+  showToast(`🔔 ${title}: ${body}`, 'info', 9000);
+  if (window.AndroidBridge && AndroidBridge.notify) { try { AndroidBridge.notify(title, body); return; } catch (e) { /* fall back */ } }
+  if ('Notification' in window) {
+    if (Notification.permission === 'granted') {
+      try { const n = new Notification(title, { body, icon: 'icons/icon-192.png', tag: 'ambika-' + moduleId }); n.onclick = () => { window.focus(); navigate(moduleId); }; } catch (e) { /* some browsers need a service worker */ }
+    } else if (Notification.permission === 'default') { try { Notification.requestPermission(); } catch (e) { /* ignore */ } }
+  }
+}
+function myDueFollowups(upto) {
+  const me = getCurrentUserObj();
+  const crmDept = me.role === 'CRM Department';
+  return visibleCrm().filter(c => c.status === 'Pending' && c.nextFollowUpDate && c.nextFollowUpDate <= upto && (isAdmin() || crmDept || normStrict(c.personName) === normStrict(me.fullName)));
+}
+function checkFollowupReminders() {
+  if (!state.session || state.formSettings.followupReminders === false) return;
+  const today = getTodayISO();
+  state.reminded = state.reminded || {};
+  Object.keys(state.reminded).forEach(k => { if (state.reminded[k] < getTodayISO(-7)) delete state.reminded[k]; });
+  const fresh = myDueFollowups(today).filter(c => state.reminded[c.id] !== today);
+  if (!fresh.length) return;
+  fresh.forEach(c => { state.reminded[c.id] = today; });
+  saveState();
+  notifyUser(`${fresh.length} CRM follow-up${fresh.length > 1 ? 's' : ''} due`, fresh.slice(0, 3).map(c => `${c.partyName} (${fmtDateIN(c.nextFollowUpDate)})`).join(', ') + (fresh.length > 3 ? ` +${fresh.length - 3} more` : ''), 'crm-calling');
+}
+// Phone app: alarms fire even when the app is closed (09:30 on the follow-up date).
+function scheduleNativeReminders() {
+  if (!(window.AndroidBridge && AndroidBridge.scheduleReminder) || state.formSettings.followupReminders === false || !state.session) return;
+  const time = state.formSettings.reminderTime || '09:30';
+  try { if (AndroidBridge.clearReminders) AndroidBridge.clearReminders(); } catch (e) { /* older app */ }
+  myDueFollowups(getTodayISO(45)).filter(c => c.nextFollowUpDate >= getTodayISO()).slice(0, 60).forEach(c => {
+    const when = Date.parse(`${c.nextFollowUpDate}T${time}:00+05:30`);
+    if (when > Date.now()) { try { AndroidBridge.scheduleReminder(String(c.id), when, 'CRM follow-up due', `${c.partyName}${c.purpose ? ' — ' + c.purpose : ''}`); } catch (e) { /* ignore */ } }
+  });
+}
+
+// ---------------- WhatsApp share ----------------
+function waOpen(phone, text) {
+  const p = String(phone || '').replace(/\D/g, '');
+  const num = p.length === 10 ? '91' + p : p;
+  openExternal(`https://wa.me/${num}?text=${encodeURIComponent(text)}`);
+}
+function shareTextFor(kind, id) {
+  const sig = `\n— ${myName()}, ${branding().name}`;
+  if (kind === 'out') {
+    const o = (state.outVisits || []).find(x => x.id === id); if (!o) return null;
+    const p = state.parties.find(x => x.partyId === o.partyId);
+    return { party: p, person: o.personName, text: `*Visit summary* ${o.outNo || ''}\nParty: ${o.partyName}\nIN: ${o.inNo} · OUT: ${o.timestamp}\nOrder: ${o.orderStatus === 'YES' ? `YES — ${o.itemType || ''} ${o.qty || ''}` : 'No'}${o.fabricFeedback ? '\nFeedback: ' + o.fabricFeedback : ''}${o.remarks ? '\nRemarks: ' + o.remarks : ''}${sig}` };
+  }
+  if (kind === 'in') {
+    const v = (state.inVisits || []).find(x => x.id === id); if (!v) return null;
+    const p = state.parties.find(x => x.partyId === v.partyId);
+    return { party: p, person: v.personName, text: `*IN visit* ${v.inNo}\nParty: ${v.partyName}, ${v.city || ''}\nTime: ${v.timestamp}${v.lat ? `\nLocation: https://maps.google.com/?q=${v.lat},${v.lng}` : ''}${sig}` };
+  }
+  if (kind === 'cc') {
+    const c = (state.customerCalls || []).find(x => x.id === id); if (!c) return null;
+    const p = state.parties.find(x => x.partyId === c.partyId);
+    return { party: p, person: c.personName, text: `*Call summary* ${c.callNo || ''}\nParty: ${c.partyName}\nTime: ${c.timestamp} (${c.callTime} min)\nCustomer: ${c.customerComments || '—'}\nOur note: ${c.salesPersonComments || '—'}${sig}` };
+  }
+  if (kind === 'crm') {
+    const c = (state.crmCalls || []).find(x => x.id === id); if (!c) return null;
+    const p = state.parties.find(x => x.partyId === c.partyId);
+    return { party: p, person: c.personName, mobile: c.mobile, text: `*Follow-up* ${c.crmNo || ''}\nParty: ${c.partyName}\nPurpose: ${c.purpose}\nOutcome: ${c.outcome || '—'}\nNext follow-up: ${fmtDateIN(c.nextFollowUpDate)}${c.remarks ? '\nRemarks: ' + c.remarks : ''}${sig}` };
+  }
+  return null;
+}
+function shareWhatsApp(kind, id) {
+  const s = shareTextFor(kind, id);
+  if (!s) return;
+  const partyMob = (s.mobile || (s.party && s.party.mobile) || '').toString();
+  const u = state.salespersons.find(x => normStrict(x.fullName) === normStrict(s.person));
+  const mgr = u && u.reportsTo ? state.salespersons.find(x => x.username === u.reportsTo || normStrict(x.fullName) === normStrict(u.reportsTo)) : null;
+  window._waText = s.text;
+  openModal('Share on WhatsApp', `<div class="space-y-3">
+    <textarea id="wa-text" class="input-dark font-mono text-xs" rows="9">${escapeHtml(s.text)}</textarea>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      ${partyMob ? `<button type="button" onclick="waOpen(${jsArg(partyMob)}, document.getElementById('wa-text').value)" class="btn-primary">To party (${escapeHtml(partyMob)})</button>` : `<button type="button" class="btn" disabled>Party has no mobile</button>`}
+      ${mgr && mgr.mobile ? `<button type="button" onclick="waOpen(${jsArg(mgr.mobile)}, document.getElementById('wa-text').value)" class="btn">To manager (${escapeHtml(mgr.fullName)})</button>` : `<button type="button" class="btn" disabled>No manager mobile</button>`}
+      <button type="button" onclick="waOpen('', document.getElementById('wa-text').value)" class="btn">Choose contact…</button>
+    </div></div>`);
+}
+function waBtn(kind, id) { return `<button type="button" onclick="shareWhatsApp('${kind}', ${jsArg(id)})" class="btn !h-7 !px-2 text-[11px]" title="Share on WhatsApp" style="color:#22c55e"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i></button>`; }
+
+// ============================================================================
+// NIGHTLY DATA CHECK (re-audit every day at 11 PM)
+// Device: every record this device created must exist (in Google after a pull, or locally).
+//   Missing and not waiting in the send queue = LOST → put back and sent again, and a
+//   "Data Lost" log file is made. Also: changes stuck in the queue, counts that dropped.
+// Google (Code.gs): compares every table with yesterday's list of IDs at 11 PM IST.
+// ============================================================================
+const AUDIT_TABLES = {
+  IN_Visits: 'inVisits', OUT_Visits: 'outVisits', Customer_Calling: 'customerCalls', CRM_Calling: 'crmCalls',
+  Master_Book: 'parties', Broker_Book: 'brokers', Expense_Claims: 'expenses', Tour_Schedule: 'tours', Day_Log: 'dayLogs'
+};
+function findRecordAnyKey(coll, rid, after) {
+  const id = after && after.id;
+  return (state[coll] || []).find(r => (id && r.id === id) || r.id === rid || r.partyId === rid || r.brokerId === rid || r.expNo === rid || r.inNo === rid);
+}
+function auditTimeReached() {
+  const now = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: APP_TZ });
+  return now >= (state.formSettings.auditTime || '23:00');
+}
+async function checkNightlyAudit() {
+  if (!state.session || state.formSettings.nightlyAudit === false) return;
+  const today = getTodayISO();
+  const last = state.lastDataAudit || '';
+  // 11 PM today, or on the first open after a day was missed.
+  if (last === today) return;
+  if (!auditTimeReached() && last >= getTodayISO(-1)) return;
+  if (!state.lastDataAudit) { state.lastDataAudit = getTodayISO(-1); saveState(); return; } // first run only sets the start point
+  await runDataAudit('Nightly');
+}
+let _auditBusy = false;
+async function runDataAudit(kind = 'Manual') {
+  if (_auditBusy) return null;
+  _auditBusy = true;
+  try {
+    if (isCloud() && navigator.onLine) { try { await syncOfflineQueue(true); } catch (e) { /* offline */ } try { await pullFromServer(true); } catch (e) { /* offline */ } }
+    const me = getCurrentUserObj();
+    const dev = getDeviceFingerprint();
+    const logs = state.auditLogs || [];
+    const deleted = new Set(logs.filter(l => /DELETE|MERGE/.test(String(l.action))).map(l => String(l.recordId)).concat(state.deletedIndex || []));
+    const queued = new Set((state.offlineQueue || []).map(q => String(q.key)));
+    const lost = [];
+    const seen = new Set();
+    const fullCopy = {};
+    logs.forEach(l => { if (l.action === 'CREATE' && l.afterJson) fullCopy[l.module + '|' + l.recordId] = l.afterJson; });
+    (state.createdIndex || []).forEach(c => {
+      const rid = c.r;
+      if (!rid || deleted.has(rid) || (c.id && deleted.has(c.id)) || seen.has(c.m + rid)) return;
+      seen.add(c.m + rid);
+      if (queued.has(rid) || (c.id && queued.has(c.id))) return;
+      let after = null;
+      try { after = fullCopy[c.m + '|' + rid] ? JSON.parse(fullCopy[c.m + '|' + rid]) : null; } catch (e) { after = null; }
+      const coll = AUDIT_TABLES[c.m];
+      if (findRecordAnyKey(coll, rid, after || { id: c.id })) return;
+      // Sales users receive only their own rows / allotted parties: a party made for someone else is not "lost".
+      if (coll === 'parties' && !isAdmin() && after && after.allottedTo && !isAllottedTo(after, me.fullName)) return;
+      const item = { table: c.m, recordId: rid, createdAt: c.ts, by: c.by, summary: c.s, recovered: false, data: after };
+      // Parties, brokers and tours can be deleted by Admin on another device: report them, never bring them back by themselves.
+      if (isCloud() && ['Master_Book', 'Broker_Book', 'Tour_Schedule'].includes(c.m)) { item.note = 'missing on Google (may have been deleted by Admin)'; lost.push(item); return; }
+      if (after && after.id) {
+        if (!state[coll]) state[coll] = [];
+        state[coll].unshift(after);
+        enqueueSync(c.m, after);
+        item.recovered = true;
+      }
+      lost.push(item);
+    });
+    // Changes waiting more than a day
+    const dayAgo = Date.now() - 86400000;
+    const stuck = (state.offlineQueue || []).filter(q => { const t = Date.parse(q.queuedIso || '') || 0; return (t && t < dayAgo) || q.failed || q.attempts >= 3; });
+    // Counts that went down without a delete
+    const counts = {};
+    Object.values(AUDIT_TABLES).forEach(c => { counts[c] = (state[c] || []).length; });
+    const prev = state.auditCounts || {};
+    const drops = Object.keys(counts).filter(c => prev[c] !== undefined && counts[c] < prev[c]).map(c => ({ table: c, before: prev[c], now: counts[c] }));
+    state.auditCounts = counts;
+    const status = lost.length ? 'LOST' : drops.length || stuck.length ? 'WARNING' : 'OK';
+    const summary = status === 'OK' ? 'All records present.' : [lost.length && `${lost.length} lost (${lost.filter(x => x.recovered).length} put back)`, drops.length && `${drops.length} tables have fewer rows`, stuck.length && `${stuck.length} changes not sent for 24 h`].filter(Boolean).join('; ');
+    const res = { id: uid('DA-'), date: getTodayISO(), runAt: getNowFormatted(), source: 'Device', kind, username: me.username, deviceId: dev, status, summary,
+      lostCount: lost.length, recoveredCount: lost.filter(x => x.recovered).length, checkedJson: JSON.stringify(counts),
+      log: { lost, drops, stuck: stuck.map(q => ({ sheet: q.sheet, key: q.key, queuedAt: q.queuedAt, attempts: q.attempts, error: q.lastError || '' })) } };
+    if (!state.dataAudits) state.dataAudits = [];
+    state.dataAudits.unshift(res);
+    state.dataAudits = state.dataAudits.slice(0, 60);
+    state.lastDataAudit = getTodayISO();
+    recordAudit('Data_Audit', 'NIGHTLY_CHECK', res.id, `${kind} data check: ${status} — ${summary}`);
+    if (isCloud()) {
+      const send = Object.assign({}, res, { logJson: JSON.stringify(res.log).slice(0, 45000) });
+      delete send.log;
+      enqueueSync('Data_Audit', send);
+    }
+    saveState();
+    if (status !== 'OK') {
+      downloadAuditLog(res.id);
+      notifyUser(status === 'LOST' ? 'Data lost — log file made' : 'Data check warning', summary, 'history-log');
+    } else if (kind === 'Manual') showToast('Data check OK — all records present.', 'success');
+    if (state.currentModule === 'history-log') renderCurrentModule();
+    return res;
+  } finally { _auditBusy = false; }
+}
+function auditLogText(r) {
+  let L = r.log || (() => { try { return JSON.parse(r.logJson || '{}'); } catch (e) { return {}; } })();
+  if (Array.isArray(L)) L = { lost: L.map(x => ({ table: x.table, recordId: x.id, summary: x.reason, recovered: x.recovered })) };
+  const lines = [
+    `${branding().name} — ${r.status === 'LOST' ? 'DATA LOST LOG' : 'DATA CHECK LOG'}`,
+    `Check: ${r.kind || ''} (${r.source})   Run at: ${r.runAt}   User: ${r.username}   Device: ${r.deviceId || ''}`,
+    `Status: ${r.status}   ${r.summary}`, ''
+  ];
+  (L.lost || []).forEach((x, i) => {
+    lines.push(`#${i + 1} LOST  ${x.table}  ${x.recordId}  created ${x.createdAt || ''} by ${x.by || ''}  →  ${x.recovered ? 'PUT BACK and sent again' : x.note || 'could not be rebuilt (no saved copy)'}`);
+    lines.push(`    ${x.summary || ''}`);
+    if (x.data) lines.push('    DATA: ' + JSON.stringify(x.data));
+  });
+  (L.drops || []).forEach(x => lines.push(`COUNT DROP  ${x.table}: ${x.before} → ${x.now}`));
+  (L.stuck || []).forEach(x => lines.push(`NOT SENT  ${x.sheet} ${x.key}  queued ${x.queuedAt}  tries ${x.attempts}  ${x.error || ''}`));
+  if (!(L.lost || []).length && !(L.drops || []).length && !(L.stuck || []).length) lines.push('No problems found.');
+  return lines.join('\r\n');
+}
+function downloadAuditLog(id) {
+  const r = (state.dataAudits || []).find(x => x.id === id);
+  if (!r) return;
+  saveBlob(new Blob([auditLogText(r)], { type: 'text/plain' }), `${r.status === 'LOST' ? 'Data_Lost_Log' : 'Data_Check_Log'}_${r.date}_${String(r.id).slice(-4)}.txt`);
+}
+let _srvAudit = null;
+async function loadServerAudit(toast) {
+  try {
+    const res = await apiCall('data_audit_status', {}, 60000);
+    if (res.ok) { _srvAudit = res; if (state.currentModule === 'history-log') renderCurrentModule(); if (toast) showToast('Status updated.', 'success'); }
+    else if (toast) showToast(res.error || 'Could not read status.', 'error');
+  } catch (e) { if (toast) showToast('Could not reach Google.', 'warn'); }
+}
+async function setServerAudit(enabled) {
+  try {
+    const res = await apiCall('data_audit_config', { config: { enabled, autoRecover: document.getElementById('da-recover').checked } }, 60000);
+    if (res.ok) { _srvAudit = res; showToast(enabled ? 'Google nightly check is ON (11 PM).' : 'Google nightly check is OFF.', 'success'); renderCurrentModule(); }
+    else showToast(res.error || 'Could not save.', 'error');
+  } catch (e) { showToast('Could not reach Google.', 'warn'); }
+}
+async function runServerAudit() {
+  showToast('Checking every table on Google…', 'info', 5000);
+  try {
+    const res = await apiCall('data_audit_run', {}, 330000);
+    if (res.ok) { showToast(`Google check: ${res.result.status} — ${res.result.summary}`, res.result.status === 'OK' ? 'success' : 'warn', 9000); loadServerAudit(false); }
+    else showToast(res.error || 'Check failed.', 'error');
+  } catch (e) { showToast('Still running on Google — press Refresh in a minute.', 'info', 8000); }
+}
+function dataAuditCardHtml() {
+  const list = (state.dataAudits || []).filter(r => isAdmin() || r.username === getCurrentUserObj().username);
+  const lastDev = list[0];
+  const s = _srvAudit;
+  if (isCloud() && isAdmin() && !s) setTimeout(() => loadServerAudit(false), 0);
+  const badge = st => `<span class="chip !h-6 text-[10px] ${st === 'OK' ? 'text-emerald-400' : st === 'LOST' ? 'text-rose-400' : 'text-amber-400'}">${escapeHtml(st || '—')}</span>`;
+  return `<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2"><div class="section-title flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4"></i> Nightly data check — this device</div>${lastDev ? badge(lastDev.status) : ''}</div>
+      <p class="text-[11px] text-slate-400">Every day at ${escapeHtml(state.formSettings.auditTime || '23:00')} (or on the next open) the app checks that every entry made on this device is saved. A lost entry is put back and sent again, and a <b>Data_Lost_Log</b> file is downloaded.</p>
+      <div class="text-xs">${lastDev ? `Last: <b>${escapeHtml(lastDev.runAt)}</b> — ${escapeHtml(lastDev.summary)}` : 'Not run yet.'}</div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="runDataAudit('Manual')" class="btn-primary"><i data-lucide="scan-search" class="w-3.5 h-3.5"></i>Check now</button>
+        ${lastDev ? `<button type="button" onclick="downloadAuditLog(${jsArg(lastDev.id)})" class="btn"><i data-lucide="file-down" class="w-3.5 h-3.5"></i>Last log file</button>` : ''}
+      </div>
+    </div>
+    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2"><div class="section-title flex items-center gap-2"><i data-lucide="cloud-cog" class="w-4 h-4"></i> Nightly data check — Google (all tables)</div>${s ? `<span class="chip !h-6 text-[10px] ${s.active ? 'text-emerald-400' : 'text-slate-400'}">${s.active ? 'ON 11 PM' : 'OFF'}</span>` : ''}</div>
+      ${!isCloud() ? `<p class="text-[11px] text-slate-400">Connect to Google to turn this on. It compares every table with the day before at 11 PM IST and writes a Data_Lost_Log file in Drive when rows are missing.</p>`
+      : !isAdmin() ? `<p class="text-[11px] text-slate-400">Admin manages this check.</p>` : `
+      <p class="text-[11px] text-slate-400">Runs on Google at 11 PM IST even when all devices are off. Missing rows (not deleted from the app) are listed in <b>Data_Audit/Data_Lost_Log YYYY-MM-DD.txt</b> in Drive.</p>
+      <label class="flex items-center gap-2 text-xs cursor-pointer"><input id="da-recover" type="checkbox" ${!s || s.config.autoRecover !== false ? 'checked' : ''} class="w-4 h-4" /> Put lost rows back automatically (from the saved copy in the history)</label>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="setServerAudit(true)" class="btn-primary">Save &amp; turn ON</button>
+        ${s && s.active ? `<button type="button" onclick="setServerAudit(false)" class="btn">Turn OFF</button>` : ''}
+        <button type="button" onclick="runServerAudit()" class="btn"><i data-lucide="play" class="w-3.5 h-3.5"></i>Check now</button>
+        <button type="button" onclick="loadServerAudit(true)" class="btn"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Refresh</button>
+        ${s && s.folderUrl ? `<a href="${escapeHtml(s.folderUrl)}" target="_blank" rel="noopener" class="btn">Open log folder ↗</a>` : ''}
+      </div>
+      ${s && s.last ? `<div class="text-xs">Last: <b>${escapeHtml(new Date(s.last.at).toLocaleString('en-IN', { timeZone: APP_TZ }))}</b> ${badge(s.last.status)} ${escapeHtml(s.last.summary || '')} ${s.last.logUrl ? `<a href="${escapeHtml(s.last.logUrl)}" target="_blank" rel="noopener" class="text-cyan-400 underline">log ↗</a>` : ''}</div>` : ''}`}
+    </div>
+  </div>
+  ${list.length ? `<details class="glass-card rounded-2xl p-4"><summary class="cursor-pointer text-xs font-bold">Data check history (${list.length})</summary>
+    <div class="overflow-x-auto mt-3"><table class="w-full text-xs text-left"><thead><tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800"><th class="py-2 pr-3">Run at</th><th class="py-2 pr-3">Type</th><th class="py-2 pr-3">User</th><th class="py-2 pr-3">Status</th><th class="py-2 pr-3">Summary</th><th></th></tr></thead>
+    <tbody>${list.map(r => `<tr class="border-b border-slate-800/60"><td class="py-2 pr-3 whitespace-nowrap">${escapeHtml(r.runAt)}</td><td class="py-2 pr-3">${escapeHtml(r.kind || '')} · ${escapeHtml(r.source)}</td><td class="py-2 pr-3">${escapeHtml(r.username || '')}</td><td class="py-2 pr-3">${badge(r.status)}</td><td class="py-2 pr-3">${escapeHtml(r.summary || '')}</td>
+      <td class="py-2 text-right">${r.log || r.logJson ? `<button type="button" onclick="downloadAuditLog(${jsArg(r.id)})" class="btn !h-7 !px-2 text-[11px]">Log file</button>` : ''}</td></tr>`).join('')}</tbody></table></div></details>` : ''}`;
+}
+function dataAuditRows() {
+  return (state.dataAudits || []).map(r => ({ RunAt: r.runAt, Type: r.kind, Source: r.source, User: r.username, Device: r.deviceId, Status: r.status, Lost: r.lostCount, PutBack: r.recoveredCount, Summary: r.summary }));
+}
+
 function renderAuditLogs(el) {
   const logs = state.auditLogs || [];
   const modules = [...new Set(logs.map(l => l.module))];
@@ -8309,12 +9480,115 @@ function inspectAuditDiff(auditId) {
 // ============================================================================
 // 15C. AUDIT BACKUP SNAPSHOTS & FULL APPLICATION BACKUP / RESTORE
 // ============================================================================
+// ---- Auto backup: (1) this device, daily snapshot + optional file; (2) Google Drive, daily/weekly on the server.
+function autoBackupCfg() {
+  state.autoBackup = Object.assign({ enabled: true, time: '21:00', keep: 10, download: false, last: '' }, state.autoBackup || {});
+  return state.autoBackup;
+}
+function setAutoBackup(k, v) { autoBackupCfg()[k] = v; saveState(); renderCurrentModule(); }
+async function checkAutoBackup() {
+  const c = autoBackupCfg();
+  if (!c.enabled || !state.session) return;
+  const today = getTodayISO();
+  if (c.last === today) return;
+  const now = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: APP_TZ });
+  if (now < (c.time || '00:00')) return;
+  c.last = today;
+  saveState();
+  try {
+    const snap = await createSnapshotCore(`Auto backup ${today}`, { auto: true });
+    if (c.download) {
+      const payload = await idbGet('snapshots', snap.id);
+      if (payload) saveBlob(new Blob([JSON.stringify(Object.assign({}, snap, { payload }), null, 2)], { type: 'application/json' }), `Ambika_AutoBackup_${today}.json`);
+    }
+    showToast(`Auto backup saved on this device (${snap.totalRecords} rows).`, 'success');
+    if (state.currentModule === 'backup-center') renderCurrentModule();
+  } catch (e) { c.last = ''; saveState(); }
+}
+let _bkStatus = null;
+async function loadBackupStatus(toast) {
+  try {
+    const res = await apiCall('backup_status', {}, 60000);
+    if (res.ok) { _bkStatus = res; if (state.currentModule === 'backup-center') renderCurrentModule(); if (toast) showToast('Status updated.', 'success'); }
+    else showToast(res.error || 'Could not read backup status.', 'error');
+  } catch (e) { if (toast) showToast('Could not reach Google.', 'warn'); }
+}
+async function saveDriveBackup(enabled) {
+  const v = id => document.getElementById(id);
+  const config = { enabled, frequency: v('bk-freq').value, weekday: v('bk-day').value, hour: Number(v('bk-hour').value), keep: Number(v('bk-keep').value),
+    includeApp: v('bk-app').checked, includeMedia: v('bk-media').checked };
+  try {
+    const res = await apiCall('backup_config', { config }, 60000);
+    if (res.ok) { _bkStatus = res; showToast(enabled ? 'Google Drive auto backup is ON.' : 'Google Drive auto backup is OFF.', 'success'); renderCurrentModule(); }
+    else showToast(res.error || 'Could not save.', 'error');
+  } catch (e) { showToast('Could not reach Google.', 'warn'); }
+}
+async function runDriveBackup() {
+  showToast('Backing up to Google Drive… (can take a minute)', 'info', 6000);
+  try {
+    const res = await apiCall('backup_run', {}, 330000);
+    if (res.ok) { showToast(`Backup done: ${res.last.files} items copied.`, 'success', 7000); loadBackupStatus(false); }
+    else showToast(res.error || 'Backup failed.', 'error');
+  } catch (e) { showToast('Still running on Google — press Refresh in a minute.', 'info', 8000); }
+}
+function autoBackupCardHtml() {
+  const c = autoBackupCfg();
+  const st = _bkStatus;
+  const cfg = (st && st.config) || { frequency: 'daily', weekday: 'SUNDAY', hour: 22, keep: 14, includeApp: true, includeMedia: false };
+  const days = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+  const hourLabel = h => `${String(h).padStart(2, '0')}:00 (${h === 0 ? '12 AM' : h < 12 ? h + ' AM' : h === 12 ? '12 PM' : (h - 12) + ' PM'})`;
+  if (isCloud() && isAdmin() && !st) setTimeout(() => loadBackupStatus(false), 0);
+  return `
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+    <div class="glass-card rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="hard-drive" class="w-4 h-4"></i> Auto backup — this device</h2>
+        <label class="flex items-center gap-2 text-xs font-bold cursor-pointer"><input type="checkbox" ${c.enabled ? 'checked' : ''} onchange="setAutoBackup('enabled', this.checked)" class="w-4 h-4" /> ${c.enabled ? 'ON' : 'OFF'}</label>
+      </div>
+      <p class="text-[11px] text-slate-400">Once a day, at the first app use after the time below, a full snapshot of the data on this device is saved (works offline).</p>
+      <div class="grid grid-cols-2 gap-2">
+        <div><label class="field-label">Daily at</label><input type="time" class="input-dark" value="${escapeHtml(c.time)}" onchange="setAutoBackup('time', this.value || '21:00')" /></div>
+        <div><label class="field-label">Keep last</label><select class="input-dark" onchange="setAutoBackup('keep', +this.value)">${[5, 7, 10, 15, 20, 30].map(n => `<option value="${n}" ${Number(c.keep) === n ? 'selected' : ''}>${n} backups</option>`).join('')}</select></div>
+      </div>
+      <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="checkbox" ${c.download ? 'checked' : ''} onchange="setAutoBackup('download', this.checked)" class="w-4 h-4" /> Also save a .json file in Downloads (copy outside the app)</label>
+      <div class="text-[11px] text-slate-400">Last auto backup: <b>${c.last ? fmtDateIN(c.last) : 'not yet'}</b></div>
+    </div>
+    <div class="glass-card rounded-2xl p-5 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-sm font-extrabold flex items-center gap-2"><i data-lucide="cloud-upload" class="w-4 h-4"></i> Auto backup — Google Drive (full data + app)</h2>
+        ${st ? `<span class="chip !h-6 text-[10px] ${st.active ? 'text-emerald-400' : 'text-slate-400'}">${st.active ? 'ON' : 'OFF'}</span>` : ''}
+      </div>
+      ${!isCloud() ? `<p class="text-[11px] text-slate-400">Connect to Google (Settings → Cloud) to turn this on. It copies every Sheet file, the Apps Script project and the App folder into a dated folder in Drive.</p>`
+      : !isAdmin() ? `<p class="text-[11px] text-slate-400">Only Admin can change this.</p>` : `
+      <p class="text-[11px] text-slate-400">Runs on Google even when every PC and phone is off. Each run makes a folder <b>Backups/Backup YYYY-MM-DD HHmm</b> with all table files${cfg.includeApp ? ', the server script and the App folder' : ''}.</p>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+        <div><label class="field-label">How often</label><select id="bk-freq" class="input-dark" onchange="document.getElementById('bk-day-wrap').classList.toggle('hidden', this.value !== 'weekly')"><option value="daily" ${cfg.frequency === 'daily' ? 'selected' : ''}>Daily</option><option value="weekly" ${cfg.frequency === 'weekly' ? 'selected' : ''}>Weekly</option></select></div>
+        <div id="bk-day-wrap" class="${cfg.frequency === 'weekly' ? '' : 'hidden'}"><label class="field-label">Day</label><select id="bk-day" class="input-dark">${days.map(d => `<option value="${d}" ${cfg.weekday === d ? 'selected' : ''}>${d[0] + d.slice(1).toLowerCase()}</option>`).join('')}</select></div>
+        <div><label class="field-label">Time (IST)</label><select id="bk-hour" class="input-dark">${Array.from({ length: 24 }, (_, h) => `<option value="${h}" ${Number(cfg.hour) === h ? 'selected' : ''}>${hourLabel(h)}</option>`).join('')}</select></div>
+        <div><label class="field-label">Keep last</label><select id="bk-keep" class="input-dark">${[7, 14, 30, 60, 90].map(n => `<option value="${n}" ${Number(cfg.keep) === n ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
+      </div>
+      <label class="flex items-center gap-2 text-xs cursor-pointer"><input id="bk-app" type="checkbox" ${cfg.includeApp ? 'checked' : ''} class="w-4 h-4" /> Include the application (server script + files in the <b>App</b> folder: index.html, EXE, APK)</label>
+      <label class="flex items-center gap-2 text-xs cursor-pointer"><input id="bk-media" type="checkbox" ${cfg.includeMedia ? 'checked' : ''} class="w-4 h-4" /> Include visiting cards and call recordings (uses more Drive space)</label>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" onclick="saveDriveBackup(true)" class="btn-primary">Save &amp; turn ON</button>
+        ${st && st.active ? `<button type="button" onclick="saveDriveBackup(false)" class="btn">Turn OFF</button>` : ''}
+        <button type="button" onclick="runDriveBackup()" class="btn"><i data-lucide="play" class="w-3.5 h-3.5"></i>Back up now</button>
+        <button type="button" onclick="loadBackupStatus(true)" class="btn"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Refresh</button>
+        ${st && st.folderUrl ? `<a href="${escapeHtml(st.folderUrl)}" target="_blank" rel="noopener" class="btn">Open Backups folder ↗</a>` : ''}
+      </div>
+      ${st && st.last ? `<div class="text-[11px] ${st.last.failed ? 'text-rose-400' : 'text-slate-400'}">Last: <b>${escapeHtml(new Date(st.last.at).toLocaleString('en-IN', { timeZone: APP_TZ }))}</b> (${escapeHtml(st.last.kind)}) — ${st.last.failed ? 'failed: ' + escapeHtml(st.last.failed) : `${st.last.files} items${(st.last.errors || []).length ? ', ' + st.last.errors.length + ' notes' : ''}`}</div>` : ''}
+      ${st && st.backups && st.backups.length ? `<div class="max-h-36 overflow-auto text-[11px] space-y-1">${st.backups.map(b => `<div class="flex justify-between gap-2"><span>${escapeHtml(b.name)}</span><a href="${escapeHtml(b.url)}" target="_blank" rel="noopener" class="text-cyan-400">Open ↗</a></div>`).join('')}</div>` : ''}`}
+    </div>
+  </div>`;
+}
+
 function renderBackupCenter(el) {
   const snaps = state.snapshots || [];
   const totalRows = state.inVisits.length + state.outVisits.length + state.customerCalls.length + state.crmCalls.length + state.parties.length + state.brokers.length + state.salespersons.length + state.locations.length;
 
   el.innerHTML = `
     <div class="space-y-5">
+      ${autoBackupCardHtml()}
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <!-- Create Audit Backup Snapshot -->
         <div class="glass-card rounded-2xl p-5 space-y-4 border-cyan-500/30">
@@ -8390,7 +9664,7 @@ function renderBackupCenter(el) {
 // Snapshot payloads live in IndexedDB (too big for localStorage); only the list is kept in state. Max 10.
 const SNAPSHOT_KEYS = ['tours', 'inVisits', 'outVisits', 'customerCalls', 'crmCalls', 'parties', 'brokers', 'locations', 'ledgerMappings',
   'erpMasters', 'erpBrokers', 'erpAllotments', 'notifications', 'mergeHistory', 'fieldSchemas', 'formSettings', 'permissions', 'userPermissions', 'menuConfig', 'devices'];
-async function createSnapshotCore(label) {
+async function createSnapshotCore(label, opts = {}) {
   const payload = {};
   SNAPSHOT_KEYS.forEach(k => { payload[k] = state[k]; });
   payload.salespersons = state.salespersons.map(({ pin, pinHash, pinSalt, ...rest }) => rest);
@@ -8401,10 +9675,11 @@ async function createSnapshotCore(label) {
   catch (err) { snap.local = false; showToast('Snapshot could not be stored on this device (storage full).', 'warn'); }
   if (!state.snapshots) state.snapshots = [];
   state.snapshots.unshift(snap);
-  const dropped = state.snapshots.slice(10);
-  state.snapshots = state.snapshots.slice(0, 10);
+  const keep = Math.max(5, Math.min(30, Number(autoBackupCfg().keep) || 10));
+  const dropped = state.snapshots.slice(keep);
+  state.snapshots = state.snapshots.slice(0, keep);
   dropped.forEach(d => idbDel('snapshots', d.id));
-  if (isCloud() && snap.local) enqueueSync('Backup_Snapshots', snap, null, 'backup_snapshot');
+  if (isCloud() && snap.local && !opts.auto) enqueueSync('Backup_Snapshots', snap, null, 'backup_snapshot');
   recordAudit('Backup_Snapshots', 'SNAPSHOT', snap.id, `Created Audit Snapshot "${label}" (${totalRecords} rows, ${snap.sizeKb} KB)`);
   saveState();
   return snap;
@@ -8775,7 +10050,7 @@ window.addEventListener('DOMContentLoaded', () => {
       else if (e.key === '3') { e.preventDefault(); navigate('out-visit'); }
       else if (e.key === '4') { e.preventDefault(); navigate('customer-calling'); }
       else if (e.key === '5') { e.preventDefault(); navigate('crm-calling'); }
-      else if (e.key.toLowerCase() === 'm') { e.preventDefault(); masterViewMode='add'; editingPartyId=null; navigate('master-book'); }
+      else if (e.key.toLowerCase() === 'm') { e.preventDefault(); navigate('party-add'); }
     }
   });
   document.addEventListener('click', (e) => {
@@ -8802,7 +10077,16 @@ window.addEventListener('DOMContentLoaded', () => {
   applyBranding();
   checkWebVersion();
   setInterval(checkWebVersion, 30 * 60000);
+  setTimeout(checkAutoBackup, 8000);
+  setInterval(checkAutoBackup, 60000);
   setInterval(updateSyncFooter, 1000);
+  setInterval(tickLiveTs, 1000);
+  setTimeout(checkFollowupReminders, 6000);
+  setInterval(checkFollowupReminders, 15 * 60000);
+  setTimeout(scheduleNativeReminders, 9000);
+  setInterval(trackRoutePoint, 5 * 60000);
+  setInterval(checkNightlyAudit, 60000);
+  setTimeout(checkNightlyAudit, 12000);
   // Windows app: tell the EXE the window is still open.
   if (appPlatform() === 'windows') setInterval(() => { fetch('/__alive', { cache: 'no-store' }).catch(() => {}); }, 20000);
   updateSyncFooter();
