@@ -53,6 +53,53 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 999px; border: 2px solid var(--bg); }
 
+    /* ---------- v10.5: minimal pages, field settings, user details ---------- */
+    .split-form { display: block !important; }
+    .split-form > .split-card { max-width: 640px; margin: 0 auto; }
+    .split-report { display: block !important; }
+    .split-report > .split-card { max-width: none; }
+    .form-meta { background: var(--surface-2); color: var(--muted); }
+    .form-meta b { color: var(--text); font-weight: 600; }
+    .fs-card, .fs-editor { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px; }
+    .fs-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+    .fs-icon { width: 40px; height: 40px; border-radius: 10px; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .fs-title { font-size: 15px; font-weight: 600; color: var(--text); }
+    .fs-sub { font-size: 12px; color: var(--muted); }
+    .fs-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .fs-tabs button { height: 30px; padding: 0 12px; border-radius: 8px; font-size: 12px; font-weight: 600; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line); }
+    .fs-tabs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .fs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (max-width: 560px) { .fs-grid { grid-template-columns: minmax(0, 1fr); } }
+    .fs-label { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; }
+    .fs-hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .fs-check { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); cursor: pointer; }
+    .fs-check input { margin-top: 2px; width: 16px; height: 16px; accent-color: var(--accent); }
+    .fs-check b { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); }
+    .fs-check small { display: block; font-size: 11px; color: var(--muted); }
+    .fs-mini { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--text-2); }
+    .fs-mini input { width: 15px; height: 15px; accent-color: var(--accent); }
+    .fs-box { padding: 12px 14px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+    .fs-box-title { font-size: 13px; font-weight: 600; color: var(--text); }
+    .fs-sheet { padding: 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ok) 45%, transparent); }
+    .fs-info { padding: 9px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--line); }
+    .fs-info small { display: block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+    .fs-info b { display: block; font-size: 13px; color: var(--text); font-weight: 600; margin-top: 2px; word-break: break-word; }
+    .fs-sheet-table { width: 100%; border-collapse: collapse; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+    .fs-sheet-table th { background: #14532d; color: #fff; text-align: left; padding: 5px 8px; }
+    .fs-sheet-table td { padding: 5px 8px; border-bottom: 1px solid var(--line); color: var(--text-2); }
+    .fs-sheet-table .hl { background: color-mix(in srgb, var(--ok) 18%, transparent); }
+    .fs-steps { margin-top: 6px; font-size: 12px; color: var(--text-2); }
+    .fs-steps li::before { content: '✓ '; color: var(--ok); font-weight: 700; }
+    .fs-list { display: flex; flex-direction: column; gap: 6px; }
+    .fs-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); }
+    .fs-switch { position: relative; display: inline-block; width: 38px; height: 22px; flex-shrink: 0; }
+    .fs-switch input { opacity: 0; width: 0; height: 0; }
+    .fs-switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--surface-3); transition: background .15s; cursor: pointer; }
+    .fs-switch span::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+    .fs-switch input:checked + span { background: var(--ok); }
+    .fs-switch input:checked + span::after { transform: translateX(16px); }
+    .side-tools .icon-btn { height: 34px; background: var(--surface-2); }
+
     /* ---------- Shell ---------- */
     aside#sidebar { background: var(--sidebar) !important; border-right: 1px solid var(--line); }
     .sb-line { border-bottom: 1px solid var(--line); }
@@ -287,6 +334,22 @@
         </button>
       </div>
 
+      <div class="px-3 pt-3 space-y-2 shrink-0">
+        <div id="active-user-badge" class="flex items-center gap-2 min-w-0"></div>
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2.5 pointer-events-none"></i>
+          <input type="text" id="global-quick-search" oninput="renderQuickSearchResults(this.value)" onfocus="renderQuickSearchResults(this.value)" placeholder="Search party, ID or page" class="input-dark !pl-8 !py-1.5 text-xs" />
+          <div id="quick-search-dropdown" class="hidden absolute top-10 left-0 right-0 z-50 glass-card rounded-xl p-1.5 shadow-2xl max-h-72 overflow-y-auto text-xs"></div>
+        </div>
+        <div class="side-tools grid grid-cols-5 gap-1">
+          <button type="button" onclick="fetchLiveGPS(true)" id="live-gps-pill" title="GPS — refresh" class="icon-btn !w-full" aria-label="GPS"><i data-lucide="locate-fixed" class="w-4 h-4"></i><span id="live-gps-text" class="hidden"></span></button>
+          <button type="button" onclick="toggleTheme()" id="theme-toggle" title="Light / dark" class="icon-btn !w-full" aria-label="Switch light or dark"><i data-lucide="moon" class="w-4 h-4"></i></button>
+          <button type="button" onclick="openNotificationsModal()" title="Notifications" class="relative icon-btn !w-full" aria-label="Notifications"><i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notif-badge" class="hidden absolute top-0 right-1 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-semibold flex items-center justify-center">0</span></button>
+          <button type="button" onclick="manualSync()" title="Sync now" class="icon-btn !w-full" aria-label="Sync now"><i data-lucide="refresh-cw" class="w-4 h-4"></i></button>
+          <button type="button" onclick="openLoginScreen(true)" title="Lock" class="icon-btn !w-full" aria-label="Lock"><i data-lucide="lock" class="w-4 h-4"></i></button>
+        </div>
+      </div>
       <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-2 py-3 space-y-1 text-[13px]"></nav>
 
       <div id="sync-panel" class="px-3 py-2.5 sb-line-top space-y-2"></div>
@@ -296,45 +359,17 @@
     <div class="flex-1 flex flex-col min-w-0 pb-16 lg:pb-0">
       <header class="sticky top-0 z-30 app-header h-14 px-3 sm:px-6 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
-          <button type="button" onclick="toggleMobileDrawer(true)" class="lg:hidden icon-btn" aria-label="Open menu">
+          <button type="button" onclick="toggleMobileDrawer(true)" class="lg:hidden icon-btn relative" aria-label="Open menu">
             <i data-lucide="menu" class="w-4 h-4"></i>
+            <span id="menu-dot" class="hidden absolute top-1 right-1 w-2 h-2 rounded-full bg-rose-500"></span>
           </button>
           <div class="min-w-0">
             <h1 id="page-title" class="text-[15px] font-semibold text-white truncate leading-tight">Dashboard</h1>
-            <p id="page-subtitle" class="hidden sm:block text-[11px] text-slate-500 truncate leading-tight"></p>
+            <p id="page-subtitle" class="hidden text-[11px] text-slate-500 truncate leading-tight"></p>
           </div>
         </div>
 
-        <div class="hidden xl:flex items-center relative w-72">
-          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 pointer-events-none"></i>
-          <input type="text" id="global-quick-search" oninput="renderQuickSearchResults(this.value)" onfocus="renderQuickSearchResults(this.value)" placeholder="Search party, ID or page   /" class="input-dark !pl-8 !py-1.5 text-xs" />
-          <div id="quick-search-dropdown" class="hidden absolute top-10 left-0 right-0 z-50 glass-card rounded-xl p-1.5 shadow-2xl max-h-72 overflow-y-auto text-xs"></div>
-        </div>
-
-        <div class="flex items-center gap-1 shrink-0">
-          <button type="button" onclick="fetchLiveGPS(true)" id="live-gps-pill" title="GPS — click to refresh" class="hidden sm:flex icon-btn gap-1.5 !w-auto px-2">
-            <i data-lucide="locate-fixed" class="w-4 h-4"></i>
-            <span id="live-gps-text" class="text-[11px] text-slate-400 hidden 2xl:inline">GPS</span>
-          </button>
-          <button type="button" onclick="toggleTheme()" id="theme-toggle" title="Light / dark" class="icon-btn" aria-label="Switch light or dark">
-            <i data-lucide="moon" class="w-4 h-4"></i>
-          </button>
-          <button type="button" onclick="openNotificationsModal()" title="Notifications" class="relative icon-btn" aria-label="Notifications">
-            <i data-lucide="bell" class="w-4 h-4"></i>
-            <span id="notif-badge" class="hidden absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-semibold flex items-center justify-center">0</span>
-          </button>
-          <button type="button" onclick="manualSync()" title="Sync now" class="icon-btn" aria-label="Sync now">
-            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-          </button>
-          <button type="button" onclick="openLoginScreen(true)" title="Lock" class="icon-btn" aria-label="Lock">
-            <i data-lucide="lock" class="w-4 h-4"></i>
-          </button>
-          <div id="active-user-badge" class="hidden md:flex items-center gap-2 pl-2 ml-1 border-l border-slate-800"></div>
-          <button type="button" onclick="navigate('in-visit')" class="btn-primary ml-1.5">
-            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-            <span>IN Visit</span>
-          </button>
-        </div>
+        <span id="menu-alert" class="hidden lg:hidden"></span>
       </header>
 
       <!-- Fast-Work Speed Bar (1-Tap Actions & Keyboard Shortcuts) -->
@@ -392,6 +427,45 @@ const ALL_MODULES = [
   { id: 'app-updates', label: 'App Updates', group: 'Users & Settings', icon: 'download' },
   { id: 'settings', label: 'Settings', group: 'Users & Settings', icon: 'settings' }
 ];
+
+// Each entry page is split in two menus: the form, and its report (list).
+const SPLIT_PAGES = [
+  ['in-visit', 'in-visit-report', 'IN Visit Report', 'IN visits — list, filters and export'],
+  ['out-visit', 'out-visit-report', 'OUT Visit Report', 'OUT visits — list, filters and export'],
+  ['customer-calling', 'customer-calling-report', 'Customer Call Report', 'Customer calls — list and recordings'],
+  ['crm-calling', 'crm-calling-report', 'CRM Follow-up Report', 'Follow-ups due, overdue and done'],
+  ['tour-plan', 'tour-plan-report', 'Tour Plan Report', 'All tour schedules'],
+  ['expenses', 'expenses-report', 'Expense Report', 'Expense claims and approvals']
+];
+const REPORT_OF = {}; SPLIT_PAGES.forEach(x => { REPORT_OF[x[1]] = x[0]; });
+const FORM_PAGES = SPLIT_PAGES.map(x => x[0]);
+(function addReportPages() {
+  const icons = { 'in-visit': 'list', 'out-visit': 'list-checks', 'customer-calling': 'list-video', 'crm-calling': 'list-todo', 'tour-plan': 'calendar-range', 'expenses': 'wallet' };
+  SPLIT_PAGES.forEach(x => {
+    const at = ALL_MODULES.findIndex(m => m.id === 'reports');
+    ALL_MODULES.splice(at + 1 + SPLIT_PAGES.indexOf(x), 0, { id: x[1], label: x[2], group: 'Reports', icon: icons[x[0]] || 'list' });
+  });
+})();
+// After a split page is drawn: the form page keeps only the form, the report page only the list.
+function applySplitView(main, moduleId) {
+  const base = REPORT_OF[moduleId] || moduleId;
+  if (!FORM_PAGES.includes(base)) return;
+  const grid = main.firstElementChild;
+  if (!grid) return;
+  const cards = Array.from(grid.children);
+  const isReport = !!REPORT_OF[moduleId];
+  const editing = base === 'tour-plan' && editingTourId;
+  cards.forEach(c => {
+    const hasForm = !!c.querySelector('form');
+    const keep = isReport ? (!hasForm || editing) : hasForm;
+    if (!keep) c.remove();
+    else c.classList.add('split-card');
+  });
+  grid.classList.add(isReport ? 'split-report' : 'split-form');
+  if (!isReport && !grid.querySelector('form')) {
+    grid.innerHTML = `<div class="split-card glass-card rounded-2xl p-6 text-sm text-slate-400">You can see this page, but you may not add new entries here. Open <button type="button" class="underline text-cyan-300" onclick="navigate(${jsArg(base + '-report')})">the report</button>.</div>`;
+  }
+}
 
 const APP_TZ = 'Asia/Kolkata';
 function getTodayISO(offsetDays = 0) {
@@ -869,7 +943,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '10.4.0';
+const APP_VERSION = '10.5.0';
 function appPlatform() {
   if (window.AndroidBridge || /AmbikaCRM-Android/.test(navigator.userAgent)) return 'android';
   if (location.hostname === '127.0.0.1' && location.port === '47811') return 'windows';
@@ -1591,15 +1665,24 @@ function canAccess(moduleId, action = 'view') {
   if (!state.session || user.role === 'Guest') return false;
   // Admin always has full access (prevents an Admin locking themselves out).
   if (user.role === 'Admin') return true;
-  if (moduleId === 'ledger-mapping' || moduleId === 'accounts-merger') return false;
-  if (moduleId === 'app-updates' && action === 'view') return true;
-  if (moduleId === 'party-add') return action === 'view' ? canAccess('master-book', 'create') : canAccess('master-book', action);
-  if (moduleId === 'gst-lookup') return action === 'view' && (canAccess('master-book', 'create') || canAccess('broker-book', 'create'));
-  const uOver = state.userPermissions && state.userPermissions[user.username] && state.userPermissions[user.username][moduleId];
+  // Report pages use the permission of their form (IN Visit Report = IN Visit view).
+  if (REPORT_OF[moduleId]) return canAccess(REPORT_OF[moduleId], action === 'view' ? 'view' : action);
+  // A permission given to this user (Settings → Userwise) always wins.
+  const uOver = userOverride(user.username, moduleId);
   if (uOver && uOver[action] !== undefined) return !!uOver[action];
   const rolePerms = state.permissions[user.role];
   const p = (rolePerms && rolePerms[moduleId]) || ((defaultPermissions()[user.role] || {})[moduleId]);
-  return !!(p && p[action]);
+  const roleSays = !!(p && p[action]);
+  if (moduleId === 'app-updates' && action === 'view') return true;
+  if (moduleId === 'party-add') return roleSays || (action === 'view' ? canAccess('master-book', 'create') : canAccess('master-book', action));
+  if (moduleId === 'gst-lookup') return roleSays || (action === 'view' && (canAccess('master-book', 'create') || canAccess('broker-book', 'create')));
+  return roleSays;
+}
+// Userwise permission of one module (username compared without upper/lower case).
+function userOverride(username, moduleId) {
+  const all = state.userPermissions || {};
+  const key = Object.keys(all).find(k => String(k).toLowerCase() === String(username || '').toLowerCase());
+  return key && all[key] ? all[key][moduleId] : null;
 }
 
 // IDs come from a pool reserved on the server, so two devices never create the same ID.
@@ -1648,9 +1731,9 @@ async function refillIdPool() {
 function generateUniquePartyId() { return takeId('party'); }
 // Strip at the top of every form: the unique ID this entry will get and the live date & time.
 function formMetaBar(id) {
-  return `<div class="form-meta flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl text-[11px]" style="border:1px dashed var(--line)">
-    <span>Unique ID: <b class="font-mono">${escapeHtml(String(id || '(auto)'))}</b></span>
-    <span>Date &amp; time: <b class="live-ts font-mono">${escapeHtml(getNowFormatted())}</b></span></div>`;
+  return `<div class="form-meta flex items-center justify-between gap-3 px-3 py-2 rounded-lg text-[11px] whitespace-nowrap overflow-x-auto no-scrollbar">
+    <span>ID <b class="font-mono">${escapeHtml(String(id || '(auto)'))}</b></span>
+    <b class="live-ts font-mono">${escapeHtml(getNowFormatted())}</b></div>`;
 }
 function tickLiveTs() { const t = getNowFormatted(); document.querySelectorAll('.live-ts').forEach(el => { el.textContent = t; }); }
 // Recording file name: <unique ID>_<party name>_<YYYYMMDD_HHMMSS>.<ext>
@@ -1980,6 +2063,8 @@ function openModal(title, htmlContent) {
 }
 
 // Phone back key (Android app): close a window, else go to the dashboard; false = leave the app.
+// Android app: tell the native side the page is ready (hides the splash screen).
+document.addEventListener('DOMContentLoaded', () => { try { window.AndroidBridge && AndroidBridge.ready && AndroidBridge.ready(); } catch (e) {} });
 window.androidBack = function () {
   const m = document.getElementById('app-modal');
   if (m && !m.classList.contains('hidden')) { closeModal(); return true; }
@@ -2149,90 +2234,94 @@ function runReportExport(key, fmt, title) {
 // ============================================================================
 // 4. DYNAMIC FIELDS ENGINE (AppSheet-Style Render & Data Validity Validation)
 // ============================================================================
+// May the signed-in user see / change this field? (Field Settings → Permissions)
+function fieldRoleCan(f, what) {
+  const u = getCurrentUserObj();
+  if (u.role === 'Admin') return true;
+  const list = (f.perms && f.perms[what]) || [];
+  if (what === 'edit' && !list.length) return true;
+  if (what === 'view' && !list.length) return true;
+  return list.includes(u.role) || (what === 'view' && ((f.perms && f.perms.edit) || []).includes(u.role));
+}
+function dynVisibleFields(formId) {
+  return fieldsSorted(formId).filter(f => f.show !== false && fieldRoleCan(f, 'view'));
+}
+function dynFieldControlHtml(formId, f, val) {
+  const reqStar = f.required ? ' <span class="text-rose-400">*</span>' : '';
+  const ro = f.editable === false || !fieldRoleCan(f, 'edit');
+  const roAttr = ro ? 'readonly disabled' : '';
+  const reqAttr = f.required && !ro ? 'required' : '';
+  const maxLen = f.maxLength ? `maxlength="${Number(f.maxLength)}"` : '';
+  const pattern = f.regex ? `pattern="${escapeHtml(f.regex)}" title="${escapeHtml(f.invalidMsg || 'Wrong format')}"` : '';
+  const inputId = `dyn_${formId}_${String(f.colName).replace(/[^A-Za-z0-9_]/g, '_')}`;
+  const base = `id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" ${roAttr} ${reqAttr}`;
+  let ctrl;
+  const opts = (f.options || '').split(',').map(x => x.trim()).filter(Boolean);
+  if (f.type === 'Yes/No') {
+    ctrl = `<select ${base}><option value="">-- Select --</option><option value="YES" ${val === 'YES' ? 'selected' : ''}>YES</option><option value="NO" ${val === 'NO' ? 'selected' : ''}>NO</option></select>`;
+  } else if (f.type === 'Enum') {
+    ctrl = `<select ${base}><option value="">-- Select --</option>${opts.map(o => `<option value="${escapeHtml(o)}" ${val === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>`;
+  } else if (f.type === 'EnumList') {
+    const sel = String(val || '').split(',').map(x => x.trim());
+    ctrl = `<div class="flex flex-wrap gap-1.5 p-2 rounded-lg" style="border:1px solid var(--line)">${opts.map(o => `<label class="inline-flex items-center gap-1 text-[12px] px-2 py-0.5 rounded cursor-pointer"><input type="checkbox" data-dyn-enumlist="${escapeHtml(f.colName)}" value="${escapeHtml(o)}" ${sel.includes(o) ? 'checked' : ''} ${ro ? 'disabled' : ''} /> ${escapeHtml(o)}</label>`).join('')}</div>`;
+  } else if (f.type === 'LongText' || f.type === 'Address') {
+    ctrl = `<textarea ${base} rows="2" ${maxLen}>${escapeHtml(val)}</textarea>`;
+  } else if (['Number', 'Decimal', 'Price', 'Percent', 'Progress'].includes(f.type)) {
+    const minA = f.minVal !== '' && f.minVal !== undefined ? `min="${escapeHtml(f.minVal)}"` : '';
+    const maxA = f.maxVal !== '' && f.maxVal !== undefined ? `max="${escapeHtml(f.maxVal)}"` : '';
+    const stepA = f.stepVal ? `step="${escapeHtml(f.stepVal)}"` : (f.type === 'Decimal' ? 'step="0.01"' : '');
+    ctrl = `<input type="number" ${base} value="${escapeHtml(val)}" ${minA} ${maxA} ${stepA} />`;
+  } else {
+    const t = { Date: 'date', DateTime: 'datetime-local', Time: 'time', Color: 'color', Email: 'email', Phone: 'tel', Url: 'url' }[f.type] || 'text';
+    ctrl = `<input type="${t}" ${base} value="${escapeHtml(val)}" ${maxLen} ${pattern} placeholder="${escapeHtml(t === 'text' ? (f.description ? '' : f.displayName || '') : '')}" />`;
+  }
+  const dep = f.dependsOn ? `data-dep="${escapeHtml(f.dependsOn)}" data-dep-val="${escapeHtml(f.showWhen || '')}"` : '';
+  return `<div class="dyn-field" ${dep} style="${f.width === 'half' ? 'max-width:50%' : ''}">
+    <label class="field-label">${escapeHtml(f.displayName || f.colName)}${reqStar}</label>
+    ${ctrl}
+    ${f.description ? `<div class="text-[11px] text-slate-500 mt-1">${escapeHtml(f.description)}</div>` : ''}
+  </div>`;
+}
 function renderDynamicFieldsHtml(formId, existingCustom = {}) {
-  const fields = (state.fieldSchemas[formId] || []).filter(f => f.show);
+  const fields = dynVisibleFields(formId);
   if (!fields.length) return '';
-  return `
-    <div class="pt-2.5 mt-2 border-t border-slate-800/90 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <span class="text-[10px] font-extrabold uppercase tracking-wider text-cyan-400">Dynamic Custom Fields (${fields.length})</span>
-        ${canAccess('settings', 'view') ? `<button type="button" onclick="navigate('settings','fields')" class="text-[10px] text-slate-400 hover:text-cyan-300 underline">Configure Fields</button>` : ''}
-      </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        ${fields.map(f => {
-          const val = existingCustom[f.colName] !== undefined ? existingCustom[f.colName] : (f.initialValue || '');
-          const reqStar = f.required ? ' <span class="text-rose-400">*</span>' : '';
-          const roAttr = f.editable === false ? 'readonly disabled' : '';
-          const reqAttr = f.required ? 'required' : '';
-          const inputId = `dyn_${formId}_${String(f.colName).replace(/[^A-Za-z0-9_]/g, '_')}`;
-          let ctrl = '';
-
-          if (f.type === 'Yes/No') {
-            ctrl = `
-              <select id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" ${roAttr} ${reqAttr}>
-                <option value="YES" ${val === 'YES' ? 'selected' : ''}>YES</option>
-                <option value="NO" ${val === 'NO' ? 'selected' : ''}>NO</option>
-              </select>`;
-          } else if (f.type === 'Enum') {
-            const opts = (f.options || '').split(',').map(s => s.trim()).filter(Boolean);
-            ctrl = `
-              <select id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" ${roAttr} ${reqAttr}>
-                <option value="">-- Select --</option>
-                ${opts.map(o => `<option value="${escapeHtml(o)}" ${val === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}
-              </select>`;
-          } else if (f.type === 'EnumList') {
-            const opts = (f.options || '').split(',').map(s => s.trim()).filter(Boolean);
-            const selected = String(val).split(',').map(s => s.trim());
-            ctrl = `
-              <div class="flex flex-wrap gap-1.5 p-2 rounded-lg bg-[#0b1220] border border-[#273449]">
-                ${opts.map(o => `
-                  <label class="inline-flex items-center gap-1 text-[11px] text-slate-200 bg-slate-800 px-2 py-0.5 rounded cursor-pointer">
-                    <input type="checkbox" data-dyn-enumlist="${escapeHtml(f.colName)}" value="${escapeHtml(o)}" ${selected.includes(o) ? 'checked' : ''} class="accent-cyan-400" />
-                    ${escapeHtml(o)}
-                  </label>
-                `).join('')}
-              </div>`;
-          } else if (f.type === 'LongText' || f.type === 'Address') {
-            ctrl = `<textarea id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" rows="2" class="input-dark" ${roAttr} ${reqAttr}>${escapeHtml(val)}</textarea>`;
-          } else if (['Number', 'Decimal', 'Price', 'Percent', 'Progress'].includes(f.type)) {
-            const minA = f.minVal !== '' && f.minVal !== undefined ? `min="${escapeHtml(f.minVal)}"` : '';
-            const maxA = f.maxVal !== '' && f.maxVal !== undefined ? `max="${escapeHtml(f.maxVal)}"` : '';
-            const stepA = f.stepVal ? `step="${escapeHtml(f.stepVal)}"` : (f.type === 'Decimal' ? 'step="0.01"' : '');
-            ctrl = `<input type="number" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" value="${escapeHtml(val)}" ${minA} ${maxA} ${stepA} ${roAttr} ${reqAttr} />`;
-          } else if (f.type === 'Date') {
-            ctrl = `<input type="date" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" value="${escapeHtml(val)}" ${roAttr} ${reqAttr} />`;
-          } else if (f.type === 'DateTime') {
-            ctrl = `<input type="datetime-local" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" value="${escapeHtml(val)}" ${roAttr} ${reqAttr} />`;
-          } else if (f.type === 'Time') {
-            ctrl = `<input type="time" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" value="${escapeHtml(val)}" ${roAttr} ${reqAttr} />`;
-          } else if (f.type === 'Color') {
-            ctrl = `<input type="color" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark !h-9 !p-1" value="${escapeHtml(val || '#38bdf8')}" ${roAttr} />`;
-          } else if (f.type === 'Email') {
-            ctrl = `<input type="email" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" value="${escapeHtml(val)}" ${roAttr} ${reqAttr} />`;
-          } else if (f.type === 'Phone') {
-            ctrl = `<input type="tel" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" value="${escapeHtml(val)}" placeholder="10-digit number" ${roAttr} ${reqAttr} />`;
-          } else if (f.type === 'Url') {
-            ctrl = `<input type="url" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" value="${escapeHtml(val)}" placeholder="https://..." ${roAttr} ${reqAttr} />`;
-          } else {
-            ctrl = `<input type="text" id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" value="${escapeHtml(val)}" placeholder="${escapeHtml(f.description || f.type)}" ${roAttr} ${reqAttr} />`;
-          }
-
-          return `
-            <div>
-              <label class="block text-[11px] font-bold text-slate-400 mb-1">${escapeHtml(f.displayName || f.colName)}${reqStar} <span class="text-[9px] font-normal text-slate-500">[${escapeHtml(f.type)}]</span></label>
-              ${ctrl}
-            </div>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  `;
+  setTimeout(() => applyFieldConditions(formId), 0);
+  return `<div class="dyn-fields space-y-3" data-dyn-form="${escapeHtml(formId)}">
+    ${fields.map(f => dynFieldControlHtml(formId, f, existingCustom[f.colName] !== undefined ? existingCustom[f.colName] : (f.initialValue || ''))).join('')}
+  </div>`;
+}
+// "Show when": a field appears only when another field (by key) has the given value.
+function dynValueOf(formId, key) {
+  const box = document.querySelector(`[data-dyn-form="${formId}"]`);
+  if (!box) return '';
+  const el = box.querySelector(`[data-dyn-col="${key}"]`);
+  if (el) return el.value;
+  return Array.from(box.querySelectorAll(`[data-dyn-enumlist="${key}"]:checked`)).map(x => x.value).join(', ');
+}
+function applyFieldConditions(formId) {
+  const box = document.querySelector(`[data-dyn-form="${formId}"]`);
+  if (!box) return;
+  box.querySelectorAll('.dyn-field[data-dep]').forEach(w => {
+    const v = String(dynValueOf(formId, w.dataset.dep) || '').trim().toUpperCase();
+    const want = String(w.dataset.depVal || '').split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+    const show = want.length ? want.some(x => v === x || v.split(/\s*,\s*/).includes(x)) : !!v;
+    w.classList.toggle('hidden', !show);
+    w.querySelectorAll('[required]').forEach(i => { i.dataset.req = '1'; });
+    w.querySelectorAll('[data-req]').forEach(i => { i.required = show; });
+  });
+  if (!box.dataset.wired) {
+    box.dataset.wired = '1';
+    box.addEventListener('change', () => applyFieldConditions(formId));
+    box.addEventListener('input', () => applyFieldConditions(formId));
+  }
 }
 
 function collectAndValidateDynamicFields(formId) {
-  const fields = (state.fieldSchemas[formId] || []).filter(f => f.show);
+  const fields = dynVisibleFields(formId);
   const result = {};
   for (const f of fields) {
+    const wrap = document.querySelector(`[data-dyn-form="${formId}"] [data-dyn-col="${f.colName}"], [data-dyn-form="${formId}"] [data-dyn-enumlist="${f.colName}"]`);
+    if (wrap && wrap.closest('.dyn-field.hidden')) continue;   // hidden by its "show when" rule
     let val = '';
     if (f.type === 'EnumList') {
       const checks = document.querySelectorAll(`input[data-dyn-enumlist="${f.colName}"]:checked`);
@@ -2273,6 +2362,17 @@ function collectAndValidateDynamicFields(formId) {
         }
       }
     }
+    if (val && f.regex) {
+      try { if (!new RegExp(f.regex).test(val)) { showToast(f.invalidMsg || `${f.displayName || f.colName}: wrong format.`, 'error'); return null; } } catch (e) {}
+    }
+    if (val && f.maxLength && val.length > Number(f.maxLength)) { showToast(`${f.displayName || f.colName}: at most ${f.maxLength} characters.`, 'error'); return null; }
+    if (val && f.minVal !== '' && f.minVal !== undefined && !['Number', 'Decimal', 'Price', 'Percent', 'Progress'].includes(f.type) && val.length < Number(f.minVal)) { showToast(`${f.displayName || f.colName}: at least ${f.minVal} characters.`, 'error'); return null; }
+    if (val && f.unique) {
+      const form = FIELD_FORMS.find(x => x.id === formId);
+      const selfId = formId === 'master-book' ? editingPartyId : formId === 'broker-book' ? editingBrokerId : null;
+      const clash = form && (form.rows() || []).some(r => r.customFields && String(r.customFields[f.colName] || '').trim().toUpperCase() === val.toUpperCase() && (!selfId || r.id !== selfId));
+      if (clash) { showToast(`${f.displayName || f.colName} "${val}" is already used. It must be unique.`, 'error'); return null; }
+    }
     result[f.colName] = val;
   }
   return result;
@@ -2291,6 +2391,8 @@ function updateNotificationBadge() {
   } else {
     badge.classList.add('hidden');
   }
+  const dot = document.getElementById('menu-dot');
+  if (dot) dot.classList.toggle('hidden', !unread);
 }
 
 function openNotificationsModal() {
@@ -3002,8 +3104,10 @@ function renderCurrentModule() {
     'app-updates': ['App Updates', 'Installed version, new versions and download links'],
     'settings': ['Settings', 'Google account, menu, fields, permissions and devices']
   };
-  const meta = titles[state.currentModule] || ['Ambika Sales CRM', ''];
+  SPLIT_PAGES.forEach(x => { titles[x[1]] = [x[2], x[3]]; });
+  const meta = titles[state.currentModule] || [moduleLabel(state.currentModule) || 'Ambika Sales CRM', ''];
   document.getElementById('page-title').textContent = meta[0];
+  document.title = meta[0] + ' — ' + ((state.branding && state.branding.appName) || 'Ambika Sales CRM');
   document.getElementById('page-subtitle').textContent = meta[1];
   applyBranding();
   if (!document.getElementById('ui-look-style')) applyUiLook();
@@ -3014,11 +3118,11 @@ function renderCurrentModule() {
   if (!canAccess(state.currentModule, 'view')) state.currentModule = 'dashboard';
   switch (state.currentModule) {
     case 'dashboard': renderDashboard(main); break;
-    case 'tour-plan': renderTourPlan(main); break;
-    case 'in-visit': renderInVisit(main); break;
-    case 'out-visit': renderOutVisit(main); break;
-    case 'customer-calling': renderCustomerCalling(main); break;
-    case 'crm-calling': renderCrmCalling(main); break;
+    case 'tour-plan': case 'tour-plan-report': renderTourPlan(main); break;
+    case 'in-visit': case 'in-visit-report': renderInVisit(main); break;
+    case 'out-visit': case 'out-visit-report': renderOutVisit(main); break;
+    case 'customer-calling': case 'customer-calling-report': renderCustomerCalling(main); break;
+    case 'crm-calling': case 'crm-calling-report': renderCrmCalling(main); break;
     case 'master-book': if (masterViewMode === 'add' && !editingPartyId) masterViewMode = 'book'; renderMasterBook(main); break;
     case 'party-add': editingPartyId = null; masterViewMode = 'add'; renderMasterBook(main); break;
     case 'broker-book': renderBrokerBook(main); break;
@@ -3031,7 +3135,7 @@ function renderCurrentModule() {
     case 'reports': renderReports(main); break;
     case 'audit-logs': renderAuditLogs(main); break;
     case 'day-log': renderDayLog(main); break;
-    case 'expenses': renderExpenses(main); break;
+    case 'expenses': case 'expenses-report': renderExpenses(main); break;
     case 'targets': renderTargets(main); break;
     case 'party-ageing': renderPartyAgeing(main); break;
     case 'history-log': renderHistoryLog(main); break;
@@ -3042,6 +3146,7 @@ function renderCurrentModule() {
       case 'settings': renderSettings(main); break;
     default: renderDashboard(main);
   }
+  applySplitView(main, state.currentModule);
   if (window.lucide) lucide.createIcons();
 }
 
@@ -6209,8 +6314,90 @@ function renderSalespersonBook(el) {
           </table>
         </div>
       </div>
+      ${admin && ed ? `<div id="user-detail" class="xl:col-span-12"></div>` : ''}
     </div>
   `;
+  if (admin && ed) renderUserDetail(document.getElementById('user-detail'), ed);
+}
+let userDetailTab = 'perms';
+// Everything about one user on the Users page: permissions, form fields, parties, devices, activity.
+function renderUserDetail(box, sp) {
+  if (!box) return;
+  const role = normRole(sp.role);
+  const tabs = [['perms', 'Permissions'], ['forms', 'Forms & fields'], ['parties', 'Allotted parties'], ['devices', 'Devices'], ['activity', 'Activity'], ['summary', 'Summary']];
+  const name = normStrict(sp.fullName);
+  const mine = arr => (arr || []).filter(r => normStrict(r.personName) === name);
+  box.innerHTML = `
+    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div><div class="fs-title">${escapeHtml(sp.fullName)} <span class="text-slate-500 font-normal">@${escapeHtml(sp.username)}</span></div><div class="fs-sub">${escapeHtml(role)}${sp.department ? ' · ' + escapeHtml(sp.department) : ''}${sp.segment ? ' · ' + escapeHtml(sp.segment) : ''} — everything about this user</div></div>
+      </div>
+      <div class="fs-tabs">${tabs.map(t => `<button type="button" onclick="userDetailTab='${t[0]}'; renderCurrentModule();" class="${userDetailTab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+      <div id="user-detail-body"></div>
+    </div>`;
+  const body = document.getElementById('user-detail-body');
+  if (userDetailTab === 'perms') {
+    permMode = 'user'; permTarget = sp.username;
+    renderUserPermissionsTab(body);
+    const head = body.querySelector('.glass-card > div');
+    if (head) head.innerHTML = `<div class="fs-sub">Tick what <b>@${escapeHtml(sp.username)}</b> may do. Changes save at once and reach the user's phone at the next sync.</div>
+      <button type="button" onclick="resetUserOverride(${jsArg(sp.username)})" class="btn !h-8 !px-3 text-[12px]">Reset to role default</button>`;
+    const card = body.querySelector('.glass-card'); if (card) card.classList.remove('glass-card');
+  } else if (userDetailTab === 'forms') {
+    body.innerHTML = FIELD_FORMS.map(form => {
+      const mod = form.id;
+      const can = a => canAccessAs(sp, mod, a);
+      const fields = fieldsSorted(form.id).filter(f => f.show !== false);
+      const asRole = f => role === 'Admin' ? 'edit' : (!((f.perms || {}).view || []).length && !((f.perms || {}).edit || []).length) ? 'edit'
+        : ((f.perms.edit || []).includes(role) ? 'edit' : (f.perms.view || []).includes(role) ? 'view' : 'hidden');
+      return `<div class="fs-row !items-start">
+        <div class="min-w-0 flex-1"><div class="font-semibold">${escapeHtml(form.name)}</div>
+          <div class="text-[11px] text-slate-500">${['view', 'create', 'edit', 'del', 'exp'].map(a => `${{ view: 'View', create: 'Add', edit: 'Edit', del: 'Delete', exp: 'Export' }[a]} ${can(a) ? '✓' : '✗'}`).join(' · ')}</div>
+          ${fields.length ? `<div class="mt-1 flex flex-wrap gap-1">${fields.map(f => { const r = asRole(f); return `<span class="chip !h-6 text-[11px] ${r === 'hidden' ? 'opacity-50 line-through' : ''}">${escapeHtml(f.displayName || f.colName)} · ${r === 'edit' ? 'can fill' : r === 'view' ? 'view only' : 'hidden'}</span>`; }).join('')}</div>` : ''}
+        </div>
+        <button type="button" onclick="selectedSchemaForm=${jsArg(form.id)}; fieldEditing=undefined; navigate('settings','fields')" class="btn !h-8 !px-3 text-[12px]">Field settings</button>
+      </div>`;
+    }).join('') + `<div class="fs-hint pt-2">Form rules for everyone (GPS, photos, reminders) are in Settings → Form Settings.</div>`;
+  } else if (userDetailTab === 'parties') {
+    const ps = state.parties.filter(p => isAllottedTo(p, sp.fullName));
+    body.innerHTML = ps.length ? `<div class="fs-list">${ps.map(p => `<div class="fs-row"><div class="min-w-0 flex-1"><div class="font-semibold truncate">${escapeHtml(p.partyName)}</div><div class="text-[11px] text-slate-500">${escapeHtml(p.partyId || '')} · ${escapeHtml(p.city || '')} ${escapeHtml(p.state || '')}</div></div></div>`).join('')}</div>
+      <button type="button" onclick="navigate('party-allotment')" class="btn !h-8 !px-3 text-[12px] mt-3">Change allotment</button>`
+      : `<div class="text-sm text-slate-500 py-6 text-center">No party allotted. <button type="button" class="underline" onclick="navigate('party-allotment')">Allot parties</button></div>`;
+  } else if (userDetailTab === 'devices') {
+    const ds = (state.devices || []).filter(d => String(d.username || '').toLowerCase() === sp.username.toLowerCase());
+    body.innerHTML = ds.length ? `<div class="fs-list">${ds.map(d => `<div class="fs-row"><div class="min-w-0 flex-1"><div class="font-semibold">${escapeHtml(d.deviceModel || 'Device')}</div><div class="text-[11px] text-slate-500 font-mono">${escapeHtml(d.deviceId || '')} · ${escapeHtml(d.osBrowser || '')} · last seen ${escapeHtml(d.lastSeen || '—')}</div><div class="text-[11px] text-slate-500">GPS ${d.gpsRequired ? 'required' : 'optional'} · Camera ${d.cameraAllowed ? 'on' : 'off'} · Mic ${d.audioAllowed ? 'on' : 'off'} · Lock ${d.biometricLock ? 'on' : 'off'}</div></div></div>`).join('')}</div>
+      <button type="button" onclick="navigate('settings','devices')" class="btn !h-8 !px-3 text-[12px] mt-3">Device settings</button>`
+      : `<div class="text-sm text-slate-500 py-6 text-center">No device registered for this user.</div>`;
+  } else if (userDetailTab === 'activity') {
+    const logs = (state.auditLogs || []).filter(a => String(a.username || '').toLowerCase() === sp.username.toLowerCase()).slice(0, 40);
+    body.innerHTML = logs.length ? `<div class="fs-list">${logs.map(a => `<div class="fs-row"><div class="min-w-0 flex-1"><div class="text-[13px]">${escapeHtml(a.summary || a.action)}</div><div class="text-[11px] text-slate-500">${escapeHtml(a.timestamp || '')} · ${escapeHtml(a.module || '')} · ${escapeHtml(a.action || '')}</div></div></div>`).join('')}</div>`
+      : `<div class="text-sm text-slate-500 py-6 text-center">No activity on this device for this user yet.</div>`;
+  } else {
+    const today = getTodayISO();
+    const items = [
+      ['IN visits', mine(state.inVisits).length], ['OUT visits', mine(state.outVisits).length], ['Customer calls', mine(state.customerCalls).length],
+      ['CRM follow-ups', mine(state.crmCalls).length], ['Pending OUT', mine(state.inVisits).filter(v => v.status === 'Pending OUT').length],
+      ['Expenses', mine(state.expenses).length], ['Tours', (state.tours || []).filter(t => normStrict(t.personName) === name || t.username === sp.username).length],
+      ['Day log today', (state.dayLogs || []).some(d => d.username === sp.username && d.date === today) ? 'Started' : '—']
+    ];
+    body.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-3">${items.map(i => `<div class="fs-info"><small>${i[0]}</small><b>${escapeHtml(String(i[1]))}</b></div>`).join('')}</div>
+      <div class="fs-grid mt-3">
+        <div class="fs-info"><small>Mobile</small><b>${escapeHtml(sp.mobile || '—')}</b></div>
+        <div class="fs-info"><small>Reports to</small><b>${escapeHtml(sp.reportsTo || '—')}</b></div>
+        <div class="fs-info"><small>Email</small><b>${escapeHtml(sp.email || '—')}</b></div>
+        <div class="fs-info"><small>ERP code</small><b>${escapeHtml(sp.erpSalesmanCode || '—')}</b></div>
+      </div>`;
+  }
+  if (window.lucide) lucide.createIcons();
+}
+// What a given user (not the signed-in one) may do in a module.
+function canAccessAs(sp, moduleId, action) {
+  const role = normRole(sp.role);
+  if (role === 'Admin') return true;
+  const o = userOverride(sp.username, moduleId);
+  if (o && o[action] !== undefined) return !!o[action];
+  const p = (state.permissions[role] || {})[moduleId] || ((defaultPermissions()[role] || {})[moduleId]);
+  return !!(p && p[action]);
 }
 function adminCountExcluding(id) {
   return state.salespersons.filter(s => s.role === 'Admin' && s.status !== 'Inactive' && s.id !== id).length;
@@ -7433,6 +7620,9 @@ function applyUiLook() {
     document.getElementById('ui-webfont').href = `https://fonts.googleapis.com/css2?family=${UI_WEB_FONTS[L.font]}&display=swap`;
   }
   let css = `body, button, input, select, textarea { font-family: ${font[2]} !important; }\n`;
+  // Every form: one field per full row (Admin can choose 2 or 3 columns per form in Look & Forms).
+  css += `#main-content form .grid:has(> div > label, > div > .field-label) { grid-template-columns: minmax(0, 1fr) !important; }\n`;
+  css += `#main-content form .grid > [class*="col-span"] { grid-column: auto !important; }\n`;
   if (L.scale) css += `#main-content { zoom: ${Number(L.scale)}; }\n`;
   Object.entries(L.forms).forEach(([id, f]) => {
     if (!f) return;
@@ -7440,8 +7630,7 @@ function applyUiLook() {
     if (f.width === 'full') css += `${sel} > * { max-width: none !important; }\n`;
     else if (f.width) css += `${sel} > * { max-width: ${Number(f.width)}px !important; margin-left: auto; margin-right: auto; }\n`;
     if (f.size) css += `${sel} { zoom: ${Number(f.size) * (Number(L.scale) || 1)}; }\n`;
-    if (f.cols === '1') css += `${sel} form .grid { grid-template-columns: minmax(0, 1fr) !important; }\n`;
-    else if (f.cols) css += `@media (min-width: 768px) { ${sel} form .grid { grid-template-columns: repeat(${Number(f.cols)}, minmax(0, 1fr)) !important; } }\n`;
+    if (f.cols && f.cols !== '1') css += `@media (min-width: 768px) { ${sel} form .grid:has(> div > label, > div > .field-label) { grid-template-columns: repeat(${Number(f.cols)}, minmax(0, 1fr)) !important; } }\n`;
   });
   let st = document.getElementById('ui-look-style');
   if (!st) { st = document.createElement('style'); st.id = 'ui-look-style'; document.head.appendChild(st); }
@@ -7537,67 +7726,184 @@ function renderSettings(el) {
   if (window.lucide) lucide.createIcons();
 }
 
+const FIELD_FORMS = [
+  { id: 'in-visit', name: 'IN Visit Form', sheet: 'IN_Visits', rows: () => state.inVisits },
+  { id: 'out-visit', name: 'OUT Visit Form', sheet: 'OUT_Visits', rows: () => state.outVisits },
+  { id: 'customer-calling', name: 'Customer Call Form', sheet: 'Customer_Calling', rows: () => state.customerCalls },
+  { id: 'crm-calling', name: 'CRM Follow-up Form', sheet: 'CRM_Calling', rows: () => state.crmCalls },
+  { id: 'master-book', name: 'Party Form', sheet: 'Master_Book', rows: () => state.parties },
+  { id: 'broker-book', name: 'Broker Form', sheet: 'Broker_Book', rows: () => state.brokers }
+];
+let fieldEditing = undefined;   // undefined = list, null = new field, 'id' = edit that field
+let fieldTab = 'basic';
+function fieldsSorted(formId) {
+  const o = f => (f.sortOrder === '' || f.sortOrder === undefined || f.sortOrder === null || isNaN(Number(f.sortOrder))) ? 999 : Number(f.sortOrder);
+  return (state.fieldSchemas[formId] || []).slice().sort((a, b) => o(a) - o(b));
+}
 function renderDynamicFieldBuilderTab(panel) {
-  const formOptions = [
-    { id: 'in-visit', name: 'IN Visit Form' },
-    { id: 'out-visit', name: 'OUT Visit Form' },
-    { id: 'customer-calling', name: 'Customer Calling Form' },
-    { id: 'crm-calling', name: 'CRM Calling Form' },
-    { id: 'master-book', name: 'Add Master Form' },
-    { id: 'broker-book', name: 'Add Broker Form' }
-  ];
-  const fields = state.fieldSchemas[selectedSchemaForm] || [];
-
+  const form = FIELD_FORMS.find(f => f.id === selectedSchemaForm) || FIELD_FORMS[0];
+  selectedSchemaForm = form.id;
+  if (fieldEditing !== undefined) { renderFieldEditor(panel, form); return; }
+  const fields = fieldsSorted(form.id);
   panel.innerHTML = `
-    <div class="glass-card rounded-2xl p-5 space-y-4">
+    <div class="fs-card space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 class="text-sm font-extrabold text-cyan-300">Dynamic Field Settings &amp; Data Validity Builder (AppSheet Style)</h2>
-          <p class="text-[11px] text-slate-400">Add or edit dynamic columns with all 25 AppSheet data types, Valid If rules, Min/Max/Step, Initial Value &amp; Require? flags — renders live in forms!</p>
+          <div class="fs-title">Field settings</div>
+          <div class="fs-sub">Extra fields on a form. Each field also gets its own column in Google Sheet.</div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <select onchange="selectedSchemaForm=this.value; renderCurrentModule();" class="input-dark !w-52 font-bold text-cyan-300">
-            ${formOptions.map(f => `<option value="${f.id}" ${f.id === selectedSchemaForm ? 'selected' : ''}>${f.name}</option>`).join('')}
+        <div class="flex items-center gap-2">
+          <select onchange="selectedSchemaForm=this.value; fieldEditing=undefined; renderCurrentModule();" class="input-dark !w-52">
+            ${FIELD_FORMS.map(f => `<option value="${f.id}" ${f.id === form.id ? 'selected' : ''}>${f.name}</option>`).join('')}
           </select>
-          <button type="button" onclick="openFieldEditorModal(null)" class="px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs">
-            + Add Dynamic Field
-          </button>
+          <button type="button" onclick="openFieldEditorModal(null)" class="btn-primary">+ Add field</button>
+        </div>
+      </div>
+      <div class="fs-list">
+        ${fields.length ? fields.map(f => `
+          <div class="fs-row">
+            <div class="min-w-0">
+              <div class="font-semibold text-slate-100 truncate">${escapeHtml(f.displayName || f.colName)}${f.required ? ' <span class="text-rose-400">*</span>' : ''}</div>
+              <div class="text-[11px] text-slate-500 font-mono truncate">${escapeHtml(f.colName)} · ${escapeHtml(f.type || 'Text')}${f.show === false ? ' · hidden' : ''}</div>
+            </div>
+            <label class="fs-switch" title="Show on the form"><input type="checkbox" ${f.show !== false ? 'checked' : ''} onchange="quickToggleField(${jsArg(f.id)},'show',this.checked)" /><span></span></label>
+            <button type="button" onclick="openFieldEditorModal(${jsArg(f.id)})" class="btn !h-8 !px-3 text-[12px]">Edit</button>
+            <button type="button" onclick="deleteDynamicField(${jsArg(f.id)})" class="btn !h-8 !px-3 text-[12px] text-rose-300">Delete</button>
+          </div>`).join('') : `<div class="py-10 text-center text-sm text-slate-500">No extra fields on this form yet.</div>`}
+      </div>
+    </div>`;
+}
+
+function fieldVal(f, k, d) { return f && f[k] !== undefined && f[k] !== null ? f[k] : d; }
+function renderFieldEditor(panel, form) {
+  const f = fieldEditing ? (state.fieldSchemas[form.id] || []).find(x => x.id === fieldEditing) : null;
+  const perms = (f && f.perms) || { view: [], edit: [] };
+  const roles = ROLES;
+  const chk = (id, label, sub, on) => `<label class="fs-check"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} onchange="feUpdatePreview()" /><span><b>${label}</b><small>${sub}</small></span></label>`;
+  const tabs = [['basic', '01 Basic'], ['advanced', '02 Advanced'], ['permissions', '03 Permissions'], ['preview', '04 Preview']];
+  const rows = (form.rows() || []).slice(0, 2);
+  const col = (f && f.colName) || 'NEW_FIELD';
+  panel.innerHTML = `
+    <form onsubmit="saveDynamicField(event, ${jsArg(f ? f.id : '')})" class="fs-editor space-y-4" autocomplete="off">
+      <div class="fs-head">
+        <div class="fs-icon"><i data-lucide="sparkles" class="w-5 h-5"></i></div>
+        <div class="min-w-0">
+          <div class="fs-title">Configure field settings</div>
+          <div class="fs-sub">Form: ${escapeHtml(form.name)} · Changes are recorded in the Activity Log</div>
+        </div>
+        <button type="button" onclick="fieldEditing=undefined; renderCurrentModule();" class="ml-auto btn !h-8 !px-3 text-[12px]">Back</button>
+      </div>
+      <div class="fs-tabs">${tabs.map(t => `<button type="button" data-fe-tab="${t[0]}" onclick="feTab('${t[0]}')" class="${fieldTab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
+
+      <div data-fe-panel="basic" class="${fieldTab === 'basic' ? '' : 'hidden'} space-y-3">
+        <div class="fs-grid">
+          <div><label class="fs-label">Field label *</label><input id="fe-disp" class="input-dark" required value="${escapeHtml(fieldVal(f, 'displayName', ''))}" oninput="feAutoKey(); feUpdatePreview()" placeholder="Task Title" /></div>
+          <div><label class="fs-label">Field key * unique</label><input id="fe-col" class="input-dark font-mono uppercase" required value="${escapeHtml(fieldVal(f, 'colName', ''))}" oninput="this.dataset.touched=1; feUpdatePreview()" placeholder="TASK" ${f ? 'data-touched="1"' : ''} /></div>
+          <div><label class="fs-label">Field type *</label><select id="fe-type" class="input-dark" onchange="feUpdatePreview()">${APPSHEET_DATA_TYPES.map(t => `<option value="${t}" ${fieldVal(f, 'type', 'Text') === t ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <div><label class="fs-label">Maximum length</label><input id="fe-maxlen" type="number" min="1" class="input-dark" value="${escapeHtml(fieldVal(f, 'maxLength', ''))}" placeholder="Optional" /></div>
+          <div><label class="fs-label">Minimum value / length</label><input id="fe-min" type="number" step="any" class="input-dark" value="${escapeHtml(fieldVal(f, 'minVal', ''))}" placeholder="Optional" /></div>
+          <div><label class="fs-label">Maximum value</label><input id="fe-max" type="number" step="any" class="input-dark" value="${escapeHtml(fieldVal(f, 'maxVal', ''))}" placeholder="Optional" /></div>
+        </div>
+        <div><label class="fs-label">Default value</label><input id="fe-init" class="input-dark" value="${escapeHtml(fieldVal(f, 'initialValue', ''))}" oninput="feUpdatePreview()" placeholder="Value filled in when a new entry is made" /></div>
+        <div><label class="fs-label">Dropdown / radio options</label><textarea id="fe-opts" rows="2" class="input-dark" oninput="feUpdatePreview()" placeholder="Low, Medium, High">${escapeHtml(fieldVal(f, 'options', ''))}</textarea><div class="fs-hint">Comma-separated. Used for Enum (dropdown) and EnumList (tick boxes).</div></div>
+        <div class="fs-grid">
+          <div><label class="fs-label">Help text</label><input id="fe-desc" class="input-dark" value="${escapeHtml(fieldVal(f, 'description', ''))}" oninput="feUpdatePreview()" placeholder="Short instruction shown below the field" /></div>
+          <div><label class="fs-label">Validation pattern (regex)</label><input id="fe-regex" class="input-dark font-mono" value="${escapeHtml(fieldVal(f, 'regex', ''))}" placeholder="e.g. ^[A-Z0-9]+$" /></div>
+        </div>
+        <div class="fs-grid">
+          ${chk('fe-show', 'Show field', 'Visible on the form', fieldVal(f, 'show', true) !== false)}
+          ${chk('fe-req', 'Required', 'Must be filled', !!fieldVal(f, 'required', false))}
+          ${chk('fe-ro', 'Read only', 'Cannot be changed', fieldVal(f, 'editable', true) === false)}
+          ${chk('fe-unique', 'Unique value', 'No two entries with the same value', !!fieldVal(f, 'unique', false))}
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
-          <thead>
-            <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
-              <th class="py-2 pr-3">Column &amp; Display Name</th>
-              <th class="py-2 pr-3">Data Type</th>
-              <th class="py-2 px-2 text-center">Show?</th>
-              <th class="py-2 px-2 text-center">Require?</th>
-              <th class="py-2 px-2 text-center">Editable?</th>
-              <th class="py-2 pr-3">Valid If / Formula</th>
-              <th class="py-2 text-right">Action</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-800/70">
-            ${fields.length ? fields.map(f => `
-              <tr class="hover:bg-slate-800/35">
-                <td class="py-2.5 pr-3 font-bold text-white">${escapeHtml(f.displayName)}<div class="font-mono text-[10px] text-cyan-400">${escapeHtml(f.colName)}</div></td>
-                <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-bold text-[10px]">${escapeHtml(f.type)}</span></td>
-                <td class="py-2.5 px-2 text-center"><input type="checkbox" ${f.show ? 'checked' : ''} onchange="quickToggleField(${jsArg(f.id)},'show',this.checked)" class="w-4 h-4 accent-cyan-400" /></td>
-                <td class="py-2.5 px-2 text-center"><input type="checkbox" ${f.required ? 'checked' : ''} onchange="quickToggleField(${jsArg(f.id)},'required',this.checked)" class="w-4 h-4 accent-rose-400" /></td>
-                <td class="py-2.5 px-2 text-center"><input type="checkbox" ${f.editable ? 'checked' : ''} onchange="quickToggleField(${jsArg(f.id)},'editable',this.checked)" class="w-4 h-4 accent-emerald-400" /></td>
-                <td class="py-2.5 pr-3 font-mono text-[11px] text-slate-300">${escapeHtml(f.validIf || '—')}<div class="text-[10px] text-slate-500 font-sans">Init: ${escapeHtml(f.initialValue || '—')}</div></td>
-                <td class="py-2.5 text-right whitespace-nowrap space-x-1">
-                  <button type="button" onclick="openFieldEditorModal(${jsArg(f.id)})" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold text-[11px]">Edit</button>
-                  <button type="button" onclick="deleteDynamicField(${jsArg(f.id)})" class="px-2 py-1 rounded bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-[11px]">Del</button>
-                </td>
-              </tr>
-            `).join('') : `<tr><td colspan="7" class="py-8 text-center text-slate-400">No custom dynamic fields on this form yet. Click "+ Add Dynamic Field" above.</td></tr>`}
-          </tbody>
-        </table>
+      <div data-fe-panel="advanced" class="${fieldTab === 'advanced' ? '' : 'hidden'} space-y-3">
+        <div class="fs-box space-y-3">
+          <div class="fs-box-title">Layout &amp; conditional rules</div>
+          <div class="fs-grid">
+            <div><label class="fs-label">Field width</label><select id="fe-width" class="input-dark"><option value="full" ${fieldVal(f, 'width', 'full') === 'full' ? 'selected' : ''}>Full width</option><option value="half" ${fieldVal(f, 'width', 'full') === 'half' ? 'selected' : ''}>Half width</option></select></div>
+            <div><label class="fs-label">Sort order</label><input id="fe-sort" type="number" class="input-dark" value="${escapeHtml(fieldVal(f, 'sortOrder', String(((state.fieldSchemas[form.id] || []).length) + (f ? 0 : 1))))}" /></div>
+            <div><label class="fs-label">Depends on field key</label><input id="fe-dep" class="input-dark font-mono uppercase" value="${escapeHtml(fieldVal(f, 'dependsOn', ''))}" placeholder="e.g. CATEGORY" /></div>
+            <div><label class="fs-label">Show when value is</label><input id="fe-when" class="input-dark" value="${escapeHtml(fieldVal(f, 'showWhen', ''))}" placeholder="e.g. Fabric" /></div>
+          </div>
+          <div><label class="fs-label">Validation rule</label><input id="fe-validif" class="input-dark font-mono" value="${escapeHtml(fieldVal(f, 'validIf', ''))}" placeholder="e.g. min:0, max:100" /><div class="fs-hint">Rules: min:N, max:N, len:N, regex:PATTERN — separated by commas.</div></div>
+          <div><label class="fs-label">Error message</label><input id="fe-errmsg" class="input-dark" value="${escapeHtml(fieldVal(f, 'invalidMsg', ''))}" placeholder="Please enter a valid value" /></div>
+          <div><label class="fs-label">Step (numbers)</label><input id="fe-step" type="number" step="any" class="input-dark" value="${escapeHtml(fieldVal(f, 'stepVal', '1'))}" /></div>
+        </div>
       </div>
-    </div>
-  `;
+
+      <div data-fe-panel="permissions" class="${fieldTab === 'permissions' ? '' : 'hidden'} space-y-3">
+        <div class="fs-box space-y-3">
+          <div class="fs-box-title">Role-based field permissions</div>
+          <div class="fs-hint">Tick the roles that may see or change this field. Nothing ticked = every role that can open the form. Admin always can.</div>
+          <div class="fs-grid">
+            ${roles.filter(r => r !== 'Admin').map(r => `
+              <label class="fs-mini"><input type="checkbox" data-fe-view="${escapeHtml(r)}" ${(perms.view || []).includes(r) ? 'checked' : ''} /> View — ${escapeHtml(r)}</label>
+              <label class="fs-mini"><input type="checkbox" data-fe-edit="${escapeHtml(r)}" ${(perms.edit || []).includes(r) ? 'checked' : ''} /> Edit — ${escapeHtml(r)}</label>`).join('')}
+          </div>
+        </div>
+        <div class="fs-sheet space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div><div class="fs-box-title">Google Sheet column</div><div class="fs-hint">This field gets its own column in the Google Sheet.</div></div>
+            <label class="fs-switch"><input type="checkbox" id="fe-sheetcol" ${fieldVal(f, 'sheetColumn', true) !== false ? 'checked' : ''} /><span></span></label>
+          </div>
+          <div class="fs-grid">
+            <div class="fs-info"><small>Sheet tab</small><b>${escapeHtml(form.sheet)}</b></div>
+            <div class="fs-info"><small>Column header</small><b id="fe-sheet-col" class="font-mono">${escapeHtml(col)}</b></div>
+            <div class="fs-info"><small>Position</small><b>After the last column</b></div>
+            <div class="fs-info"><small>Old rows</small><b>Blank / default</b></div>
+          </div>
+          <div class="fs-hint font-semibold">Sheet preview — ${escapeHtml(form.sheet)}</div>
+          <div class="overflow-x-auto"><table class="fs-sheet-table">
+            <tr><th>ID</th><th class="hl" id="fe-sheet-col2">${escapeHtml(col)}</th><th>CREATED</th></tr>
+            ${(rows.length ? rows : [{}, {}]).map(r => `<tr><td>${escapeHtml(r.inNo || r.outNo || r.callNo || r.crmNo || r.partyId || r.brokerId || r.id || '—')}</td><td class="hl">${escapeHtml(((r.customFields || {})[col]) || fieldVal(f, 'initialValue', '') || '')}</td><td>${escapeHtml(r.timestamp || r.createdAt || r.date || '')}</td></tr>`).join('')}
+          </table></div>
+          <div class="fs-box">
+            <div class="fs-box-title">On save the app will</div>
+            <ul class="fs-steps">
+              <li>Save the field to the form (on every phone and PC)</li>
+              <li>Add or update the column in Google Sheet tab "${escapeHtml(form.sheet)}" with the next entry</li>
+              <li>Keep the old value in the entry's custom-fields column too</li>
+              <li>Write a log with your name and IST time</li>
+            </ul>
+          </div>
+          <div class="fs-hint">Delete field → the column stays in the Sheet (data is never deleted).</div>
+        </div>
+      </div>
+
+      <div data-fe-panel="preview" class="${fieldTab === 'preview' ? '' : 'hidden'}">
+        <div class="fs-box"><div class="fs-box-title">Live field preview</div><div id="fe-preview" class="pt-2"></div></div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="fieldEditing=undefined; renderCurrentModule();" class="btn !h-9 !px-4">Cancel</button>
+        <button type="submit" class="btn-primary !h-9 !px-5">Save field</button>
+      </div>
+    </form>`;
+  feUpdatePreview();
+  if (window.lucide) lucide.createIcons();
+}
+function feTab(t) {
+  fieldTab = t;
+  document.querySelectorAll('[data-fe-tab]').forEach(b => b.classList.toggle('on', b.dataset.feTab === t));
+  document.querySelectorAll('[data-fe-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.fePanel !== t));
+  if (t === 'preview') feUpdatePreview();
+}
+function feAutoKey() {
+  const k = document.getElementById('fe-col');
+  if (!k || k.dataset.touched) return;
+  k.value = document.getElementById('fe-disp').value.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40);
+}
+function feUpdatePreview() {
+  const box = document.getElementById('fe-preview');
+  const g = id => document.getElementById(id);
+  if (!g('fe-disp')) return;
+  const col = (g('fe-col').value || 'NEW_FIELD').toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+  ['fe-sheet-col', 'fe-sheet-col2'].forEach(id => { if (g(id)) g(id).textContent = col; });
+  if (!box) return;
+  const f = { colName: col, displayName: g('fe-disp').value || 'Field label', type: g('fe-type').value, options: g('fe-opts').value, initialValue: g('fe-init').value, required: g('fe-req').checked, editable: !g('fe-ro').checked, description: g('fe-desc').value, show: true };
+  box.innerHTML = dynFieldControlHtml('preview', f, f.initialValue);
 }
 
 function quickToggleField(fieldId, prop, val) {
@@ -7606,7 +7912,8 @@ function quickToggleField(fieldId, prop, val) {
   f[prop] = val;
   saveState();
   pushFieldSchema(selectedSchemaForm);
-  showToast(`Updated ${f.colName} (${prop}: ${val ? 'ON' : 'OFF'})`, 'success');
+  recordAudit('Field Settings', 'UPDATE', f.colName, `${selectedSchemaForm}: ${f.colName} ${prop} ${val ? 'on' : 'off'}`);
+  showToast(`${f.displayName || f.colName}: ${val ? 'shown' : 'hidden'}`, 'success');
 }
 
 function deleteDynamicField(fieldId) {
@@ -7622,100 +7929,58 @@ function deleteDynamicField(fieldId) {
 }
 
 function openFieldEditorModal(fieldId) {
-  const f = fieldId ? (state.fieldSchemas[selectedSchemaForm] || []).find(x => x.id === fieldId) : null;
-  openModal(f ? `Edit Field: ${f.colName}` : `Add Dynamic Field (${selectedSchemaForm})`, `
-    <form onsubmit="saveDynamicField(event, ${jsArg(fieldId || '')})" class="space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Column Name *</label><input type="text" id="fe-col" class="input-dark font-mono uppercase" placeholder="e.g. CREDIT_LIMIT" value="${escapeHtml(f?.colName || '')}" required /></div>
-        <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Display Name *</label><input type="text" id="fe-disp" class="input-dark" placeholder="e.g. Credit Limit (₹)" value="${escapeHtml(f?.displayName || '')}" required /></div>
-      </div>
-
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label class="block text-[11px] font-bold text-slate-400 mb-1">Type (Column Data Type) *</label>
-          <select id="fe-type" class="input-dark font-bold text-cyan-300">
-            ${APPSHEET_DATA_TYPES.map(t => `<option value="${t}" ${(f?.type || 'Text') === t ? 'selected' : ''}>${t}</option>`).join('')}
-          </select>
-        </div>
-        <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Description / Helper Text</label><input type="text" id="fe-desc" class="input-dark" value="${escapeHtml(f?.description || '')}" /></div>
-      </div>
-
-      <!-- Type Details -->
-      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
-        <div class="text-[11px] font-extrabold text-cyan-400 uppercase">Type Details</div>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label class="block text-[10px] text-slate-400 mb-1">Minimum Value</label><input type="number" id="fe-min" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f?.minVal ?? '')}" /></div>
-          <div><label class="block text-[10px] text-slate-400 mb-1">Maximum Value</label><input type="number" id="fe-max" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f?.maxVal ?? '')}" /></div>
-          <div><label class="block text-[10px] text-slate-400 mb-1">Increase/Decrease Step</label><input type="number" step="any" id="fe-step" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f?.stepVal || '1')}" /></div>
-        </div>
-        <div><label class="block text-[10px] text-slate-400 mb-1">Enum / EnumList Options (Comma Separated)</label><input type="text" id="fe-opts" class="input-dark !py-1.5 text-xs" placeholder="Option A, Option B, Option C" value="${escapeHtml(f?.options || '')}" /></div>
-      </div>
-
-      <!-- Data Validity -->
-      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
-        <div class="text-[11px] font-extrabold text-amber-300 uppercase">Data Validity</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <div><label class="block text-[10px] text-slate-400 mb-1">Valid If (e.g. min:0,max:100 or regex:^[0-9]{10}$)</label><input type="text" id="fe-validif" class="input-dark !py-1.5 font-mono text-xs" value="${escapeHtml(f?.validIf || '')}" /></div>
-          <div><label class="block text-[10px] text-slate-400 mb-1">Invalid Value Error Message</label><input type="text" id="fe-errmsg" class="input-dark !py-1.5 text-xs" placeholder="Please enter a valid value" value="${escapeHtml(f?.invalidMsg || '')}" /></div>
-        </div>
-      </div>
-
-      <!-- Auto Compute & Update Behavior -->
-      <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
-        <div class="text-[11px] font-extrabold text-emerald-300 uppercase">Default &amp; Behaviour</div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <div><label class="block text-[10px] text-slate-400 mb-1">Initial Value</label><input type="text" id="fe-init" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f?.initialValue || '')}" /></div>
-        </div>
-        <div class="flex flex-wrap gap-4 pt-1 text-xs">
-          <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="fe-show" ${f ? (f.show ? 'checked' : '') : 'checked'} class="accent-cyan-400" /> Show?</label>
-          <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="fe-req" ${f?.required ? 'checked' : ''} class="accent-rose-400" /> Require?</label>
-          <label class="inline-flex items-center gap-1.5"><input type="checkbox" id="fe-edit" ${f ? (f.editable ? 'checked' : '') : 'checked'} class="accent-emerald-400" /> Editable?</label>
-        </div>
-      </div>
-
-      <div class="flex justify-end gap-2">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-bold text-xs">Cancel</button>
-        <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs">Save Field Settings</button>
-      </div>
-    </form>
-  `);
+  fieldEditing = fieldId || null;
+  fieldTab = 'basic';
+  renderCurrentModule();
 }
 
 function saveDynamicField(e, fieldId) {
   e.preventDefault();
   if (!isAdmin()) { showToast('Only Admin can change fields.', 'error'); return; }
-  const colName = document.getElementById('fe-col').value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
-  const rec = {
+  const g = id => document.getElementById(id);
+  const colName = g('fe-col').value.trim().toUpperCase().replace(/[^A-Z0-9_]/g, '_');
+  if (!colName) { showToast('Field key is required.', 'error'); return; }
+  const regex = g('fe-regex').value.trim();
+  if (regex) { try { new RegExp(regex); } catch (err) { showToast('The validation pattern is not a valid regex.', 'error'); return; } }
+  const list = state.fieldSchemas[selectedSchemaForm] || (state.fieldSchemas[selectedSchemaForm] = []);
+  const before = fieldId ? list.find(x => x.id === fieldId) : null;
+  if (list.find(x => x.colName === colName && x.id !== fieldId)) { showToast(`Key ${colName} is already used on this form.`, 'error'); return; }
+  const rec = Object.assign({}, before || {}, {
     id: fieldId || ('f_' + Date.now()),
     colName,
-    displayName: document.getElementById('fe-disp').value.trim(),
-    type: document.getElementById('fe-type').value,
-    description: document.getElementById('fe-desc').value.trim(),
-    minVal: document.getElementById('fe-min').value,
-    maxVal: document.getElementById('fe-max').value,
-    stepVal: document.getElementById('fe-step').value,
-    options: document.getElementById('fe-opts').value.trim(),
-    validIf: document.getElementById('fe-validif').value.trim(),
-    invalidMsg: document.getElementById('fe-errmsg').value.trim(),
-    initialValue: document.getElementById('fe-init').value.trim(),
-    show: document.getElementById('fe-show').checked,
-    required: document.getElementById('fe-req').checked,
-    editable: document.getElementById('fe-edit').checked
-  };
-  if (!colName) { showToast('Column name is required.', 'error'); return; }
-  const dup = (state.fieldSchemas[selectedSchemaForm] || []).find(x => x.colName === colName && x.id !== rec.id);
-  if (dup) { showToast(`Column ${colName} already exists in this form.`, 'error'); return; }
-  if (!state.fieldSchemas[selectedSchemaForm]) state.fieldSchemas[selectedSchemaForm] = [];
-  if (fieldId) {
-    const idx = state.fieldSchemas[selectedSchemaForm].findIndex(x => x.id === fieldId);
-    if (idx >= 0) state.fieldSchemas[selectedSchemaForm][idx] = rec;
-  } else {
-    state.fieldSchemas[selectedSchemaForm].push(rec);
-  }
+    displayName: g('fe-disp').value.trim(),
+    type: g('fe-type').value,
+    maxLength: g('fe-maxlen').value,
+    minVal: g('fe-min').value,
+    maxVal: g('fe-max').value,
+    stepVal: g('fe-step').value,
+    initialValue: g('fe-init').value.trim(),
+    options: g('fe-opts').value.trim(),
+    description: g('fe-desc').value.trim(),
+    regex,
+    show: g('fe-show').checked,
+    required: g('fe-req').checked,
+    editable: !g('fe-ro').checked,
+    unique: g('fe-unique').checked,
+    width: g('fe-width').value,
+    sortOrder: g('fe-sort').value,
+    dependsOn: g('fe-dep').value.trim().toUpperCase(),
+    showWhen: g('fe-when').value.trim(),
+    validIf: g('fe-validif').value.trim(),
+    invalidMsg: g('fe-errmsg').value.trim(),
+    sheetColumn: g('fe-sheetcol').checked,
+    perms: {
+      view: Array.from(document.querySelectorAll('[data-fe-view]:checked')).map(x => x.dataset.feView),
+      edit: Array.from(document.querySelectorAll('[data-fe-edit]:checked')).map(x => x.dataset.feEdit)
+    }
+  });
+  if (fieldId) { const i = list.findIndex(x => x.id === fieldId); if (i >= 0) list[i] = rec; else list.push(rec); }
+  else list.push(rec);
   saveState();
-  enqueueSync('Field_Schemas', { formId: selectedSchemaForm, jsonSchema: state.fieldSchemas[selectedSchemaForm], updatedAt: getNowFormatted() });
-  closeModal();
-  showToast(`Field "${rec.displayName}" [${rec.type}] saved to ${selectedSchemaForm}!`, 'success');
+  pushFieldSchema(selectedSchemaForm);
+  recordAudit('Field Settings', fieldId ? 'UPDATE' : 'CREATE', colName, `${selectedSchemaForm}: field ${colName} (${rec.type}) ${fieldId ? 'changed' : 'added'}`, before, rec);
+  fieldEditing = undefined;
+  showToast(`Field "${rec.displayName}" saved.`, 'success');
   renderCurrentModule();
 }
 
@@ -7819,12 +8084,12 @@ function renderUserPermissionsTab(panel) {
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-800/70">
-            ${ALL_MODULES.map(m => {
+            ${ALL_MODULES.filter(m => !REPORT_OF[m.id]).map(m => {
               const p = Object.assign({ view: false, create: false, edit: false, del: false, exp: false }, baseRoleMap[m.id] || {}, userOverrides[m.id] || {});
               const hasOverride = isUserMode && !!userOverrides[m.id];
               return `
                 <tr class="hover:bg-slate-800/35">
-                  <td class="py-2.5 pr-4 font-bold text-slate-200">${escapeHtml(moduleLabel(m.id))} ${hasOverride ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300 text-[9px]">Custom</span>' : ''}</td>
+                  <td class="py-2.5 pr-4 font-bold text-slate-200">${escapeHtml(moduleLabel(m.id))}</td>
                   ${['view', 'create', 'edit', 'del', 'exp'].map(act => `
                     <td class="py-2.5 px-3 text-center">
                       <input type="checkbox" ${(lockedAdmin || p[act]) ? 'checked' : ''} ${lockedAdmin ? 'disabled title="Admin always has full access"' : ''} onchange="togglePermission(${jsArg(permMode)}, ${jsArg(permTarget)}, ${jsArg(m.id)}, ${jsArg(act)}, this.checked)" class="w-4 h-4 accent-cyan-400 cursor-pointer disabled:opacity-50" />
