@@ -214,6 +214,32 @@
       50% { transform: scale(1.08); opacity: 1; }
     }
     /* Clean PDF / Print output styling */
+    /* TA/DA bill lines: a plain table, like the paper form */
+    .td-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    @media (max-width: 639px) { .td-table { min-width: 540px !important; } .td-table col:nth-child(1) { width: 104px !important; } .td-table col:nth-child(2) { width: 100px !important; } .td-table col:nth-child(4) { width: 120px !important; } .td-table col:nth-child(5) { width: 74px !important; } }
+    .td-table { width: 100%; min-width: 580px; border-collapse: collapse; table-layout: fixed; font-size: 12px; }
+    .td-table th { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; text-align: left; padding: 7px 8px; opacity: .6; border-bottom: 1px solid var(--line); }
+    .td-table td { border-bottom: 1px solid var(--line); padding: 0; vertical-align: middle; }
+    .td-table td + td, .td-table th + th { border-left: 1px solid var(--line); }
+    .td-table tfoot td { border-left: 0 !important; }
+    .td-cell { display: block; width: 100%; background: transparent; border: 0; outline: 0; padding: 8px; font-size: 12px; color: inherit; border-radius: 0; min-height: 34px; }
+    .td-cell:focus { background: rgba(34, 211, 238, .08); }
+    select.td-cell { appearance: none; -webkit-appearance: none; cursor: pointer; }
+    select.td-cell option { color: #0f172a; background: #fff; }
+    .td-sum { list-style: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 18px; }
+    [data-td-pick] > summary::-webkit-details-marker { display: none; }
+    .td-pop { position: fixed; z-index: 80; padding: 8px; border-radius: 12px; max-height: 240px; overflow-y: auto;
+      background: var(--surface, #141a22); border: 1px solid var(--line); box-shadow: 0 12px 30px rgba(0,0,0,.35); animation: none !important; }
+    .td-x { text-align: center; }
+    .td-x button { opacity: .45; font-size: 12px; padding: 6px; } .td-x button:hover { opacity: 1; color: #f43f5e; }
+    .td-lbl { text-align: right; padding: 7px 8px !important; font-size: 11px; font-weight: 600; }
+    .td-num { text-align: right; padding: 7px 8px !important; font-weight: 700; }
+    .td-grand td { font-size: 13px; font-weight: 800; background: rgba(148, 163, 184, .08); }
+    .td-grand .td-num { color: var(--ok, #10b981); }
+    .td-words { text-align: right; padding: 5px 8px !important; font-size: 10px; opacity: .6; border-bottom: 0 !important; }
+    .td-add { float: left; font-size: 11px; font-weight: 700; color: var(--accent, #22d3ee); }
+    .td-muted { float: left; margin-left: 10px; font-size: 10px; font-weight: 400; opacity: .55; line-height: 18px; }
+    #print-area .tada-bill td, #print-area .tada-bill th { padding: 3px 6px; }
     #print-area { display: none; }
     @media print {
       body * { visibility: hidden !important; }
@@ -230,6 +256,9 @@
       #print-area table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 12px; }
       #print-area th, #print-area td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; color: #0f172a !important; }
       #print-area th { background: #f1f5f9 !important; font-weight: 700; }
+      #print-area .tada-bill th { background: #bfbfbf !important; }
+      #print-area .tada-bill table { margin-top: 6px; font-size: 11px; }
+      @page { size: A4; margin: 10mm; }
     }
   
     /* ---- v10 motion: soft page, card, button and popup animations */
@@ -1706,7 +1735,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.3.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.4.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   if (window.AndroidBridge || /AmbikaCRM-Android/.test(navigator.userAgent)) return 'android';
   if (location.hostname === '127.0.0.1' && location.port === '47811') return 'windows';
@@ -9679,7 +9708,7 @@ function executeResetDemo() {
 // History log (audit file), follow-up reminders, WhatsApp share
 // ============================================================================
 function myName() { return getCurrentUserObj().fullName; }
-function visibleList(k) { return (state[k] || []).filter(r => canSeePerson(r.personName)); }
+function visibleList(k) { return (state[k] || []).filter(r => canSeePerson(r.personName) || (k === 'expenses' && r.billType === 'TADA' && tadaPersonsOf(r).some(n => normStrict(n) === normStrict(myName())))); }
 function isSalesRole(r) { return ['Sales Executive', 'Sales Leader'].includes(normRole(r)); }
 
 // ---------------- Day start / end ----------------
@@ -9896,8 +9925,14 @@ function renderExpenses(el) {
   const money = n => '₹ ' + Number(n || 0).toLocaleString('en-IN');
   const myTours = (state.tours || []).filter(t => normStrict(t.personName) === normStrict(me.fullName)).slice(0, 20);
   const many = visiblePeople() === null || visiblePeople().size > 1;
+  const expMode = state.expMode || 'tada';
   el.innerHTML = `<div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
-    ${canCreate ? `<div class="xl:col-span-4 glass-card rounded-2xl p-4 sm:p-5">
+    ${canCreate ? `<div class="xl:col-span-12 flex gap-1.5 fs-tabs">
+      <button type="button" onclick="state.expMode='tada'; renderCurrentModule();" class="btn !h-8 text-xs ${expMode === 'tada' ? 'btn-primary' : ''}">TA / DA bill</button>
+      <button type="button" onclick="state.expMode='single'; renderCurrentModule();" class="btn !h-8 text-xs ${expMode !== 'tada' ? 'btn-primary' : ''}">Single expense</button>
+    </div>` : ''}
+    ${canCreate && expMode === 'tada' ? tadaFormHtml() : ''}
+    ${canCreate && expMode !== 'tada' ? `<div class="xl:col-span-4 glass-card rounded-2xl p-4 sm:p-5">
       <div class="section-title flex items-center gap-2 mb-3"><i data-lucide="receipt-indian-rupee" class="w-4 h-4"></i> New expense claim</div>
       <form id="exp-form" onsubmit="submitExpense(event)" class="space-y-3">
         ${formMetaBar(peekId('expNo'))}
@@ -9917,7 +9952,7 @@ function renderExpenses(el) {
         <button type="submit" class="btn-primary w-full !py-2.5">Submit claim</button>
       </form>
     </div>` : ''}
-    <div class="${canCreate ? 'xl:col-span-8' : 'xl:col-span-12'} glass-card rounded-2xl p-4 sm:p-5 space-y-3">
+    <div class="${canCreate && expMode !== 'tada' ? 'xl:col-span-8' : 'xl:col-span-12'} glass-card rounded-2xl p-4 sm:p-5 space-y-3">
       <div class="flex flex-wrap items-end justify-between gap-2">
         <div class="flex flex-wrap items-end gap-2">
           <div><label class="field-label">Month</label><input type="month" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.month || '')}" onchange="state.expFilter.month=this.value; renderCurrentModule();" /></div>
@@ -9935,13 +9970,13 @@ function renderExpenses(el) {
         <thead><tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800"><th class="py-2 pr-3">Claim No. / Time</th><th class="py-2 pr-3">Person</th><th class="py-2 pr-3">Date &amp; type</th><th class="py-2 pr-3">Route</th><th class="py-2 pr-3 text-right">Amount</th><th class="py-2 pr-3">Bill</th><th class="py-2 pr-3">Status</th><th></th></tr></thead>
         <tbody>${rows.map(x => `<tr class="border-b border-slate-800/60 align-top">
           <td class="py-2 pr-3"><b class="font-mono text-cyan-300">${escapeHtml(x.expNo || '')}</b><div class="text-[10px] text-slate-400">${escapeHtml(x.timestamp || '')}</div></td>
-          <td class="py-2 pr-3 font-semibold">${escapeHtml(x.personName)}</td>
-          <td class="py-2 pr-3">${fmtDateIN(x.expDate)}<div class="text-[10px] text-slate-400">${escapeHtml(x.category)}${x.km ? ' · ' + escapeHtml(x.km) + ' km' : ''}</div>${x.notes ? `<div class="text-[10px] text-slate-400 max-w-[220px] truncate">${escapeHtml(x.notes)}</div>` : ''}</td>
+          <td class="py-2 pr-3 font-semibold">${escapeHtml(x.personName)}${x.billType === 'TADA' && tadaPersonsOf(x).length > 1 ? `<div class="text-[10px] font-normal text-slate-400 max-w-[180px]">with ${escapeHtml(tadaPersonsOf(x).filter(n => normStrict(n) !== normStrict(x.personName)).join(', '))}</div>` : ''}</td>
+          <td class="py-2 pr-3">${fmtDateIN(x.expDate)}${x.billType === 'TADA' && x.jnryEnd && x.jnryEnd !== x.expDate ? ' – ' + fmtDateIN(x.jnryEnd) : ''}<div class="text-[10px] text-slate-400">${escapeHtml(x.category)}${x.billType === 'TADA' ? ' · ' + tadaLines(x).length + ' lines' : ''}${x.km ? ' · ' + escapeHtml(x.km) + ' km' : ''}</div>${x.notes ? `<div class="text-[10px] text-slate-400 max-w-[220px] truncate">${escapeHtml(x.notes)}</div>` : ''}</td>
           <td class="py-2 pr-3">${escapeHtml([x.fromPlace, x.toPlace].filter(Boolean).join(' → ') || '—')}</td>
           <td class="py-2 pr-3 text-right font-bold">${money(x.amount)}</td>
           <td class="py-2 pr-3">${x.billUrl ? (String(x.billUrl).startsWith('data:') ? `<button type="button" onclick="openModal('Bill ${escapeHtml(x.expNo || '')}', '<img src=&quot;${escapeHtml(x.billUrl)}&quot; class=&quot;w-full rounded-xl&quot;>')" class="text-cyan-400 underline">View</button>` : `<a href="${escapeHtml(x.billUrl)}" target="_blank" rel="noopener" class="text-cyan-400 underline">View</a>`) : '—'}</td>
           <td class="py-2 pr-3"><span class="chip !h-6 text-[10px] ${x.status === 'Approved' ? 'text-emerald-400' : x.status === 'Rejected' ? 'text-rose-400' : 'text-amber-400'}">${escapeHtml(x.status)}</span>${x.approvedBy ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(x.approvedBy)}${x.adminRemarks ? ': ' + escapeHtml(x.adminRemarks) : ''}</div>` : ''}</td>
-          <td class="py-2 text-right whitespace-nowrap">${canApprove && x.status === 'Pending' && (isAdmin() || normStrict(x.personName) !== normStrict(me.fullName)) ? `<button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Approved')" class="btn !h-7 !px-2 text-[11px] text-emerald-400">Approve</button> <button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Rejected')" class="btn !h-7 !px-2 text-[11px] text-rose-400">Reject</button>` : ''}</td>
+          <td class="py-2 text-right whitespace-nowrap">${x.billType === 'TADA' ? `<button type="button" onclick="openTadaBill(${jsArg(x.id)})" class="btn !h-7 !px-2 text-[11px] text-cyan-400">View bill</button> ` : ''}${canApprove && x.status === 'Pending' && (isAdmin() || normStrict(x.personName) !== normStrict(me.fullName)) ? `<button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Approved')" class="btn !h-7 !px-2 text-[11px] text-emerald-400">Approve</button> <button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Rejected')" class="btn !h-7 !px-2 text-[11px] text-rose-400">Reject</button>` : ''}</td>
         </tr>`).join('') || `<tr><td colspan="8" class="py-6 text-center text-slate-400">No claims for this filter.</td></tr>`}</tbody>
       </table></div>
     </div>
@@ -10001,7 +10036,330 @@ function confirmExpenseDecision(id, status) {
 }
 function expenseRows() {
   return visibleList('expenses').map(x => ({ ClaimNo: x.expNo, Submitted: x.timestamp, Person: x.personName, ExpenseDate: fmtDateIN(x.expDate), Type: x.category, Km: x.km || '',
-    From: x.fromPlace || '', To: x.toPlace || '', Amount: Number(x.amount || 0), Status: x.status, ApprovedBy: x.approvedBy || '', ApprovedAt: x.approvedAt || '', Remarks: x.adminRemarks || '', Notes: x.notes || '', Bill: String(x.billUrl || '').startsWith('http') ? x.billUrl : '' }));
+    From: x.fromPlace || '', To: x.toPlace || '', Salespersons: x.persons || '', Lines: x.billType === 'TADA' ? tadaLines(x).map(l => `${fmtDateIN(l.date)} ${l.head} ${l.details || ''} (${(l.persons || []).join('/')}) ${l.amt}`).join(' | ') : '', GrossTotal: x.billType === 'TADA' ? Number(x.grossTotal || 0) : '', Amount: Number(x.amount || 0), Status: x.status, ApprovedBy: x.approvedBy || '', ApprovedAt: x.approvedAt || '', Remarks: x.adminRemarks || '', Notes: x.notes || '', Bill: String(x.billUrl || '').startsWith('http') ? x.billUrl : '' }));
+}
+
+// ---------------- TA/DA bill (one bill, many lines, one or more salespersons per line) ----------------
+const TADA_HEADS_DEFAULT = ['HOTEL', 'FOOD', 'AUTO', 'OTHER', 'TICKET BOOKING', 'TRAVELING EXP', 'ROOM RENT'];
+const TADA_TRAVEL_HEADS = ['TICKET BOOKING', 'TRAVELING EXP'];
+const TADA_SIGN_DEFAULT = ['SALESMAN', 'HOD', 'ARVINDJI', 'ACCOUNT DEPT'];
+function tadaHeads() { const h = state.formSettings.tadaHeads; return Array.isArray(h) && h.length ? h : TADA_HEADS_DEFAULT; }
+function tadaSigns() { const h = state.formSettings.tadaSignBoxes; return Array.isArray(h) && h.length ? h : TADA_SIGN_DEFAULT; }
+function tadaPeople() {
+  const me = myName();
+  const list = (state.salespersons || []).filter(s => String(s.status || 'Active') !== 'Inactive').map(s => s.fullName).filter(Boolean);
+  return [me].concat(list.filter(n => normStrict(n) !== normStrict(me)).sort((a, b) => a.localeCompare(b)));
+}
+function tadaLines(x) {
+  if (Array.isArray(x.lines)) return x.lines;
+  try { const v = JSON.parse(x.linesJson || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+}
+function tadaPersonsOf(x) { return String(x.persons || '').split(',').map(s => s.trim()).filter(Boolean); }
+function tadaDays(a, b) {
+  const s = Date.parse(a), e = Date.parse(b);
+  if (!s || !e || e < s) return 1;
+  return Math.round((e - s) / 86400000) + 1;
+}
+function tadaMoney(n) { return Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 }); }
+function rupeesInWords(n) {
+  n = Math.round(Number(n || 0));
+  if (!n) return 'Zero Rupees';
+  const neg = n < 0; n = Math.abs(n);
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const two = v => v < 20 ? ones[v] : tens[Math.floor(v / 10)] + (v % 10 ? ' ' + ones[v % 10] : '');
+  const three = v => (v >= 100 ? ones[Math.floor(v / 100)] + ' Hundred' + (v % 100 ? ' ' : '') : '') + (v % 100 ? two(v % 100) : '');
+  const parts = [];
+  const cr = Math.floor(n / 10000000); n %= 10000000;
+  const lk = Math.floor(n / 100000); n %= 100000;
+  const th = Math.floor(n / 1000); n %= 1000;
+  if (cr) parts.push(three(cr) + ' Crore');
+  if (lk) parts.push(two(lk) + ' Lakh');
+  if (th) parts.push(two(th) + ' Thousand');
+  if (n) parts.push(three(n));
+  return (neg ? 'Minus ' : '') + parts.join(' ') + ' Rupees';
+}
+
+function tadaPersonPicker(i, chosen) {
+  const ppl = tadaPeople();
+  const sel = chosen && chosen.length ? chosen : [myName()];
+  return `<details data-td-pick ontoggle="tadaPlacePop(this)">
+    <summary class="td-cell td-sum" data-td-sum>${escapeHtml(sel.join(', '))}</summary>
+    <div class="td-pop">
+      ${ppl.map(n => `<label class="flex items-center gap-2 text-xs py-1 cursor-pointer"><input type="checkbox" data-td-sp value="${escapeHtml(n)}" ${sel.some(s => normStrict(s) === normStrict(n)) ? 'checked' : ''} onchange="tadaPickChanged(this)" /> ${escapeHtml(n)}</label>`).join('')}
+    </div>
+  </details>`;
+}
+// The name list floats above the table (the table scrolls sideways on phones, which would cut it off).
+function tadaPlacePop(d) {
+  if (!d.open) return;
+  document.querySelectorAll('[data-td-pick][open]').forEach(o => { if (o !== d) o.open = false; });
+  const r = d.querySelector('summary').getBoundingClientRect();
+  const pop = d.querySelector('.td-pop');
+  const w = Math.min(260, window.innerWidth - 16);
+  pop.style.width = w + 'px';
+  // A parent with a CSS transform moves "fixed" boxes, so measure where 0,0 lands and correct for it.
+  pop.style.left = '0px'; pop.style.top = '0px';
+  const o = pop.getBoundingClientRect();
+  const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+  const below = window.innerHeight - r.bottom;
+  const top = (below < o.height + 12 && r.top > below) ? r.top - o.height - 4 : r.bottom + 4;
+  pop.style.left = (left - o.left) + 'px';
+  pop.style.top = (top - o.top) + 'px';
+  if (!window._tdPopWatch) {
+    window._tdPopWatch = true;
+    const closeAll = () => document.querySelectorAll('[data-td-pick][open]').forEach(o => { o.open = false; });
+    // Any scrolling (page or table) keeps the list open and moves it along; a tap outside closes it.
+    window.addEventListener('scroll', e => {
+      if (e.target && e.target.closest && e.target.closest('.td-pop')) return;
+      document.querySelectorAll('[data-td-pick][open]').forEach(tadaPlacePop);
+    }, true);
+    window.addEventListener('resize', closeAll);
+    document.addEventListener('click', e => { if (!e.target.closest('[data-td-pick]')) closeAll(); });
+  }
+}
+function tadaPickChanged(cb) {
+  const box = cb.closest('[data-td-pick]');
+  const names = Array.from(box.querySelectorAll('[data-td-sp]:checked')).map(c => c.value);
+  box.querySelector('[data-td-sum]').textContent = names.join(', ') || '— choose —';
+  tadaRecalc();
+}
+function tadaRowHtml(line) {
+  const l = line || {};
+  const heads = tadaHeads();
+  return `<tr data-td-row>
+    <td><input type="date" data-td="date" class="td-cell" value="${escapeHtml(l.date || '')}" max="${getTodayISO()}" /></td>
+    <td><select data-td="head" class="td-cell" onchange="tadaRecalc()"><option value="">—</option>${heads.map(h => `<option ${l.head === h ? 'selected' : ''}>${escapeHtml(h)}</option>`).join('')}</select></td>
+    <td><input type="text" data-td="details" class="td-cell" value="${escapeHtml(l.details || '')}" /></td>
+    <td>${tadaPersonPicker(0, l.persons)}</td>
+    <td><input type="number" data-td="amt" class="td-cell text-right" min="0" step="1" value="${escapeHtml(l.amt || '')}" oninput="tadaRecalc()" /></td>
+    <td class="td-x"><button type="button" title="Remove line" onclick="this.closest('[data-td-row]').remove(); tadaRecalc();">✕</button></td>
+  </tr>`;
+}
+function tadaAddRow() {
+  const box = document.getElementById('td-rows');
+  if (!box) return;
+  const last = Array.from(box.querySelectorAll('[data-td="date"]')).map(i => i.value).filter(Boolean).pop() || '';
+  box.insertAdjacentHTML('beforeend', tadaRowHtml({ date: last }));
+}
+function tadaReadLines() {
+  return Array.from(document.querySelectorAll('#td-rows [data-td-row]')).map(r => ({
+    date: r.querySelector('[data-td="date"]').value,
+    head: r.querySelector('[data-td="head"]').value,
+    details: r.querySelector('[data-td="details"]').value.trim(),
+    persons: Array.from(r.querySelectorAll('[data-td-sp]:checked')).map(c => c.value),
+    amt: Number(r.querySelector('[data-td="amt"]').value || 0)
+  }));
+}
+function tadaRecalc() {
+  const lines = tadaReadLines().filter(l => l.amt > 0);
+  const gross = lines.reduce((n, l) => n + l.amt, 0);
+  const v = id => Number((document.getElementById(id) || {}).value || 0);
+  const net = gross - v('td-less-agent') - v('td-less-room') - v('td-less-adv');
+  const set = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  set('td-gross', tadaMoney(gross));
+  set('td-net', '₹ ' + tadaMoney(net));
+  set('td-words', rupeesInWords(net));
+  const ppl = new Set(); lines.forEach(l => l.persons.forEach(p => ppl.add(normStrict(p))));
+  set('td-count', lines.length ? `${lines.length} line · ${ppl.size} person` : '');
+}
+function tadaFormHtml() {
+  const me = getCurrentUserObj();
+  const depts = state.formSettings.departments || [];
+  const myTours = (state.tours || []).filter(t => normStrict(t.personName) === normStrict(me.fullName)).slice(0, 20);
+  const lbl = t => `<label class="field-label">${t}</label>`;
+  return `<div class="xl:col-span-12 glass-card rounded-2xl p-4 sm:p-5">
+    <div class="section-title flex items-center gap-2 mb-3"><i data-lucide="receipt-indian-rupee" class="w-4 h-4"></i> TA / DA bill</div>
+    <form id="tada-form" onsubmit="submitTadaBill(event)" class="space-y-3">
+      ${formMetaBar(peekId('expNo'))}
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2">
+        <div>${lbl('Name (submitted by)')}<input type="text" class="input-dark" value="${escapeHtml(me.fullName)}" readonly /></div>
+        <div>${lbl('Department')}<select id="td-dept" class="input-dark"><option value="">—</option>${depts.concat(me.department && !depts.includes(me.department) ? [me.department] : []).map(d => `<option ${d === me.department ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}</select></div>
+        <div>${lbl('Journey start date *')}<input type="date" id="td-jstart" class="input-dark" max="${getTodayISO()}" required /></div>
+        <div>${lbl('Journey end date *')}<input type="date" id="td-jend" class="input-dark" max="${getTodayISO()}" required /></div>
+        <div>${lbl('Visit start date')}<input type="date" id="td-vstart" class="input-dark" max="${getTodayISO()}" /></div>
+        <div>${lbl('Visit end date')}<input type="date" id="td-vend" class="input-dark" max="${getTodayISO()}" /></div>
+        <div>${lbl('Trip city')}<input type="text" id="td-city" class="input-dark" placeholder="City / cities" /></div>
+        <div>${lbl('Submit date')}<input type="date" id="td-submit" class="input-dark" value="${getTodayISO()}" readonly /></div>
+        <div>${lbl('Stay (hotel) — day / night')}<div class="flex gap-1"><input type="number" id="td-stay-d" class="input-dark" min="0" placeholder="Day" /><input type="number" id="td-stay-n" class="input-dark" min="0" placeholder="Night" /></div></div>
+        <div>${lbl('Train travelling — day / night')}<div class="flex gap-1"><input type="number" id="td-train-d" class="input-dark" min="0" placeholder="Day" /><input type="number" id="td-train-n" class="input-dark" min="0" placeholder="Night" /></div></div>
+        ${myTours.length ? `<div class="col-span-2">${lbl('Tour (optional)')}<select id="td-tour" class="input-dark"><option value="">—</option>${myTours.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(fmtDateIN(t.startDate) + ' ' + (t.cities || '') + ', ' + (t.state || ''))}</option>`).join('')}</select></div>` : ''}
+      </div>
+      <div class="td-wrap">
+        <table class="td-table">
+          <colgroup><col style="width:112px"><col style="width:116px"><col><col style="width:150px"><col style="width:84px"><col style="width:28px"></colgroup>
+          <thead><tr><th>Date</th><th>Head</th><th>Details</th><th>Sales person</th><th class="text-right">Amt</th><th></th></tr></thead>
+          <tbody id="td-rows">${[1, 2, 3, 4, 5].map(() => tadaRowHtml()).join('')}</tbody>
+          <tfoot>
+            <tr><td colspan="4" class="td-lbl"><button type="button" onclick="tadaAddRow()" class="td-add">+ Add line</button><span id="td-count" class="td-muted"></span><b>Total</b></td><td class="td-num" id="td-gross">0</td><td></td></tr>
+            <tr><td colspan="4" class="td-lbl">Less (agent booking)</td><td><input type="number" id="td-less-agent" class="td-cell text-right" min="0" oninput="tadaRecalc()" /></td><td></td></tr>
+            <tr><td colspan="4" class="td-lbl">Less (room rent)</td><td><input type="number" id="td-less-room" class="td-cell text-right" min="0" oninput="tadaRecalc()" /></td><td></td></tr>
+            <tr><td colspan="4" class="td-lbl">Less (advance)</td><td><input type="number" id="td-less-adv" class="td-cell text-right" min="0" oninput="tadaRecalc()" /></td><td></td></tr>
+            <tr class="td-grand"><td colspan="4" class="td-lbl">Payment grand total</td><td class="td-num" id="td-net">0</td><td></td></tr>
+            <tr><td colspan="6" class="td-words" id="td-words">Zero Rupees</td></tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>${lbl('Note')}<textarea id="td-notes" class="input-dark" rows="2"></textarea></div>
+        <div>${lbl(`Bill photo ${state.formSettings.expenseBillRequired ? '*' : '(optional)'}`)}<input type="file" id="td-bill" accept="image/*,application/pdf" capture="environment" class="input-dark text-xs" /></div>
+      </div>
+      <button type="submit" class="btn-primary w-full !py-2.5">Submit TA / DA bill</button>
+    </form>
+  </div>`;
+}
+async function submitTadaBill(e) {
+  e.preventDefault();
+  if (!canAccess('expenses', 'create')) { showToast('Permission denied.', 'error'); return; }
+  const val = id => ((document.getElementById(id) || {}).value || '').trim();
+  const raw = tadaReadLines();
+  const lines = raw.filter(l => l.amt > 0 || l.head || l.details);
+  if (!lines.some(l => l.amt > 0)) { showToast('Add at least one line with an amount.', 'warn'); return; }
+  const bad = lines.findIndex(l => !(l.amt > 0) || !l.head || !l.persons.length);
+  if (bad >= 0) { showToast(`Line ${bad + 1}: fill head, sales person and amount.`, 'warn'); return; }
+  const js = val('td-jstart'), je = val('td-jend');
+  if (je && js && je < js) { showToast('Journey end date is before the start date.', 'warn'); return; }
+  const file = document.getElementById('td-bill').files[0];
+  if (state.formSettings.expenseBillRequired && !file) { showToast('Attach the bill photo.', 'error'); return; }
+  const gross = lines.reduce((n, l) => n + l.amt, 0);
+  const lessAgent = Number(val('td-less-agent') || 0), lessRoom = Number(val('td-less-room') || 0), lessAdvance = Number(val('td-less-adv') || 0);
+  const net = gross - lessAgent - lessRoom - lessAdvance;
+  const persons = [];
+  lines.forEach(l => l.persons.forEach(p => { if (!persons.some(q => normStrict(q) === normStrict(p))) persons.push(p); }));
+  const me = getCurrentUserObj();
+  const rec = {
+    id: uid('EXP-'), expNo: takeId('expNo'), timestamp: getNowFormatted(), tsIso: nowIso(), personName: me.fullName,
+    billType: 'TADA', category: 'TA/DA Bill', expDate: js || getTodayISO(), amount: net, grossTotal: gross,
+    department: val('td-dept'), jnryStart: js, jnryEnd: je, visitStart: val('td-vstart'), visitEnd: val('td-vend'),
+    stayDays: val('td-stay-d'), stayNights: val('td-stay-n'), trainDays: val('td-train-d'), trainNights: val('td-train-n'),
+    tripCity: val('td-city'), toPlace: val('td-city'), fromPlace: '', submitDate: getTodayISO(),
+    lessAgent, lessRoom, lessAdvance, persons: persons.join(', '),
+    linesJson: JSON.stringify(lines.map(l => ({ date: l.date, head: l.head, details: l.details, persons: l.persons, amt: l.amt }))),
+    tourId: val('td-tour'), notes: val('td-notes'), km: '',
+    billUrl: '', status: 'Pending', approvedBy: '', approvedAt: '', adminRemarks: ''
+  };
+  let media = null;
+  if (file) {
+    let dataUrl = await readFileAsDataUrl(file);
+    const isImg = /^data:image\//.test(dataUrl);
+    if (isImg) dataUrl = await compressImageDataUrl(dataUrl, isCloud() ? 1400 : 700, isCloud() ? 0.8 : 0.6);
+    const name = recordingFileName(rec.expNo, me.fullName, isImg ? 'bill.jpg' : file.name);
+    if (isCloud()) { media = await stashMedia(dataUrl, name, 'expense_bills', 'billUrl'); if (!media) return; }
+    else if (isImg) rec.billUrl = dataUrl;
+  }
+  if (!state.expenses) state.expenses = [];
+  state.expenses.unshift(rec);
+  enqueueSync('Expense_Claims', rec, media);
+  recordAudit('Expense_Claims', 'CREATE', rec.expNo, `TA/DA bill ${rec.expNo}: ₹${net} (${persons.join(', ')})`, null, rec);
+  saveState();
+  showToast(`TA/DA bill ${rec.expNo} submitted.`, 'success');
+  renderCurrentModule();
+}
+
+// The bill in the company format (used for the screen view, print / PDF and Excel).
+function tadaSummary(x) {
+  const lines = tadaLines(x);
+  const heads = tadaHeads().slice();
+  lines.forEach(l => { if (l.head && !heads.includes(l.head)) heads.push(l.head); });
+  const days = tadaDays(x.jnryStart, x.jnryEnd);
+  const ppl = new Set(); lines.forEach(l => (l.persons || []).forEach(p => ppl.add(normStrict(p))));
+  const persons = Math.max(1, ppl.size);
+  const byHead = heads.map(h => ({ head: h, amt: lines.filter(l => l.head === h).reduce((n, l) => n + Number(l.amt || 0), 0) }));
+  const gross = lines.reduce((n, l) => n + Number(l.amt || 0), 0);
+  const travel = byHead.filter(b => TADA_TRAVEL_HEADS.includes(b.head)).reduce((n, b) => n + b.amt, 0);
+  const less = Number(x.lessAgent || 0) + Number(x.lessRoom || 0) + Number(x.lessAdvance || 0);
+  const r2 = n => Math.round(n * 100) / 100;
+  return { lines, byHead, days, persons, gross, travel, net: gross - less,
+    perDay: r2(gross / days), perPerson: r2(gross / persons), stationPerPersonDay: r2((gross - travel) / persons / days), headPerPersonDay: h => r2(h / persons / days) };
+}
+function tadaBillHtml(x) {
+  const s = tadaSummary(x);
+  const B = 'border:1px solid #000;padding:3px 6px;font-size:11px;color:#000;';
+  const H = B + 'background:#bfbfbf;font-weight:700;text-align:center;';
+  const R = B + 'text-align:right;';
+  const L = 'padding:3px 6px;font-size:11px;font-weight:700;color:#000;';
+  const U = 'padding:3px 6px;font-size:11px;color:#000;border-bottom:1px solid #000;';
+  const d = fmtDateIN;
+  const lines = s.lines.length ? s.lines : [];
+  const blank = Math.max(0, 8 - lines.length);
+  const signs = tadaSigns();
+  const status = x.status === 'Approved' ? `Approved by ${x.approvedBy || ''} ${x.approvedAt || ''}` : x.status === 'Rejected' ? `Rejected by ${x.approvedBy || ''} ${x.approvedAt || ''}` : 'Pending approval';
+  return `<div class="tada-bill" style="background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;max-width:780px;margin:0 auto;">
+  <table style="width:100%;border-collapse:collapse;">
+    <tr><td colspan="6" style="${B}text-align:center;font-size:16px;font-weight:800;">AMBIKA OVERSEAS PVT LTD${x.department ? ' -(' + escapeHtml(x.department) + ')' : ''}</td></tr>
+    <tr><td colspan="4" style="border:none;"></td><td style="${H}">VNO</td><td style="${B}font-weight:700;text-align:center;">${escapeHtml(x.expNo || '')}</td></tr>
+    <tr><td style="${L}">NAME:-</td><td colspan="2" style="${U}">${escapeHtml(x.personName || '')}</td><td style="${L}text-align:right;">DEPARTMENT</td><td colspan="2" style="${U}">${escapeHtml(x.department || '')}</td></tr>
+    <tr><td style="${L}">JNRY START DT:-</td><td colspan="2" style="${U}">${d(x.jnryStart)}</td><td style="${L}text-align:right;">TRIP START DT:-</td><td colspan="2" style="${U}">${d(x.visitStart)}</td></tr>
+    <tr><td style="${L}">JNRY END DT:-</td><td colspan="2" style="${U}">${d(x.jnryEnd)}</td><td style="${L}text-align:right;">TRIP END DT:-</td><td colspan="2" style="${U}">${d(x.visitEnd)}</td></tr>
+    <tr><td style="${L}"></td><td style="${H}">DAY</td><td style="${H}">NIGHT</td><td style="${L}"></td><td style="${H}">DAY</td><td style="${H}">NIGHT</td></tr>
+    <tr><td style="${L}">STAY (HOTEL):-</td><td style="${B}text-align:center;">${escapeHtml(x.stayDays || '')}</td><td style="${B}text-align:center;">${escapeHtml(x.stayNights || '')}</td><td style="${L}text-align:right;">TRAIN TRAVELING :-</td><td style="${B}text-align:center;">${escapeHtml(x.trainDays || '')}</td><td style="${B}text-align:center;">${escapeHtml(x.trainNights || '')}</td></tr>
+    <tr><td style="${L}">TRIP CITY</td><td colspan="2" style="${U}">${escapeHtml(x.tripCity || '')}</td><td style="${L}text-align:right;">SUBMIT DATE:-</td><td colspan="2" style="${U}">${d(x.submitDate || String(x.tsIso || '').slice(0, 10))}</td></tr>
+  </table>
+  <div style="${L}margin-top:10px;">SUMMARY OF EXPENSE:-</div>
+  <table style="width:100%;border-collapse:collapse;">
+    <tr><th style="${H}width:40px;">SR</th><th style="${H}">HEAD OF EXPENSE</th><th style="${H}">PER PERSON/DAY</th><th style="${H}width:110px;">AMOUNT</th></tr>
+    ${s.byHead.map((b, i) => `<tr><td style="${B}text-align:center;">${i + 1}</td><td style="${R}font-weight:700;">${escapeHtml(b.head)}</td><td style="${R}">${b.amt ? tadaMoney(s.headPerPersonDay(b.amt)) : ''}</td><td style="${R}">${tadaMoney(b.amt)}</td></tr>`).join('')}
+    <tr><td colspan="3" style="${R}font-weight:700;background:#d9d9d9;">TOTAL</td><td style="${R}font-weight:700;background:#d9d9d9;">${tadaMoney(s.gross)}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;margin-top:8px;">
+    <tr><td style="width:55%;"></td><td style="${L}text-align:right;">TOTAL TOUR EXP</td><td style="${R}width:110px;">${tadaMoney(s.gross)}</td></tr>
+    <tr><td></td><td style="${L}text-align:right;">AVG EXP PER DAY (${s.days} day${s.days > 1 ? 's' : ''})</td><td style="${R}">${tadaMoney(s.perDay)}</td></tr>
+    <tr><td></td><td style="${L}text-align:right;">PER PERSON (${s.persons})</td><td style="${R}">${tadaMoney(s.perPerson)}</td></tr>
+    <tr><td></td><td style="${L}text-align:right;">TRAVELING EXP</td><td style="${R}">${tadaMoney(s.travel)}</td></tr>
+    <tr><td></td><td style="${L}text-align:right;">AVG STATION EXP (WITHOUT TRAVEL) / PERSON / DAY</td><td style="${R}">${tadaMoney(s.stationPerPersonDay)}</td></tr>
+  </table>
+  <div style="${L}margin-top:10px;">DETAILS</div>
+  <table style="width:100%;border-collapse:collapse;">
+    <tr><th style="${H}width:80px;">DATE</th><th style="${H}">HEAD OF EXPENSE</th><th style="${H}">DETAILS</th><th style="${H}">SALESPERSON</th><th style="${H}width:90px;">AMOUNT</th></tr>
+    ${lines.map(l => `<tr><td style="${B}">${d(l.date)}</td><td style="${B}">${escapeHtml(l.head || '')}</td><td style="${B}">${escapeHtml(l.details || '')}</td><td style="${B}">${escapeHtml((l.persons || []).join(', '))}</td><td style="${R}">${tadaMoney(l.amt)}</td></tr>`).join('')}
+    ${Array.from({ length: blank }).map(() => `<tr><td style="${B}">&nbsp;</td><td style="${B}"></td><td style="${B}"></td><td style="${B}"></td><td style="${B}"></td></tr>`).join('')}
+    <tr><td colspan="4" style="${R}font-weight:700;">LESS(AGENT BOOKING)</td><td style="${R}">${tadaMoney(x.lessAgent)}</td></tr>
+    <tr><td colspan="4" style="${R}font-weight:700;">LESS(ROOM RENT)</td><td style="${R}">${tadaMoney(x.lessRoom)}</td></tr>
+    <tr><td colspan="4" style="${R}font-weight:700;">LESS(ADVANCE)</td><td style="${R}">${tadaMoney(x.lessAdvance)}</td></tr>
+    <tr><td colspan="4" style="${R}font-weight:800;background:#d9d9d9;">PAYMENT GRAND TOTAL</td><td style="${R}font-weight:800;background:#d9d9d9;">${tadaMoney(s.net)}</td></tr>
+    <tr><td colspan="5" style="border:none;text-align:right;font-size:11px;font-weight:700;color:#c00000;padding:3px 6px;">${escapeHtml(rupeesInWords(s.net))}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;margin-top:8px;">
+    <tr><td style="${L}">Feedback Update / NOTE:-</td></tr>
+    <tr><td style="${B}height:40px;vertical-align:top;">${escapeHtml(x.notes || '')}${x.adminRemarks ? `<br><b>Remarks:</b> ${escapeHtml(x.adminRemarks)}` : ''}</td></tr>
+    <tr><td style="font-size:10px;color:#333;padding:3px 6px;">Status: ${escapeHtml(status)}</td></tr>
+  </table>
+  <table style="width:100%;border-collapse:collapse;margin-top:6px;">
+    <tr><th style="${H}">APPROVAL</th>${signs.map(t => `<th style="${H}">${escapeHtml(t)}</th>`).join('')}</tr>
+    <tr><td style="${B}height:48px;"></td>${signs.map((t, i) => `<td style="${B}height:48px;vertical-align:bottom;text-align:center;">${i === 0 ? escapeHtml(x.personName || '') : ''}</td>`).join('')}</tr>
+    <tr><th style="${H}">CRM DEPT.</th><th style="${H}">C.GIVEN</th><th style="${H}">C.VISIT</th>${signs.slice(2).map(() => `<td style="${B}"></td>`).join('')}</tr>
+    <tr><td style="${B}height:30px;"></td><td style="${B}"></td><td style="${B}"></td>${signs.slice(2).map(() => `<td style="${B}"></td>`).join('')}</tr>
+  </table>
+</div>`;
+}
+function openTadaBill(id) {
+  const x = (state.expenses || []).find(r => r.id === id);
+  if (!x) return;
+  const me = getCurrentUserObj();
+  const canDecide = canAccess('expenses', 'edit') && x.status === 'Pending' && (isAdmin() || normStrict(x.personName) !== normStrict(me.fullName));
+  openModal(`TA / DA bill ${x.expNo || ''}`, `<div class="space-y-3">
+    <div class="flex flex-wrap gap-1.5">
+      <button type="button" onclick="printTadaBill(${jsArg(id)})" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[11px] font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Print / PDF</button>
+      <button type="button" onclick="excelTadaBill(${jsArg(id)})" class="px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 text-[11px] font-bold flex items-center gap-1"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel</button>
+      ${canDecide ? `<button type="button" onclick="decideExpense(${jsArg(id)}, 'Approved')" class="btn !h-8 text-[11px] text-emerald-400">Approve</button><button type="button" onclick="decideExpense(${jsArg(id)}, 'Rejected')" class="btn !h-8 text-[11px] text-rose-400">Reject</button>` : ''}
+      ${x.billUrl ? (String(x.billUrl).startsWith('data:') ? '' : `<a href="${escapeHtml(x.billUrl)}" target="_blank" rel="noopener" class="btn !h-8 text-[11px]">Bill photo</a>`) : ''}
+    </div>
+    <div class="rounded-xl p-2 sm:p-4 overflow-x-auto" style="background:#fff">${tadaBillHtml(x)}</div>
+    ${x.billUrl && String(x.billUrl).startsWith('data:image') ? `<img src="${escapeHtml(x.billUrl)}" class="w-full rounded-xl" alt="Bill photo" />` : ''}
+  </div>`);
+}
+function printTadaBill(id) {
+  const x = (state.expenses || []).find(r => r.id === id);
+  if (!x) return;
+  document.getElementById('print-area').innerHTML = tadaBillHtml(x);
+  printPage();
+}
+function excelTadaBill(id) {
+  const x = (state.expenses || []).find(r => r.id === id);
+  if (!x) return;
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8" /></head><body>${tadaBillHtml(x)}</body></html>`;
+  saveBlob(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }), `TADA_${String(x.expNo || x.id).replace(/[^A-Za-z0-9_-]+/g, '_')}.xls`);
+  showToast('Excel saved.', 'success');
 }
 
 // ---------------- Targets vs achievement ----------------
