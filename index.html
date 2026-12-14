@@ -240,6 +240,33 @@
     .td-add { float: left; font-size: 11px; font-weight: 700; color: var(--accent, #22d3ee); }
     .td-muted { float: left; margin-left: 10px; font-size: 10px; font-weight: 400; opacity: .55; line-height: 18px; }
     #print-area .tada-bill td, #print-area .tada-bill th { padding: 3px 6px; }
+    /* TA/DA salesperson list on phones */
+    .td-sheet-bg { position: fixed; inset: 0; z-index: 9990; background: rgba(2, 6, 23, .6); display: flex; align-items: flex-end; justify-content: center; }
+    .td-sheet { width: 100%; max-width: 480px; max-height: 75vh; display: flex; flex-direction: column; background: #0f172a; color: #e2e8f0; border-radius: 16px 16px 0 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom)); }
+    .td-sheet-list { overflow-y: auto; }
+    .td-sheet-row { display: flex; align-items: center; gap: 12px; padding: 10px 4px; font-size: 14px; border-bottom: 1px solid rgba(148, 163, 184, .15); }
+    .td-sheet-row input { width: 22px; height: 22px; accent-color: #06b6d4; }
+    /* multi-select */
+    .sel-box { width: 16px; height: 16px; accent-color: #06b6d4; cursor: pointer; flex: none; }
+    .sel-col { width: 28px; }
+    .sel-on { background: rgba(6, 182, 212, .10) !important; }
+    .sel-bar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; margin: 0 0 10px; border-radius: 10px; border: 1px solid rgba(6, 182, 212, .45); background: var(--card, rgba(15, 23, 42, .97)); }
+    .ut-wrap { display: flex; align-items: center; gap: 6px; border-radius: 12px; }
+    .ut-wrap > .sel-box { margin-left: 6px; }
+    .ut-wrap > button { flex: 1; min-width: 0; }
+    /* bulk import / export progress */
+    .bp-stack { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100vw - 24px)); pointer-events: none; }
+    .bp-card { pointer-events: auto; background: rgba(15, 23, 42, .96); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .3); border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); font-size: 12px; }
+    .bp-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+    .bp-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bp-num { font-variant-numeric: tabular-nums; color: #67e8f9; white-space: nowrap; }
+    .bp-track { height: 8px; border-radius: 99px; background: rgba(148, 163, 184, .25); margin-top: 7px; overflow: hidden; }
+    .bp-fill { height: 100%; width: 0; border-radius: 99px; background: linear-gradient(90deg, #06b6d4, #3b82f6); transition: width .15s linear; }
+    .bp-fill.bp-busy { width: 35% !important; animation: bp-slide 1.1s ease-in-out infinite; }
+    @keyframes bp-slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
+    .bp-note { margin-top: 5px; font-size: 11px; color: #94a3b8; min-height: 1em; }
+    .bp-ok .bp-fill { background: #10b981; } .bp-bad .bp-fill { background: #f59e0b; }
+    @media print { .bp-stack { display: none !important; } }
     #print-area { display: none; }
     @media print {
       body * { visibility: hidden !important; }
@@ -1198,6 +1225,7 @@ const SETTINGS_PAGES = [
   ['users', 'Userwise Permissions', 'shield-check', 'What each role and user may do'],
   ['devices', 'Device & Lock', 'fingerprint', 'Allowed devices and app lock'],
   ['bulk', 'Bulk Import', 'history', 'Import parties, brokers and users'],
+  ['cleanup', 'Clean Data & Numbering', 'eraser', 'Clear old data, restart ID numbers'],
   ['branding', 'App Name & Logo', 'image', 'Name and logo of the app'],
   ['look', 'Look & Forms', 'type', 'Font, size and form columns']
 ];
@@ -1378,7 +1406,9 @@ function daysBetween(a, b) { const x = Date.parse(a), y = Date.parse(b); return 
 // ---- Show / hide table columns (saved on this device). A column: { k, label, html(row), def:false = hidden at first, fixed:true = always shown }
 const _colReg = {};
 // ---- Roles. Old names from v8 data are read as the new ones.
-const ROLES = ['Admin', 'Accounts', 'Sales Executive', 'Sales Leader', 'CRM Department', 'HOD'];
+const ROLES = ['Admin', 'Developer', 'Accounts', 'Sales Executive', 'Sales Leader', 'CRM Department', 'HOD'];
+// Developer = full access like Admin (can see, change and edit everything).
+function isAdminRole(r) { r = String(r || ''); return r === 'Admin' || r === 'Developer'; }
 const ROLE_ALIAS = { 'Salesperson': 'Sales Executive', 'CRM Executive': 'CRM Department' };
 const SALES_ROLES = ['Sales Executive', 'Sales Leader'];
 function normRole(r) { return ROLE_ALIAS[r] || r || 'Sales Executive'; }
@@ -1391,6 +1421,7 @@ function migratePerms(perms) {
   const se = src['Sales Executive'] || {};
   const defs = {
     'Admin': () => makeRolePerm(true, true, true, true, true),
+    'Developer': () => makeRolePerm(true, true, true, true, true),
     'Sales Executive': () => mk({}, { dashboard: V, 'tour-plan': { view: true, create: true, edit: true, exp: true }, 'in-visit': { view: true, create: true, exp: true }, 'out-visit': { view: true, create: true, exp: true }, 'customer-calling': { view: true, create: true, exp: true }, 'master-book': { view: true, create: true }, 'broker-book': { view: true, create: true }, 'location-book': R, 'party-profile': R, reports: V }),
     'Sales Leader': () => mk(se, { reports: V, 'party-profile': V, 'tour-plan': { view: true, create: true, edit: true, exp: true } }),
     'CRM Department': () => mk({}, { dashboard: V, 'customer-calling': { view: true, create: true, edit: true, exp: true }, 'crm-calling': { view: true, create: true, edit: true, exp: true }, 'party-profile': V, 'master-book': { view: true, create: true, edit: true, exp: true }, reports: V, 'tour-plan': V }),
@@ -1409,7 +1440,7 @@ function migratePerms(perms) {
     'history-log': { 'Sales Executive': V, 'Sales Leader': V, 'HOD': V, 'Accounts': V, 'CRM Department': V }
   };
   ROLES.forEach(r => {
-    if (r === 'Admin' || !out[r]) return;
+    if (isAdminRole(r) || !out[r]) return;
     Object.keys(NEW_PERMS).forEach(m => { if (!src[r] || !src[r][m]) out[r][m] = Object.assign({}, blank, NEW_PERMS[m][r] || {}); });
   });
   Object.keys(src).forEach(r => { if (!out[r]) out[r] = src[r]; });
@@ -1419,7 +1450,7 @@ function migratePerms(perms) {
 function visiblePeople() {
   const me = getCurrentUserObj();
   const r = me.role;
-  if (r === 'Admin' || r === 'Accounts') return null;
+  if (isAdminRole(r) || r === 'Accounts') return null;
   const set = new Set([normStrict(me.fullName)]);
   if (r === 'Sales Leader') {
     let team = state.salespersons.filter(s => s.reportsTo && s.reportsTo === me.username);
@@ -1735,7 +1766,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.4.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.7.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   if (window.AndroidBridge || /AmbikaCRM-Android/.test(navigator.userAgent)) return 'android';
   if (location.hostname === '127.0.0.1' && location.port === '47811') return 'windows';
@@ -1952,11 +1983,12 @@ function resetTableCols(key, rerender) {
   window._openChooser = '';
   renderCurrentModule();
 }
-function colTableHtml(key, cols, rows, emptyMsg) {
+function colTableHtml(key, cols, rows, emptyMsg, selKind) {
   if (!rows.length) return `<div class="py-10 text-center text-sm text-slate-500">${escapeHtml(emptyMsg || 'No records yet.')}</div>`;
   const vis = colShown(key, cols);
-  return `<table class="tbl"><thead><tr>${vis.map(c => `<th class="${c.cls || ''}">${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(r => `<tr>${vis.map(c => `<td class="${c.cls || ''}">${c.html(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  const sc = !!selKind;
+  return `<table class="tbl"><thead><tr>${sc ? `<th class="sel-col">${selAllBox(selKind, rows.map(r => r.id))}</th>` : ''}${vis.map(c => `<th class="${c.cls || ''}">${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(r => `<tr${sc && bulkSel[selKind].has(r.id) ? ' class="sel-on"' : ''}>${sc ? `<td class="sel-col">${selBox(selKind, r.id)}</td>` : ''}${vis.map(c => `<td class="${c.cls || ''}">${c.html(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function chipsHtml(id, options, selected, label, hint) {
   const sel = (selected || []).map(normStrict);
@@ -2318,6 +2350,7 @@ function _defaultStateRaw() {
     },
     permissions: {
       'Admin': makeRolePerm(true, true, true, true, true),
+      'Developer': makeRolePerm(true, true, true, true, true),
       'Sales Executive': {
         'dashboard': { view: true, create: false, edit: false, del: false, exp: true },
         'tour-plan': { view: true, create: true, edit: true, del: false, exp: true },
@@ -2419,6 +2452,7 @@ function loadState() {
 
 let _lastStorageWarn = 0;
 function saveState() {
+  if (_bulkDepth > 0) { _bulkDirty = true; return true; } // saved once when the bulk job ends
   let ok = true;
   try {
     const copy = Object.assign({}, state);
@@ -2446,7 +2480,7 @@ function getCurrentUserObj() {
   if (!u.segment && local.segment) u.segment = local.segment;
   return u;
 }
-function isAdmin() { return getCurrentUserObj().role === 'Admin'; }
+function isAdmin() { return isAdminRole(getCurrentUserObj().role); }
 function requirePerm(moduleId, action, what) {
   if (canAccess(moduleId, action)) return true;
   showToast(`Permission denied: you cannot ${action === 'del' ? 'delete' : action} ${what || moduleId}.`, 'error');
@@ -2457,7 +2491,7 @@ function canAccess(moduleId, action = 'view') {
   const user = getCurrentUserObj();
   if (!state.session || user.role === 'Guest') return false;
   // Admin always has full access (prevents an Admin locking themselves out).
-  if (user.role === 'Admin') return true;
+  if (isAdminRole(user.role)) return true;
   // Report pages use the permission of their form (IN Visit Report = IN Visit view).
   if (REPORT_OF[moduleId]) return canAccess(REPORT_OF[moduleId], action === 'view' ? 'view' : action);
   if (String(moduleId).startsWith('set-')) return canAccess('settings', action);
@@ -2918,22 +2952,34 @@ function flattenRowsForExport(rows) {
   });
 }
 
-function exportToCSV(filename, rawRows) {
-  const rows = flattenRowsForExport(rawRows);
-  if (!rows.length) { showToast('No records to export', 'warn'); return; }
-  const headers = [...new Set(rows.flatMap(r => Object.keys(r)))];
-  const csv = [
-    headers.join(','),
-    ...rows.map(r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','))
-  ].join('\n');
-  saveBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' }), filename);
-  showToast(`CSV exported: ${filename} (${rows.length} rows)`, 'success');
+async function exportRowsPrep(pb, rawRows) {
+  const rows = (await bulkMap(pb, rawRows || [], r => flattenRowsForExport([r])[0])).filter(Boolean);
+  const hs = new Set();
+  rows.forEach(r => Object.keys(r).forEach(k => hs.add(k)));
+  return { rows, headers: [...hs] };
+}
+async function exportToCSV(filename, rawRows) {
+  if (!(rawRows || []).length) { showToast('No records to export', 'warn'); return; }
+  const pb = progressOpen('CSV export: ' + filename, rawRows.length);
+  try {
+    pb.set(0, 'Reading rows…');
+    const { rows, headers } = await exportRowsPrep(pb, rawRows);
+    pb.set(0, 'Writing file…');
+    const lines = await bulkMap(pb, rows, r => headers.map(h => `"${String(r[h] ?? '').replace(/"/g, '""')}"`).join(','));
+    saveBlob(new Blob(['\ufeff' + headers.join(',') + '\n' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' }), filename);
+    pb.close(`Saved ${rows.length} rows`);
+    showToast(`CSV exported: ${filename} (${rows.length} rows)`, 'success');
+  } catch (e) { pb.close('Export failed', 'error'); showToast('Export failed: ' + (e.message || e), 'error'); }
 }
 
-function exportToExcel(filename, reportTitle, rawRows) {
-  const rows = flattenRowsForExport(rawRows);
-  if (!rows.length) { showToast('No records to export', 'warn'); return; }
-  const headers = [...new Set(rows.flatMap(r => Object.keys(r)))];
+async function exportToExcel(filename, reportTitle, rawRows) {
+  if (!(rawRows || []).length) { showToast('No records to export', 'warn'); return; }
+  const pb = progressOpen('Excel export: ' + filename, rawRows.length);
+  try {
+  pb.set(0, 'Reading rows…');
+  const { rows, headers } = await exportRowsPrep(pb, rawRows);
+  pb.set(0, 'Writing file…');
+  const bodyRows = await bulkMap(pb, rows, r => `<tr>${headers.map(h => `<td>${escapeHtml(r[h] ?? '')}</td>`).join('')}</tr>`);
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">
     <head><meta charset="UTF-8" /></head>
@@ -2942,18 +2988,25 @@ function exportToExcel(filename, reportTitle, rawRows) {
       <p>Generated: ${getNowFormatted()} | User: ${escapeHtml(getCurrentUserObj().fullName)}</p>
       <table border="1" cellspacing="0" cellpadding="4">
         <thead><tr style="background:#0f172a;color:#ffffff;font-weight:bold;">${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${escapeHtml(r[h] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${bodyRows.join('')}</tbody>
       </table>
     </body></html>
   `;
   saveBlob(new Blob([html], { type: 'application/vnd.ms-excel;charset=utf-8;' }), filename.endsWith('.xls') ? filename : filename + '.xls');
+  pb.close(`Saved ${rows.length} rows`);
   showToast(`Excel exported: ${filename} (${rows.length} rows)`, 'success');
+  } catch (e) { pb.close('Export failed', 'error'); showToast('Export failed: ' + (e.message || e), 'error'); }
 }
 
-function printReportPDF(reportTitle, rawRows) {
-  const rows = flattenRowsForExport(rawRows);
-  if (!rows.length) { showToast('No records to print', 'warn'); return; }
-  const headers = [...new Set(rows.flatMap(r => Object.keys(r)))].slice(0, 10);
+async function printReportPDF(reportTitle, rawRows) {
+  if (!(rawRows || []).length) { showToast('No records to print', 'warn'); return; }
+  const pb = progressOpen('Preparing PDF: ' + reportTitle, rawRows.length);
+  const prep = await exportRowsPrep(pb, rawRows);
+  const rows = prep.rows;
+  const headers = prep.headers.slice(0, 10);
+  pb.set(0, 'Building pages…');
+  const pRows = (await bulkMap(pb, rows, r => `<tr>${headers.map(h => `<td>${escapeHtml(r[h] ?? '')}</td>`).join('')}</tr>`)).join('');
+  pb.close(`${rows.length} rows ready`);
   const tableHtml = `
     <div style="font-family:Inter,sans-serif;">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px;">
@@ -2968,7 +3021,7 @@ function printReportPDF(reportTitle, rawRows) {
       </div>
       <table>
         <thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
-        <tbody>${rows.map(r => `<tr>${headers.map(h => `<td>${escapeHtml(r[h] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${pRows}</tbody>
       </table>
     </div>
   `;
@@ -2986,7 +3039,8 @@ function printReportPDF(reportTitle, rawRows) {
         <div class="text-[10px] text-slate-500 mb-3">${getNowFormatted()} • ${rows.length} rows</div>
         <table class="w-full border-collapse text-[11px]">
           <thead><tr class="bg-slate-100">${headers.map(h => `<th class="border border-slate-300 px-2 py-1 text-left">${escapeHtml(h)}</th>`).join('')}</tr></thead>
-          <tbody>${rows.map(r => `<tr>${headers.map(h => `<td class="border border-slate-300 px-2 py-1">${escapeHtml(r[h] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
+          <tbody>${rows.slice(0, 300).map(r => `<tr>${headers.map(h => `<td class="border border-slate-300 px-2 py-1">${escapeHtml(r[h] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody>
+        </table>${rows.length > 300 ? `<div class="text-[10px] text-slate-500 mt-2">Preview shows the first 300 rows. Print / PDF has all ${rows.length} rows.</div>` : ''}<table class="hidden">
         </table>
       </div>
     </div>
@@ -3049,7 +3103,7 @@ function runReportExport(key, fmt, title) {
 // May the signed-in user see / change this field? (Field Settings → Permissions)
 function fieldRoleCan(f, what) {
   const u = getCurrentUserObj();
-  if (u.role === 'Admin') return true;
+  if (isAdminRole(u.role)) return true;
   const list = (f.perms && f.perms[what]) || [];
   if (what === 'edit' && !list.length) return true;
   if (what === 'view' && !list.length) return true;
@@ -3374,7 +3428,111 @@ const SHEET_TO_COLLECTION = {
   ERP_Broker_Book: 'erpBrokers', ERP_Allotment_Book: 'erpAllotments', Device_Permissions: 'devices',
   Accounts_Merge_Log: 'mergeHistory', Audit_Log: 'auditLogs', Backup_Snapshots: 'snapshots', Tour_Schedule: 'tours'
 };
-const SHEET_KEY = { Field_Schemas: 'formId', Settings_Permissions: 'key' };
+const SHEET_KEY = { Field_Schemas: 'formId', Settings_Permissions: 'key', Tour_Stops: 'stopId' };
+
+
+
+// ---- Device details saved with each entry: phone name, battery, network, signal strength, GPS on/off.
+function browserDeviceName() {
+  const ua = navigator.userAgent || '';
+  const m = ua.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/);
+  if (m) return m[1].trim();
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/iPad/.test(ua)) return 'iPad';
+  if (/Windows/.test(ua)) return 'Windows PC';
+  if (/Mac OS X/.test(ua)) return 'Mac';
+  return navigator.platform || 'Browser';
+}
+function deviceStamp(hasGps) {
+  let n = {};
+  try { if (window.AndroidBridge && AndroidBridge.getDeviceInfo) n = JSON.parse(AndroidBridge.getDeviceInfo() || '{}') || {}; } catch (e) { n = {}; }
+  const t = typeof window.getLiveDeviceTelemetry === 'function' ? window.getLiveDeviceTelemetry() : {};
+  const bars = ['No signal', 'Weak', 'Fair', 'Good', 'Strong'];
+  const g = state.liveGeo || {};
+  const gpsLive = hasGps !== undefined ? hasGps : (g.source === 'device' && !!g.lat);
+  return {
+    deviceName: n.model || browserDeviceName(),
+    battery: n.battery !== undefined ? n.battery + '%' + (n.charging ? ' (charging)' : '') : (t.batteryLabel || 'N/A'),
+    network: n.network ? n.network + (n.operator ? ' · ' + n.operator : '') : (navigator.onLine ? (t.networkType || 'Online') : 'OFFLINE'),
+    signal: n.signalLevel !== undefined ? `${bars[Math.max(0, Math.min(4, n.signalLevel))]} (${n.signalLevel}/4${n.signalDbm ? ', ' + n.signalDbm + ' dBm' : ''})` : (t.signalLabel || '—'),
+    gpsStatus: n.gpsOn === false ? 'GPS OFF' : gpsLive ? 'GPS ON' : 'GPS not found'
+  };
+}
+// Admin switch: save the entry even when GPS is off (it is marked "GPS OFF"). Default: on.
+function saveWithoutGps() { return state.formSettings.saveWithoutGps !== false; }
+
+// ---- Bulk import / export with a progress bar ------------------------------------------
+// Work is done in small pieces so the screen never freezes; one bad row never stops the rest;
+// the phone storage is written once at the end (not once per row).
+var _bulkDepth = 0, _bulkDirty = false;
+const yieldUI = () => new Promise(r => setTimeout(r, 0));
+function progressOpen(title, total) {
+  let box = document.getElementById('bulk-progress-stack');
+  if (!box) { box = document.createElement('div'); box.id = 'bulk-progress-stack'; box.className = 'bp-stack'; document.body.appendChild(box); }
+  const el = document.createElement('div');
+  el.className = 'bp-card';
+  el.innerHTML = `<div class="bp-top"><span class="bp-title"></span><span class="bp-num"></span></div><div class="bp-track"><div class="bp-fill"></div></div><div class="bp-note"></div>`;
+  el.querySelector('.bp-title').textContent = title;
+  box.appendChild(el);
+  let last = 0;
+  const api = {
+    total: total || 0,
+    set(done, note) {
+      const now = Date.now();
+      if (done < api.total && now - last < 80 && !note) return;
+      last = now;
+      const t = api.total;
+      const pct = t ? Math.min(100, Math.round(done * 100 / t)) : 0;
+      el.querySelector('.bp-fill').style.width = (t ? pct : 100) + '%';
+      el.querySelector('.bp-fill').classList.toggle('bp-busy', !t);
+      el.querySelector('.bp-num').textContent = t ? `${Number(done).toLocaleString('en-IN')} / ${Number(t).toLocaleString('en-IN')} · ${pct}%` : '';
+      if (note !== undefined) el.querySelector('.bp-note').textContent = note;
+    },
+    close(msg, kind) {
+      el.querySelector('.bp-fill').classList.remove('bp-busy');
+      if (msg) { el.querySelector('.bp-fill').style.width = '100%'; el.querySelector('.bp-note').textContent = msg; el.classList.add(kind === 'error' ? 'bp-bad' : 'bp-ok'); }
+      setTimeout(() => { el.remove(); if (box && !box.children.length) box.remove(); }, msg ? 2200 : 300);
+    }
+  };
+  api.set(0, '');
+  return api;
+}
+// Run fn(item, i) for every item, a few at a time, with a progress bar. Returns { done, errors, firstError }.
+async function bulkEach(title, list, fn, opts = {}) {
+  const arr = Array.from(list || []);
+  const pb = opts.pb || progressOpen(title, arr.length);
+  if (opts.pb) pb.total = arr.length;
+  const chunk = opts.chunk || 100;
+  const out = { done: 0, errors: 0, firstError: '' };
+  _bulkDepth++;
+  let t = performance.now();
+  try {
+    for (let i = 0; i < arr.length; i++) {
+      try { await fn(arr[i], i); out.done++; }
+      catch (e) { out.errors++; if (!out.firstError) out.firstError = String((e && e.message) || e); }
+      // give the screen a breath every ~30 ms (or every `chunk` rows)
+      if ((i + 1) % chunk === 0 || performance.now() - t > 30) { pb.set(i + 1); await yieldUI(); t = performance.now(); }
+    }
+    pb.set(arr.length);
+  } finally {
+    _bulkDepth--;
+    if (_bulkDepth === 0 && _bulkDirty) { _bulkDirty = false; saveState(); if (typeof scheduleSync === 'function') scheduleSync(); }
+    if (!opts.pb) pb.close(out.errors ? `${out.done} done, ${out.errors} skipped` : `${out.done} done`, out.errors ? 'error' : 'ok');
+  }
+  return out;
+}
+// Build a big list of text pieces in chunks (for CSV / Excel), with a progress bar.
+async function bulkMap(pb, list, fn, chunk = 300) {
+  const arr = Array.from(list || []), out = new Array(arr.length);
+  pb.total = arr.length;
+  let t = performance.now();
+  for (let i = 0; i < arr.length; i++) {
+    try { out[i] = fn(arr[i], i); } catch (e) { out[i] = ''; }
+    if ((i + 1) % chunk === 0 || performance.now() - t > 30) { pb.set(i + 1); await yieldUI(); t = performance.now(); }
+  }
+  pb.set(arr.length);
+  return out;
+}
 
 // mode: null/'upsert' | 'delete' | 'backup_snapshot'. media: { mediaId, fileName, folderType, fileField } (bytes are in IndexedDB)
 function enqueueSync(sheet, record, media = null, mode = null) {
@@ -3390,9 +3548,13 @@ function enqueueSync(sheet, record, media = null, mode = null) {
     pending.record = Object.assign(pending.record || {}, clean);
     pending.queuedAt = getNowFormatted();
     pending.failed = false;
+    if (!_bulkDepth) pending.bulk = false; // edited by hand → goes in the fast lane
   } else {
-    state.offlineQueue.push({ qid: uid('Q'), op, sheet, key, record: clean, media, queuedAt: getNowFormatted(), queuedIso: nowIso(), attempts: 0 });
+    state.offlineQueue.push({ qid: uid('Q'), op, sheet, key, record: clean, media, queuedAt: getNowFormatted(), queuedIso: nowIso(), attempts: 0, bulk: _bulkDepth > 0 || undefined });
   }
+  // A new entry typed by hand while a big upload is sending: start its lane at once.
+  if (!_bulkDepth && _syncPromise && state.cloudConfig.liveSync) _syncAgain = true;
+  if (_bulkDepth > 0) { _bulkDirty = true; return; } // saved + sent once the bulk job ends
   saveState();
   scheduleSync();
 }
@@ -3430,67 +3592,95 @@ async function runSyncPass(silent) {
   }
   if (!state.session || state.session.expired) { if (!silent) openLoginScreen(false, 'Please sign in to sync.'); return; }
   if (!navigator.onLine) { if (!silent) showToast(`Offline — ${state.offlineQueue.length} change(s) kept safely on this phone.`, 'warn'); return; }
-  let synced = 0, failed = 0, rounds = 0;
-  while (rounds++ < 20) {
-    const ready = state.offlineQueue.filter(q => !q.failed && !_inFlight.has(q.qid));
-    if (!ready.length) break;
-    // One media item per request (large), otherwise up to 25 rows.
-    const batch = ready[0].media ? [ready[0]] : ready.filter(q => !q.media).slice(0, 25);
-    const items = [];
-    for (const q of batch) {
-      const item = { qid: q.qid, op: q.op, sheet: q.sheet, key: q.key, record: q.record };
-      if (q.media) {
-        const data = await idbGet('media', q.media.mediaId);
-        if (data) item.media = { fileBase64: data, fileName: q.media.fileName, folderType: q.media.folderType, fileField: q.media.fileField };
+  let synced = 0, failed = 0, stop = false, lastSave = Date.now();
+  const startCount = state.offlineQueue.filter(q => !q.failed).length;
+  const spb = startCount > 25 ? progressOpen('Sending to Google', startCount) : null;
+  // The phone storage is written every few seconds, not after every batch (keeps the app quick with a big queue).
+  const saveSoon = () => { if (Date.now() - lastSave > 2500) { lastSave = Date.now(); saveState(); } };
+  // Two lanes run at the same time: entries typed by hand go first in their own lane,
+  // so they never wait behind a big bulk upload (which uses the second lane).
+  let bulkRunning = true;
+  async function lane(isBulk) {
+    let rounds = 0;
+    while (!stop && rounds < 3000) {
+      if (spb) spb.set(synced + failed);
+      const ready = state.offlineQueue.filter(q => !q.failed && !_inFlight.has(q.qid) && !!q.bulk === isBulk);
+      if (!ready.length) {
+        // The hand-entry lane keeps watching while the bulk lane is still sending.
+        if (!isBulk && bulkRunning) { await new Promise(r => setTimeout(r, 800)); continue; }
+        break;
       }
-      if (q.op === 'backup') {
-        const payload = await idbGet('snapshots', q.key);
-        item.record = Object.assign({}, q.record, { payload: payload || {} });
-      }
-      items.push(item);
-      _inFlight.add(q.qid);
-    }
-    let res;
-    try {
-      res = await apiCall('batch', { items }, 120000);
-    } catch (err) {
-      batch.forEach(q => _inFlight.delete(q.qid));
-      if (!silent) showToast('Could not reach Google. Changes are kept in the queue.', 'warn');
-      break;
-    }
-    batch.forEach(q => _inFlight.delete(q.qid));
-    if (!res || !res.ok) {
-      if (res && res.code === 'BAD_KEY') showToast('API key rejected by Apps Script. Re-connect this device.', 'error', 8000);
-      else if (res && res.code !== 'AUTH') showToast('Sync error: ' + ((res && res.error) || 'unknown'), 'error');
-      break;
-    }
-    for (const r of res.results || []) {
-      const q = state.offlineQueue.find(x => x.qid === r.qid);
-      if (!q) continue;
-      if (r.ok) {
-        synced++;
+      rounds++;
+      // One media item per request (large), otherwise up to 25 rows (40 for bulk work).
+      const batch = ready[0].media ? [ready[0]] : ready.filter(q => !q.media).slice(0, isBulk ? 40 : 25);
+      const items = [];
+      for (const q of batch) {
+        const item = { qid: q.qid, op: q.op, sheet: q.sheet, key: q.key, record: q.record };
         if (q.media) {
-          await idbDel('media', q.media.mediaId);
-          const url = r.record && r.record[q.media.fileField];
-          const coll = state[SHEET_TO_COLLECTION[q.sheet]];
-          const local = coll && coll.find(x => x.id === q.key);
-          if (local && url) local[q.media.fileField] = url;
+          const data = await idbGet('media', q.media.mediaId);
+          if (data) item.media = { fileBase64: data, fileName: q.media.fileName, folderType: q.media.folderType, fileField: q.media.fileField };
         }
-        if (r.renamed && r.renamed.length) applyServerRenames(q, r.renamed);
-        if (q.op === 'backup' && r.record) {
-          const sn = (state.snapshots || []).find(s => s.id === q.key);
-          if (sn) sn.driveUrl = r.record.driveUrl;
+        if (q.op === 'backup') {
+          const payload = await idbGet('snapshots', q.key);
+          item.record = Object.assign({}, q.record, { payload: payload || {} });
         }
-        state.offlineQueue = state.offlineQueue.filter(x => x.qid !== q.qid);
-      } else {
-        failed++;
-        q.attempts = (q.attempts || 0) + 1;
-        q.lastError = r.error || 'Rejected';
-        if (q.attempts >= 3 || /denied|Only Admin|Unknown sheet|needs a PIN|must be/i.test(q.lastError)) q.failed = true;
+        items.push(item);
+        _inFlight.add(q.qid);
       }
+      let res;
+      try {
+        res = await apiCall('batch', { items }, 120000);
+      } catch (err) {
+        batch.forEach(q => _inFlight.delete(q.qid));
+        if (!silent && !stop) showToast('Could not reach Google. Changes are kept in the queue.', 'warn');
+        stop = true;
+        break;
+      }
+      batch.forEach(q => _inFlight.delete(q.qid));
+      if (!res || !res.ok) {
+        if (!stop) {
+          if (res && res.code === 'BAD_KEY') showToast('API key rejected by Apps Script. Re-connect this device.', 'error', 8000);
+          else if (res && res.code !== 'AUTH') showToast('Sync error: ' + ((res && res.error) || 'unknown'), 'error');
+        }
+        stop = true;
+        break;
+      }
+      const done = new Set();
+      let batchFailed = 0;
+      for (const r of res.results || []) {
+        const q = state.offlineQueue.find(x => x.qid === r.qid);
+        if (!q) continue;
+        if (r.ok) {
+          synced++;
+          if (q.media) {
+            await idbDel('media', q.media.mediaId);
+            const url = r.record && r.record[q.media.fileField];
+            const coll = state[SHEET_TO_COLLECTION[q.sheet]];
+            const local = coll && coll.find(x => x.id === q.key);
+            if (local && url) local[q.media.fileField] = url;
+          }
+          if (r.renamed && r.renamed.length) applyServerRenames(q, r.renamed);
+          if (q.op === 'backup' && r.record) {
+            const sn = (state.snapshots || []).find(s => s.id === q.key);
+            if (sn) sn.driveUrl = r.record.driveUrl;
+          }
+          done.add(q.qid);
+        } else {
+          failed++; batchFailed++;
+          q.attempts = (q.attempts || 0) + 1;
+          q.lastError = r.error || 'Rejected';
+          if (q.attempts >= 3 || /denied|Only Admin|Unknown sheet|needs a PIN|must be|belongs to another|cannot approve|part of this claim|already decided/i.test(q.lastError)) q.failed = true;
+        }
+      }
+      if (done.size) state.offlineQueue = state.offlineQueue.filter(x => !done.has(x.qid));
+      saveSoon();
+      if (batchFailed && batch.every(q => state.offlineQueue.some(x => x.qid === q.qid))) break;
     }
-    saveState();
-    if (failed && batch.every(q => state.offlineQueue.some(x => x.qid === q.qid))) break;
+  }
+  try {
+    await Promise.all([lane(false), lane(true).finally(() => { bulkRunning = false; })]);
+  } finally {
+    if (spb) { const left = state.offlineQueue.filter(q => !q.failed).length; spb.close(left ? `${synced} sent, ${left} still waiting (will retry)` : `${synced} sent`, left || failed ? 'error' : 'ok'); }
   }
   state.cloudConfig.lastSyncedAt = getNowFormatted();
   state.cloudConfig.lastSyncedTs = Date.now();
@@ -3813,7 +4003,7 @@ function getMenuModules() {
     label: (cfg.labels && cfg.labels[m.id]) || m.label,
     group: (cfg.groups && cfg.groups[m.id]) || m.group,
     hidden: m.id !== 'set-menu' && m.id !== 'dashboard' && (!!(cfg.hidden && cfg.hidden[m.id]) ||
-      !!(cfg.roleHidden && cfg.roleHidden[getCurrentUserObj().role] && cfg.roleHidden[getCurrentUserObj().role][m.id] && getCurrentUserObj().role !== 'Admin'))
+      !!(cfg.roleHidden && cfg.roleHidden[getCurrentUserObj().role] && cfg.roleHidden[getCurrentUserObj().role][m.id] && !isAdminRole(getCurrentUserObj().role)))
   }));
 }
 function moduleLabel(id) { const m = getMenuModules().find(x => x.id === id); return m ? m.label : id; }
@@ -4005,7 +4195,7 @@ function renderCurrentModule() {
     case 'app-updates': renderAppUpdates(main); break;
     case 'gst-lookup': renderGstLookup(main); break;
       case 'settings': state.currentModule = 'set-' + (state.settingsSubTab || 'cloud'); renderSettings(main); break;
-      case 'set-cloud': case 'set-menu': case 'set-location': case 'set-fields': case 'set-forms': case 'set-users': case 'set-devices': case 'set-bulk': case 'set-branding': case 'set-look':
+      case 'set-cloud': case 'set-menu': case 'set-location': case 'set-fields': case 'set-forms': case 'set-users': case 'set-devices': case 'set-bulk': case 'set-cleanup': case 'set-branding': case 'set-look':
         state.settingsSubTab = state.currentModule.slice(4); renderSettings(main); break;
     default: renderDashboard(main);
   }
@@ -4659,9 +4849,9 @@ function submitInVisit(e) {
   const lng = parseFloat(document.getElementById('in-lng').value);
   const g = state.liveGeo || {};
   const hasGps = !isNaN(lat) && !isNaN(lng) && g.source === 'device';
-  if (state.formSettings.gpsMandatory && !hasGps) { showToast('Live GPS is required. Turn on Location and press Refresh GPS.', 'error', 6000); return; }
+  if (state.formSettings.gpsMandatory && !hasGps && !saveWithoutGps()) { showToast('Live GPS is required. Turn on Location and press Refresh GPS.', 'error', 6000); return; }
   const maxAcc = Number(state.formSettings.maxGpsAccuracyM || 0);
-  if (state.formSettings.gpsMandatory && maxAcc && Number(g.accuracy) > maxAcc) { showToast(`GPS is not accurate enough (±${g.accuracy} m, allowed ±${maxAcc} m). Move to open sky and Refresh GPS.`, 'error', 7000); return; }
+  if (state.formSettings.gpsMandatory && maxAcc && hasGps && Number(g.accuracy) > maxAcc && !saveWithoutGps()) { showToast(`GPS is not accurate enough (±${g.accuracy} m, allowed ±${maxAcc} m). Move to open sky and Refresh GPS.`, 'error', 7000); return; }
   if (!state.formSettings.allowOfflineSubmit && isCloud() && !navigator.onLine) { showToast('Internet is required to save (offline saving is switched off by Admin).', 'error'); return; }
   if (typeof validateUserInVisitRules === 'function' && !validateUserInVisitRules(me, party, lat, lng)) return;
 
@@ -4688,6 +4878,8 @@ function submitInVisit(e) {
     status: 'Pending OUT',
     customFields
   };
+  Object.assign(rec, deviceStamp(hasGps));
+  if (!hasGps) showToast('GPS is off — saved without location (marked GPS OFF).', 'warn', 6000);
   state.inVisits.unshift(rec);
   rememberRecentParty(pid);
   enqueueSync('IN_Visits', rec);
@@ -4966,7 +5158,7 @@ function submitOutVisit(e) {
   const lng = parseFloat(document.getElementById('out-lng').value);
   const g = state.liveGeo || {};
   const hasGps = !isNaN(lat) && !isNaN(lng) && g.source === 'device';
-  if (state.formSettings.gpsMandatory && !hasGps) { showToast('Live GPS is required. Turn on Location and press Refresh GPS.', 'error', 6000); return; }
+  if (state.formSettings.gpsMandatory && !hasGps && !saveWithoutGps()) { showToast('Live GPS is required. Turn on Location and press Refresh GPS.', 'error', 6000); return; }
   if (!state.formSettings.allowOfflineSubmit && isCloud() && !navigator.onLine) { showToast('Internet is required to save (offline saving is switched off by Admin).', 'error'); return; }
   if (typeof validateUserOutVisitRules === 'function' && !validateUserOutVisitRules(getCurrentUserObj(), inRec, lat, lng)) return;
   const party = state.parties.find(p => p.partyId === inRec.partyId);
@@ -5000,6 +5192,8 @@ function submitOutVisit(e) {
   };
   state.outVisits.unshift(outRec);
   inRec.status = 'Completed';
+  Object.assign(outRec, deviceStamp(hasGps));
+  if (!hasGps) showToast('GPS is off — saved without location (marked GPS OFF).', 'warn', 6000);
   enqueueSync('OUT_Visits', outRec);
   enqueueSync('IN_Visits', { id: inRec.id, status: 'Completed' });
   recordAudit('OUT_Visits', 'CREATE', outRec.inNo, `OUT Visit ${outRec.inNo} (${outRec.partyName}) Order: ${outRec.orderStatus}, Qty: ${outRec.qty}, ${outRec.durationMins} min`, null, outRec);
@@ -5216,6 +5410,7 @@ async function submitCustomerCall(e) {
     }
   }
   state.customerCalls.unshift(rec);
+  Object.assign(rec, deviceStamp());
   enqueueSync('Customer_Calling', rec, media);
   recordAudit('Customer_Calling', 'CREATE', rec.id, `Customer Call (${rec.callTime}m) to ${rec.partyName}${file ? ' + recording' : ''}`, null, rec);
   saveState();
@@ -5359,6 +5554,7 @@ function submitCrmCall(e) {
     customFields
   };
   state.crmCalls.unshift(rec);
+  Object.assign(rec, deviceStamp());
   enqueueSync('CRM_Calling', rec);
   setTimeout(scheduleNativeReminders, 500);
   recordAudit('CRM_Calling', 'CREATE', rec.id, `CRM Call (${rec.purpose}) for ${rec.partyName}, next ${rec.nextFollowUpDate}`, null, rec);
@@ -5849,9 +6045,13 @@ function renderMasterTable() {
     return matchQ && (!st || p.state === st) && (!tp || p.partyType === tp) && mOk;
   });
   const shown = rows.slice(0, 300);
-  wrap.innerHTML = colTableHtml(SALES_ROLES.includes(getCurrentUserObj().role) ? 'master-user' : 'master', MASTER_COLS(), shown, 'No parties match.') +
-    (rows.length > shown.length ? `<div class="text-[11px] text-slate-500 py-2">Showing ${shown.length} of ${rows.length} — refine the search or use Export.</div>` : '');
+  const canSel = isAdmin() || canAccess('master-book', 'edit') || canAccess('party-allotment', 'edit');
+  wrap.innerHTML = (canSel ? selBarHtml('master') : '') + colTableHtml(SALES_ROLES.includes(getCurrentUserObj().role) ? 'master-user' : 'master', MASTER_COLS(), shown, 'No parties match.', canSel ? 'master' : '') +
+    (rows.length > shown.length ? `<div class="text-[11px] text-slate-500 py-2">Showing ${shown.length} of ${rows.length} — refine the search or use Export.${canSel ? ` <button type="button" class="underline text-cyan-400" onclick="selAllFiltered()">Select all ${rows.length} that match</button>` : ''}</div>` : '');
+  window._masterFiltered = rows.map(r => r.id);
+  if (canSel) selBarRefresh('master');
 }
+function selAllFiltered() { (window._masterFiltered || []).forEach(i => bulkSel.master.add(i)); renderMasterTable(); }
 
 // Quick "Map" window: ERP ID + salespersons for one party.
 function bestErpSuggestions(p, n, used) {
@@ -6740,15 +6940,18 @@ function importErpBookCsv(viewId) {
   if (rows.length && /ERP.?(ID|BROKER|ALLOT)/i.test(rows[0][0]) && /NAME|PARTY/i.test(rows[0][1] || '')) rows.shift();
   let added = 0;
   const errors = [];
-  rows.forEach(cols => {
-    if (cols.length < 2) return;
-    const r = addErpBookRow(viewId, cols, false);
-    if (r === 'added') added++; else errors.push(r);
-  });
-  saveState();
-  recordAudit('ERP_Books', 'IMPORT', viewId, `Imported ${added} row(s) into ${viewId}${errors.length ? `, ${errors.length} skipped` : ''}`);
-  showToast(`Imported ${added} row(s)${errors.length ? ` — ${errors.length} skipped (first: ${errors[0]})` : ''}`, errors.length ? 'warn' : 'success', 8000);
-  renderCurrentModule();
+  (async () => {
+    const res = await bulkEach('Importing ' + viewId, rows, cols => {
+      if (cols.length < 2) return;
+      const r = addErpBookRow(viewId, cols, false);
+      if (r === 'added') added++; else errors.push(r);
+    });
+    if (res.errors) errors.push(res.firstError);
+    saveState();
+    recordAudit('ERP_Books', 'IMPORT', viewId, `Imported ${added} row(s) into ${viewId}${errors.length ? `, ${errors.length} skipped` : ''}`);
+    showToast(`Imported ${added} row(s)${errors.length ? ` — ${errors.length} skipped (first: ${errors[0]})` : ''}`, errors.length ? 'warn' : 'success', 8000);
+    renderCurrentModule();
+  })();
 }
 
 function renderMappingRegister(box) {
@@ -7008,15 +7211,16 @@ function renderBrokerBook(el) {
 
       <div class="${(canCreate || ed) ? 'xl:col-span-7' : 'xl:col-span-12'} glass-card rounded-2xl p-4 sm:p-5">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <h2 class="text-sm font-extrabold text-white">Broker Book (${state.brokers.length})</h2>
-          ${renderExportBar('brokers', 'Broker Book Report')}
+          <h2 class="text-sm font-extrabold text-white flex items-center gap-2">${canEdit || isAdmin() ? selAllBox('broker', state.brokers.map(b => b.id)) : ''}Broker Book (${state.brokers.length})</h2>
+          <div class="flex flex-wrap items-center gap-2">${isAdmin() ? `<button type="button" onclick="window._mastersKind='broker'; navigate('erp-import')" class="btn"><i data-lucide="upload" class="w-3.5 h-3.5"></i>Bulk upload</button>` : ''}${renderExportBar('brokers', 'Broker Book Report')}</div>
         </div>
+        ${canEdit || isAdmin() ? selBarHtml('broker') : ''}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           ${state.brokers.map(b => {
             const linked = state.parties.filter(p => p.brokerName === b.brokerName).length;
             return `
-              <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1">
-                <div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5 min-w-0"><span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px] font-bold">${escapeHtml(b.brokerId || 'BRK')}</span><span class="text-xs font-extrabold text-white truncate">${escapeHtml(b.brokerName)}</span></div><span class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 text-[10px] font-bold shrink-0">${linked} Parties</span></div>
+              <div class="p-3.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1 ${bulkSel.broker.has(b.id) ? 'sel-on' : ''}">
+                <div class="flex items-center justify-between gap-1"><div class="flex items-center gap-1.5 min-w-0">${canEdit || isAdmin() ? selBox('broker', b.id) : ''}<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[10px] font-bold">${escapeHtml(b.brokerId || 'BRK')}</span><span class="text-xs font-extrabold text-white truncate">${escapeHtml(b.brokerName)}</span></div><span class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 text-[10px] font-bold shrink-0">${linked} Parties</span></div>
                 <div class="text-[10px] flex items-center justify-between"><span class="font-mono text-emerald-300">ERP: ${escapeHtml(b.erpBrokerId || 'Pending Admin Map')}</span><span class="px-1.5 py-0.5 rounded ${b.mappingStatus === 'Mapped & Verified' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'} font-bold">${escapeHtml(b.mappingStatus || 'Pending')}</span></div>
                 ${b.concernPerson ? `<div class="text-[11px] text-slate-400">Concern: <span class="text-slate-200 font-semibold">${escapeHtml(b.concernPerson)}</span></div>` : ''}
                 <div class="text-[11px] text-slate-400">Contact: ${escapeHtml(b.contactNo)} • ${escapeHtml(b.state)}</div>
@@ -7033,6 +7237,7 @@ function renderBrokerBook(el) {
       </div>
     </div>
   `;
+  selBarRefresh('broker');
 }
 
 async function submitBroker(e) {
@@ -7134,6 +7339,7 @@ function userFormHtml(ed) {
             <div><label class="field-label">Segment</label><select id="sp-seg" class="input-dark"><option value="">—</option>${(state.formSettings.segments || []).concat(ed?.segment && !(state.formSettings.segments || []).includes(ed.segment) ? [ed.segment] : []).map(d => `<option ${ed?.segment === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}</select></div>
           <div><label class="field-label">Reports to (Sales Leader / HOD)</label><select id="sp-reports" class="input-dark"><option value="">— nobody —</option>${state.salespersons.filter(x => ['Sales Leader', 'HOD', 'Admin'].includes(normRole(x.role)) && (!ed || x.id !== ed.id)).map(x => `<option value="${escapeHtml(x.username)}" ${ed?.reportsTo === x.username ? 'selected' : ''}>${escapeHtml(x.fullName)} (${escapeHtml(normRole(x.role))})</option>`).join('')}</select></div>
           <div><label class="field-label">Email</label><input type="email" id="sp-email" class="input-dark" value="${escapeHtml(ed?.email || '')}" /></div>
+          ${ed ? '' : `<div><label class="field-label">Copy permissions from <span class="font-normal text-slate-500">(optional — same permissions as this user)</span></label>${copyPermPickerHtml('', 'sp-copy-from', true)}</div>`}
           <button type="submit" class="btn-primary h-10 px-5 rounded-xl text-sm font-bold">${ed ? 'Update User' : 'Add User'}</button>
           ${isCloud() ? '' : '<p class="text-[10px] text-amber-300">Demo mode: users added here are only on this device.</p>'}
         </form>`;
@@ -7148,20 +7354,21 @@ function renderSalespersonBook(el) {
     <div class="space-y-4">
       <div class="glass-card rounded-2xl p-4">
         <div class="flex flex-wrap items-center gap-2 mb-3">
-          <div class="fs-title mr-auto">Users <span class="text-slate-500 font-normal">(${state.salespersons.length})</span></div>
+          <div class="fs-title mr-auto flex items-center gap-2">${admin ? selAllBox('users', state.salespersons.map(s => s.id)) : ''}Users <span class="text-slate-500 font-normal">(${state.salespersons.length})</span></div>
           <input type="search" class="input-dark !h-9 !w-48" placeholder="Search user" oninput="filterUserTiles(this.value)" />
           ${renderExportBar('salespersons', 'Users')}
           ${admin ? `<button type="button" onclick="editingSpId=null; userCreating=true; userDetailTab='profile'; renderCurrentModule();" class="btn-primary h-9 px-3 rounded-lg text-[12px] font-bold flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i>New user</button>` : ''}
         </div>
+        ${admin ? selBarHtml('users') : ''}
         <div class="user-tiles">
           ${state.salespersons.map(sp => {
             const cnt = state.parties.filter(p => isAllottedTo(p, sp.fullName)).length;
             const on = ed && ed.id === sp.id;
-            return `<button type="button" data-q="${escapeHtml((sp.fullName + ' ' + sp.username + ' ' + normRole(sp.role)).toLowerCase())}" ${admin ? `onclick="editingSpId=${jsArg(sp.id)}; userCreating=false; renderCurrentModule();"` : ''} class="user-tile ${on ? 'on' : ''}">
+            return `<div class="ut-wrap ${bulkSel.users.has(sp.id) ? 'sel-on' : ''}" data-q="${escapeHtml((sp.fullName + ' ' + sp.username + ' ' + normRole(sp.role)).toLowerCase())}">${admin ? selBox('users', sp.id) : ''}<button type="button" ${admin ? `onclick="editingSpId=${jsArg(sp.id)}; userCreating=false; renderCurrentModule();"` : ''} class="user-tile ${on ? 'on' : ''}">
               <span class="w-2 h-2 rounded-full shrink-0 ${dot(sp.status)}" title="${escapeHtml(sp.status || '')}"></span>
               <span class="min-w-0 flex-1 text-left"><span class="block font-semibold truncate">${escapeHtml(sp.fullName)}</span>
                 <span class="block text-[11px] text-slate-500 truncate">@${escapeHtml(sp.username)} · ${escapeHtml(normRole(sp.role))} · ${cnt} parties</span></span>
-            </button>`;
+            </button></div>`;
           }).join('')}
         </div>
       </div>
@@ -7169,10 +7376,13 @@ function renderSalespersonBook(el) {
     </div>
   `;
   if (admin && (ed || userCreating)) renderUserDetail(document.getElementById('user-detail'), ed);
+  if (admin) selBarRefresh('users');
 }
 function filterUserTiles(q) {
   q = String(q || '').toLowerCase().trim();
-  document.querySelectorAll('.user-tile').forEach(t => { t.style.display = !q || t.dataset.q.includes(q) ? '' : 'none'; });
+  const shown = [];
+  document.querySelectorAll('.ut-wrap').forEach(t => { const on = !q || t.dataset.q.includes(q); t.style.display = on ? '' : 'none'; const b = t.querySelector('.sel-box'); if (on && b) shown.push(b.value); });
+  _selShown.users = shown;
 }
 let userDetailTab = 'profile';
 // Everything about one user on the Users page: permissions, form fields, parties, devices, activity.
@@ -7208,14 +7418,15 @@ function renderUserDetail(box, sp) {
     renderUserPermissionsTab(body);
     const head = body.querySelector('.glass-card > div');
     if (head) head.innerHTML = `<div class="fs-sub">Tick what <b>@${escapeHtml(sp.username)}</b> may do. Changes save at once and reach the user's phone at the next sync.</div>
-      <button type="button" onclick="resetUserOverride(${jsArg(sp.username)})" class="btn !h-8 !px-3 text-[12px]">Reset to role default</button>`;
+      <div class="flex flex-wrap gap-2">${copyPermPickerHtml(sp.username)}<button type="button" onclick="copyPermsFromPicker(${jsArg(sp.username)})" class="btn !h-8 !px-3 text-[12px]">Copy</button>
+      <button type="button" onclick="resetUserOverride(${jsArg(sp.username)})" class="btn !h-8 !px-3 text-[12px]">Reset to role default</button></div>`;
     const card = body.querySelector('.glass-card'); if (card) card.classList.remove('glass-card');
   } else if (userDetailTab === 'forms') {
     body.innerHTML = FIELD_FORMS.map(form => {
       const mod = form.id;
       const can = a => canAccessAs(sp, mod, a);
       const fields = fieldsSorted(form.id).filter(f => f.show !== false);
-      const asRole = f => role === 'Admin' ? 'edit' : (!((f.perms || {}).view || []).length && !((f.perms || {}).edit || []).length) ? 'edit'
+      const asRole = f => isAdminRole(role) ? 'edit' : (!((f.perms || {}).view || []).length && !((f.perms || {}).edit || []).length) ? 'edit'
         : ((f.perms.edit || []).includes(role) ? 'edit' : (f.perms.view || []).includes(role) ? 'view' : 'hidden');
       return `<div class="fs-row !items-start">
         <div class="min-w-0 flex-1"><div class="font-semibold">${escapeHtml(form.name)}</div>
@@ -7260,14 +7471,14 @@ function renderUserDetail(box, sp) {
 // What a given user (not the signed-in one) may do in a module.
 function canAccessAs(sp, moduleId, action) {
   const role = normRole(sp.role);
-  if (role === 'Admin') return true;
+  if (isAdminRole(role)) return true;
   const o = userOverride(sp.username, moduleId);
   if (o && o[action] !== undefined) return !!o[action];
   const p = (state.permissions[role] || {})[moduleId] || ((defaultPermissions()[role] || {})[moduleId]);
   return !!(p && p[action]);
 }
 function adminCountExcluding(id) {
-  return state.salespersons.filter(s => s.role === 'Admin' && s.status !== 'Inactive' && s.id !== id).length;
+  return state.salespersons.filter(s => isAdminRole(s.role) && s.status !== 'Inactive' && s.id !== id).length;
 }
 
 function submitSalesperson(e) {
@@ -7275,6 +7486,7 @@ function submitSalesperson(e) {
   if (!isAdmin()) { showToast('Only Admin can manage users.', 'error'); return; }
   const ed = editingSpId ? state.salespersons.find(s => s.id === editingSpId) : null;
   const username = document.getElementById('sp-user').value.trim().toLowerCase();
+  const copyPermFrom = ed ? '' : _bv('sp-copy-from');
   const pin = document.getElementById('sp-pin').value.trim();
   const mobile = normMobile(document.getElementById('sp-mobile').value);
   if (!/^[a-z0-9_.]{3,30}$/.test(username)) { showToast('Username: 3-30 characters, a-z 0-9 _ . only.', 'error'); return; }
@@ -7282,8 +7494,8 @@ function submitSalesperson(e) {
   if (!isValidMobile(mobile)) { showToast('Mobile must be a valid 10-digit number.', 'error'); return; }
   const role = document.getElementById('sp-role').value;
   const status = document.getElementById('sp-status').value;
-  if (ed && ed.role === 'Admin' && (role !== 'Admin' || status === 'Inactive') && adminCountExcluding(ed.id) === 0) { showToast('At least one active Admin must remain.', 'error'); return; }
-  if (ed && ed.username === getCurrentUserObj().username && (role !== 'Admin' || status === 'Inactive')) { showToast('You cannot remove your own Admin access.', 'error'); return; }
+  if (ed && isAdminRole(ed.role) && (!isAdminRole(role) || status === 'Inactive') && adminCountExcluding(ed.id) === 0) { showToast('At least one active Admin must remain.', 'error'); return; }
+  if (ed && ed.username === getCurrentUserObj().username && (!isAdminRole(role) || status === 'Inactive')) { showToast('You cannot remove your own Admin access.', 'error'); return; }
   const rec = {
     id: ed ? ed.id : uid('SP-'),
     username,
@@ -7318,6 +7530,11 @@ function submitSalesperson(e) {
     if (!isCloud() && pin) ed.pin = pin;
   } else {
     state.salespersons.push(Object.assign({}, rec, isCloud() ? {} : { pin }));
+    if (copyPermFrom) {
+      copyUserPermissions(copyPermFrom, username, true);
+      pushSettingsToServer();
+      recordAudit('Settings_Permissions', 'COPY_PERMISSIONS', username, `New user @${username} got the permissions of @${copyPermFrom}`, null, null);
+    }
   }
   enqueueSync('Salesperson_Book', toSend);
   delete toSend.pin;
@@ -7333,7 +7550,7 @@ function deleteSalesperson(id) {
   const sp = state.salespersons.find(s => s.id === id);
   if (!sp) return;
   if (sp.username === getCurrentUserObj().username) { showToast('You cannot delete yourself.', 'error'); return; }
-  if (sp.role === 'Admin' && adminCountExcluding(id) === 0) { showToast('At least one active Admin must remain.', 'error'); return; }
+  if (isAdminRole(sp.role) && adminCountExcluding(id) === 0) { showToast('At least one active Admin must remain.', 'error'); return; }
   const cnt = state.parties.filter(p => isAllottedTo(p, sp.fullName)).length;
   confirmAction('Delete user?', `<b>${escapeHtml(sp.fullName)}</b> (@${escapeHtml(sp.username)}) will not be able to sign in. Their old visits and calls stay in the reports.${cnt ? `<br><span class="text-amber-300">${cnt} allotted part${cnt === 1 ? 'y stays' : 'ies stay'} allotted to this name — re-allot them in Party Allotment.</span>` : ''}<br>Tip: set status to <b>Inactive</b> instead if they may come back.`, () => {
     state.salespersons = state.salespersons.filter(s => s.id !== id);
@@ -7349,7 +7566,7 @@ function updateSpStatus(id, status) {
   const sp = state.salespersons.find(s => s.id === id);
   if (!sp) return;
   if (status === 'Inactive' && sp.username === getCurrentUserObj().username) { showToast('You cannot deactivate yourself.', 'error'); renderCurrentModule(); return; }
-  if (status === 'Inactive' && sp.role === 'Admin' && adminCountExcluding(id) === 0) { showToast('At least one active Admin must remain.', 'error'); renderCurrentModule(); return; }
+  if (status === 'Inactive' && isAdminRole(sp.role) && adminCountExcluding(id) === 0) { showToast('At least one active Admin must remain.', 'error'); renderCurrentModule(); return; }
   const old = sp.status;
   sp.status = status;
   enqueueSync('Salesperson_Book', { id: sp.id, username: sp.username, status });
@@ -7369,8 +7586,9 @@ function renderPartyAllotment(el) {
   const allotted = state.parties.filter(p => isAllottedTo(p, selectedAllotSp) && match(p));
   const others = state.parties.filter(p => !isAllottedTo(p, selectedAllotSp) && match(p));
   const card = (p, mine) => `
-    <div class="p-3 rounded-xl flex items-center justify-between gap-2" style="border:1px solid var(--line)">
-      <div class="min-w-0">
+    <div class="p-3 rounded-xl flex items-center justify-between gap-2 ${bulkSel.allot.has(p.id) ? 'sel-on' : ''}" style="border:1px solid var(--line)">
+      ${canEdit ? selBox('allot', p.id) : ''}
+      <div class="min-w-0 flex-1">
         <div class="text-xs font-bold truncate">${escapeHtml(p.partyName)}</div>
         <div class="text-[11px] text-slate-400">${escapeHtml(p.city || '')} • App ${escapeHtml(p.partyId)} • ERP ${escapeHtml(p.erpLedgerCode || '—')}</div>
         <div class="text-[11px] ${allottedList(p).length ? 'text-emerald-300' : 'text-slate-500'} truncate">${allottedList(p).length ? escapeHtml(allottedList(p).join(', ')) : 'Not allotted'}</div>
@@ -7394,19 +7612,330 @@ function renderPartyAllotment(el) {
           ${renderExportBar('allotment', 'Allotted Party SP Report')}
         </div>
       </div>
-      <div class="text-[11px] text-slate-500 px-1">A party can have more than one salesperson. "+ Allot" adds this salesperson, "Remove" takes only this salesperson off.</div>
+      <div class="text-[11px] text-slate-500 px-1">A party can have more than one salesperson. "+ Allot" adds this salesperson, "Remove" takes only this salesperson off. Tick many parties to allot or remove them together.</div>
+      ${canEdit ? selBarHtml('allot') : ''}
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="glass-card p-4">
-          <div class="section-title mb-3">Allotted to ${escapeHtml(selectedAllotSp)} (${allotted.length})</div>
+          <div class="section-title mb-3 flex items-center gap-2">${canEdit ? selAllBox('allot', allotted.slice(0, 300).map(p => p.id), 'a') : ''}Allotted to ${escapeHtml(selectedAllotSp)} (${allotted.length})</div>
           <div class="space-y-2 max-h-[65vh] overflow-y-auto">${allotted.length ? allotted.slice(0, 300).map(p => card(p, true)).join('') : `<div class="text-xs text-slate-400 py-8 text-center">No parties allotted yet.</div>`}</div>
         </div>
         <div class="glass-card p-4">
-          <div class="section-title mb-3">Other parties (${others.length})</div>
+          <div class="section-title mb-3 flex items-center gap-2">${canEdit ? selAllBox('allot', others.slice(0, 300).map(p => p.id), 'b') : ''}Other parties (${others.length})</div>
           <div class="space-y-2 max-h-[65vh] overflow-y-auto">${others.slice(0, 300).map(p => card(p, false)).join('')}
             ${others.length > 300 ? `<div class="text-[11px] text-slate-500 py-2">Showing 300 of ${others.length} — use search.</div>` : ''}</div>
         </div>
       </div>
     </div>`;
+  if (canEdit) selBarRefresh('allot');
+}
+
+
+// ---- Multi-select: tick many rows (Master / Broker / Allotment / Users), then edit or delete them together.
+const bulkSel = { master: new Set(), broker: new Set(), users: new Set(), allot: new Set(), loc: new Set(), state: new Set() };
+const _selShown = {};
+function selBox(kind, id) {
+  return `<input type="checkbox" class="sel-box" data-sel="${kind}" value="${escapeHtml(id)}" ${bulkSel[kind].has(id) ? 'checked' : ''} onclick="event.stopPropagation()" onchange="selToggle('${kind}', this.value, this.checked)" title="Select" />`;
+}
+// Checkbox that ticks every row now shown (after search / filters).
+function selAllBox(kind, ids, sub = '') {
+  _selShown[kind + sub] = ids.slice();
+  const all = ids.length > 0 && ids.every(i => bulkSel[kind].has(i));
+  return `<input type="checkbox" class="sel-box" data-selall="${kind}" data-list="${kind + sub}" ${all ? 'checked' : ''} onclick="event.stopPropagation()" onchange="selAll('${kind}', this.checked, '${sub}')" title="Select all shown" />`;
+}
+function selToggle(kind, id, on) { if (on) bulkSel[kind].add(id); else bulkSel[kind].delete(id); selBarRefresh(kind); }
+function selAll(kind, on, sub = '') {
+  const ids = _selShown[kind + sub] || [];
+  ids.forEach(i => { if (on) bulkSel[kind].add(i); else bulkSel[kind].delete(i); });
+  const set = new Set(ids);
+  document.querySelectorAll(`.sel-box[data-sel="${kind}"]`).forEach(b => { if (set.has(b.value)) b.checked = on; });
+  selBarRefresh(kind);
+}
+function selClear(kind) { bulkSel[kind].clear(); renderCurrentModule(); }
+function selBarHtml(kind) { return `<div id="selbar-${kind}" class="sel-bar" style="display:none"></div>`; }
+const SEL_SOURCE = {
+  master: () => state.parties, allot: () => state.parties, broker: () => state.brokers, users: () => state.salespersons,
+  loc: () => state.locations, state: () => allStates().map(n => ({ id: n, name: n }))
+};
+function selItems(kind) {
+  const list = SEL_SOURCE[kind]();
+  const byId = new Map(list.map(x => [x.id, x]));
+  const out = [];
+  bulkSel[kind].forEach(id => { const x = byId.get(id); if (x) out.push(x); else bulkSel[kind].delete(id); });
+  return out;
+}
+function selBarRefresh(kind) {
+  const bar = document.getElementById('selbar-' + kind);
+  if (!bar) return;
+  const n = selItems(kind).length;
+  document.querySelectorAll(`.sel-box[data-selall="${kind}"]`).forEach(allBox => { const ids = _selShown[allBox.dataset.list] || []; allBox.checked = ids.length > 0 && ids.every(i => bulkSel[kind].has(i)); });
+  if (!n) { bar.style.display = 'none'; bar.innerHTML = ''; return; }
+  const b = (label, fn, cls = '') => `<button type="button" onclick="${fn}" class="btn !h-8 !px-3 text-[12px] ${cls}">${label}</button>`;
+  const acts = [];
+  if (kind === 'master') {
+    if (canAccess('master-book', 'edit') || canAccess('party-allotment', 'edit')) acts.push(b('✏️ Edit selected', "openBulkEdit('master')"));
+    if (isAdmin()) acts.push(b('🗑 Delete selected', "bulkDelete('master')", 'text-rose-400'));
+  } else if (kind === 'allot') {
+    if (canAccess('party-allotment', 'edit')) {
+      if (selectedAllotSp) {
+        acts.push(b(`+ Allot to ${escapeHtml(selectedAllotSp)}`, `bulkAllotQuick(true)`));
+        acts.push(b(`Remove ${escapeHtml(selectedAllotSp)}`, `bulkAllotQuick(false)`, 'text-rose-400'));
+      }
+      acts.push(b('Allot to other salespersons…', "openBulkEdit('allot')"));
+    }
+  } else if (kind === 'broker') {
+    if (canAccess('broker-book', 'edit')) acts.push(b('✏️ Edit selected', "openBulkEdit('broker')"));
+    if (isAdmin()) acts.push(b('🗑 Delete selected', "bulkDelete('broker')", 'text-rose-400'));
+  } else if ((kind === 'loc' || kind === 'state') && isAdmin()) {
+    acts.push(b('🗑 Delete selected', `bulkDelete('${kind}')`, 'text-rose-400'));
+  } else if (kind === 'users' && isAdmin()) {
+    acts.push(b('✏️ Edit selected', "openBulkEdit('users')"));
+    acts.push(b('🗑 Delete selected', "bulkDelete('users')", 'text-rose-400'));
+  }
+  bar.style.display = '';
+  bar.innerHTML = `<b class="text-[12px]">${n} selected</b>${acts.join('')}${b('Clear', `selClear('${kind}')`)}`;
+}
+
+// ---- Edit many rows at once (blank / "no change" fields are left as they are).
+function bulkFieldSel(id, label, options, blankLabel = '— no change —') {
+  return `<div><label class="field-label">${label}</label><select id="${id}" class="input-dark"><option value="">${blankLabel}</option>${options.map(o => `<option value="${escapeHtml(o)}">${escapeHtml(o)}</option>`).join('')}</select></div>`;
+}
+function bulkFieldText(id, label, ph = 'leave blank = no change') {
+  return `<div><label class="field-label">${label}</label><input id="${id}" class="input-dark uppercase" placeholder="${ph}" /></div>`;
+}
+function openBulkEdit(kind) {
+  const items = selItems(kind);
+  if (!items.length) return;
+  let html = '';
+  if (kind === 'master' || kind === 'allot') {
+    const canP = kind === 'master' && canAccess('master-book', 'edit');
+    const canA = canAccess('party-allotment', 'edit');
+    if (canP) html += `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      ${bulkFieldSel('be-state', 'State', allStates())}
+      ${bulkFieldText('be-city', 'City')}
+      ${bulkFieldText('be-area', 'Area')}
+      ${bulkFieldSel('be-ptype', 'Party type', state.formSettings.partyTypes || [])}
+      ${bulkFieldSel('be-broker', 'Broker', state.brokers.map(x => x.brokerName))}
+    </div>`;
+    if (canA) html += `<div class="space-y-2 pt-1">
+      <div><label class="field-label">Salespersons</label><select id="be-spmode" class="input-dark">
+        <option value="">— no change —</option><option value="add">Add the ticked salespersons</option><option value="replace">Replace with the ticked salespersons</option><option value="remove">Remove the ticked salespersons</option></select></div>
+      ${spChipsHtml('be-sps', [])}</div>`;
+  } else if (kind === 'broker') {
+    html = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">${bulkFieldSel('be-state', 'State', allStates())}${bulkFieldText('be-concern', 'Concern person')}</div>`;
+  } else if (kind === 'users') {
+    const leaders = state.salespersons.filter(x => ['Sales Leader', 'HOD', 'Admin'].includes(normRole(x.role)));
+    html = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      ${bulkFieldSel('be-role', 'Role', ROLES)}
+      ${bulkFieldSel('be-status', 'Status', ['Active', 'On Trip', 'Inactive'])}
+      ${bulkFieldSel('be-dept', 'Department', state.formSettings.departments || [])}
+      ${bulkFieldSel('be-seg', 'Segment', state.formSettings.segments || [])}
+      ${bulkFieldText('be-region', 'Region')}
+      <div><label class="field-label">Reports to</label><select id="be-reports" class="input-dark"><option value="__keep">— no change —</option><option value="">— nobody —</option>${leaders.map(x => `<option value="${escapeHtml(x.username)}">${escapeHtml(x.fullName)} (@${escapeHtml(x.username)})</option>`).join('')}</select></div>
+      ${bulkFieldSel('be-copyperm', 'Permissions', state.salespersons.map(x => x.username), '— no change —')}
+    </div><div class="fs-hint">"Permissions": the ticked users get the same permissions as the chosen user.</div>`;
+  }
+  const title = { master: 'parties', allot: 'parties', broker: 'brokers', users: 'users' }[kind];
+  openModal(`Edit ${items.length} ${title}`, `<div class="space-y-3">
+    <div class="text-[11px] text-slate-400">Only the fields you fill are changed. Everything else stays as it is.</div>
+    ${html}
+    <div class="flex gap-2 pt-1"><button type="button" onclick="applyBulkEdit('${kind}')" class="btn-primary">Save ${items.length}</button><button type="button" onclick="closeModal()" class="btn">Cancel</button></div>
+  </div>`);
+}
+const _bv = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+async function applyBulkEdit(kind) {
+  const items = selItems(kind);
+  if (!items.length) { closeModal(); return; }
+  const now = getNowFormatted();
+  let changed = 0, skipped = 0;
+  const notes = [];
+  if (kind === 'master' || kind === 'allot') {
+    const ch = {};
+    const st = _bv('be-state'), city = _bv('be-city').toUpperCase(), area = _bv('be-area').toUpperCase(), pt = _bv('be-ptype'), br = _bv('be-broker');
+    if (st) ch.state = st; if (city) ch.city = city; if (area) ch.area = area; if (pt) ch.partyType = pt; if (br) ch.brokerName = br;
+    const spMode = _bv('be-spmode'), sps = readChecks('be-sps');
+    if (!Object.keys(ch).length && !(spMode && (sps.length || spMode === 'replace'))) { showToast('Fill at least one field to change.', 'warn'); return; }
+    if (Object.keys(ch).length && !canAccess('master-book', 'edit')) { showToast('You cannot edit parties.', 'error'); return; }
+    closeModal();
+    await bulkEach(`Editing ${items.length} parties`, items, p => {
+      let did = false;
+      if (Object.keys(ch).length) { Object.assign(p, ch, { updatedAt: now }); enqueueSync('Master_Book', Object.assign({ id: p.id, updatedAt: now }, ch)); did = true; }
+      if (spMode) {
+        const cur = allottedList(p);
+        const list = spMode === 'replace' ? sps : spMode === 'add' ? cur.concat(sps.filter(n => !cur.some(c => normStrict(c) === normStrict(n))))
+          : cur.filter(c => !sps.some(n => normStrict(n) === normStrict(c)));
+        const before = p.allottedTo;
+        if (saveMappingFor(p, { sps: list }, true) && before !== p.allottedTo) did = true;
+      }
+      if (did) changed++;
+    });
+    recordAudit('Master_Book', 'BULK_UPDATE', `${items.length} parties`, `Bulk edit of ${items.length} parties: ${Object.keys(ch).map(k => k + '=' + ch[k]).join(', ')}${spMode ? ` salespersons ${spMode} ${sps.join('/')}` : ''}`, null, ch);
+  } else if (kind === 'broker') {
+    const ch = {};
+    const st = _bv('be-state'), cp = _bv('be-concern').toUpperCase();
+    if (st) ch.state = st; if (cp) ch.concernPerson = cp;
+    if (!Object.keys(ch).length) { showToast('Fill at least one field to change.', 'warn'); return; }
+    closeModal();
+    await bulkEach(`Editing ${items.length} brokers`, items, b => {
+      Object.assign(b, ch, { updatedAt: now });
+      enqueueSync('Broker_Book', Object.assign({ id: b.id, updatedAt: now }, ch));
+      changed++;
+    });
+    recordAudit('Broker_Book', 'BULK_UPDATE', `${items.length} brokers`, `Bulk edit of ${items.length} brokers: ${Object.keys(ch).map(k => k + '=' + ch[k]).join(', ')}`, null, ch);
+  } else if (kind === 'users') {
+    if (!isAdmin()) return;
+    const ch = {};
+    const role = _bv('be-role'), status = _bv('be-status'), dept = _bv('be-dept'), seg = _bv('be-seg'), region = _bv('be-region').toUpperCase();
+    const repEl = document.getElementById('be-reports'), rep = repEl ? repEl.value : '__keep';
+    const copyFrom = _bv('be-copyperm');
+    if (role) ch.role = role; if (status) ch.status = status; if (dept) ch.department = dept; if (seg) ch.segment = seg; if (region) ch.region = region;
+    if (rep !== '__keep') ch.reportsTo = rep;
+    if (!Object.keys(ch).length && !copyFrom) { showToast('Fill at least one field to change.', 'warn'); return; }
+    closeModal();
+    const meU = getCurrentUserObj().username;
+    let permsChanged = false;
+    await bulkEach(`Editing ${items.length} users`, items, sp => {
+      const c = Object.assign({}, ch);
+      // Never lock out yourself or the last Admin.
+      if (sp.username === meU) { delete c.role; delete c.status; if (ch.role || ch.status) notes.push('your own role/status was not changed'); }
+      if (isAdminRole(normRole(sp.role)) && ((c.role && !isAdminRole(c.role)) || c.status === 'Inactive') && adminCountExcluding(sp.id) === 0) { delete c.role; delete c.status; notes.push('the last Admin was kept'); }
+      if (c.reportsTo === sp.username) delete c.reportsTo;
+      let did = false;
+      if (Object.keys(c).length) { Object.assign(sp, c); enqueueSync('Salesperson_Book', Object.assign({ id: sp.id, username: sp.username }, c)); did = true; }
+      if (copyFrom && copyFrom.toLowerCase() !== sp.username.toLowerCase()) { copyUserPermissions(copyFrom, sp.username, true); permsChanged = true; did = true; }
+      if (did) changed++; else skipped++;
+    });
+    if (permsChanged) pushSettingsToServer();
+    recordAudit('Salesperson_Book', 'BULK_UPDATE', `${items.length} users`, `Bulk edit of ${items.length} users: ${Object.keys(ch).map(k => k + '=' + ch[k]).join(', ')}${copyFrom ? ' permissions copied from @' + copyFrom : ''}`, null, ch);
+  }
+  saveState();
+  bulkSel[kind].clear();
+  showToast(`${changed} updated${skipped ? `, ${skipped} unchanged` : ''}${notes.length ? ' (' + [...new Set(notes)].join('; ') + ')' : ''}.`, 'success', 7000);
+  renderSidebar();
+  renderCurrentModule();
+}
+// Allotment page: allot / remove the chosen salesperson for all ticked parties.
+async function bulkAllotQuick(add) {
+  if (!canAccess('party-allotment', 'edit') || !selectedAllotSp) return;
+  const items = selItems('allot');
+  let changed = 0;
+  await bulkEach(`${add ? 'Allotting' : 'Removing'} ${items.length} parties`, items, p => {
+    const cur = allottedList(p);
+    const has = cur.some(n => normStrict(n) === normStrict(selectedAllotSp));
+    if (add === has) return;
+    const list = add ? cur.concat(selectedAllotSp) : cur.filter(n => normStrict(n) !== normStrict(selectedAllotSp));
+    if (saveMappingFor(p, { sps: list }, true)) changed++;
+  });
+  recordAudit('Party_Allotments', 'BULK_UPDATE', selectedAllotSp, `${add ? 'Allotted' : 'Removed'} ${selectedAllotSp} on ${changed} parties`, null, null);
+  saveState();
+  bulkSel.allot.clear();
+  showToast(`${selectedAllotSp}: ${changed} part${changed === 1 ? 'y' : 'ies'} ${add ? 'allotted' : 'removed'}.`, 'success');
+  renderCurrentModule();
+}
+
+// ---- Delete many rows at once (Admin only).
+function bulkDelete(kind) {
+  if (!isAdmin()) return;
+  const items = selItems(kind);
+  if (!items.length) return;
+  let keep = [], why = '';
+  if (kind === 'broker') {
+    const used = new Set(state.parties.map(p => p.brokerName));
+    keep = items.filter(b => used.has(b.brokerName));
+    why = 'used by parties (change them first or use Accounts Merger)';
+  } else if (kind === 'users') {
+    const meU = getCurrentUserObj().username;
+    const admins = state.salespersons.filter(s => isAdminRole(s.role) && s.status !== 'Inactive');
+    const delAdmins = items.filter(s => isAdminRole(s.role) && s.status !== 'Inactive' && s.username !== meU);
+    keep = items.filter(s => s.username === meU);
+    if (admins.length - delAdmins.length < 1) keep = keep.concat(delAdmins.slice(0, 1));
+    why = 'your own user / the last Admin';
+  }
+  const del = items.filter(x => !keep.includes(x));
+  if (!del.length) { showToast(`Nothing to delete — all ${items.length} are ${why}.`, 'warn', 7000); return; }
+  if (kind === 'state') {
+    const sts = new Set(del.map(x => normStrict(x.id)));
+    const rowsOf = state.locations.filter(l => sts.has(normStrict(l.state)));
+    if (!rowsOf.length) { showToast('These states come only from party addresses — nothing to delete in the Location Book. Change the parties instead.', 'warn', 8000); return; }
+  }
+  const label = { master: 'parties', broker: 'brokers', users: 'users', loc: 'locations', state: 'states' }[kind];
+  let extra = '';
+  if (kind === 'master') {
+    const ids = new Set(del.map(p => p.partyName));
+    const visits = (state.inVisits || []).filter(v => ids.has(v.partyName)).length + (state.outVisits || []).filter(v => ids.has(v.partyName)).length;
+    if (visits) extra = `<br><span class="text-amber-300">${visits} visit(s) use these parties. The visits stay in the reports.</span>`;
+  }
+  const names = del.slice(0, 8).map(x => escapeHtml(x.partyName || x.brokerName || x.fullName || x.name || [x.area, x.city, x.state].filter(Boolean).join(', '))).join(', ') + (del.length > 8 ? ` and ${del.length - 8} more` : '');
+  confirmAction(`Delete ${del.length} ${label}?`, `${names} will be removed from this app and from Google Sheets. This cannot be undone.${keep.length ? `<br><span class="text-amber-300">${keep.length} will be kept: ${why}.</span>` : ''}${extra}`, async () => {
+    try { await createSnapshotCore(`Before deleting ${del.length} ${label}`); } catch (e) { /* optional */ }
+    const gone = new Set(del.map(x => x.id));
+    if (kind === 'master') {
+      const pids = new Set(del.map(p => p.partyId));
+      await bulkEach(`Deleting ${del.length} parties`, del, p => {
+        state.erpMasters.forEach(e => { if (e.mappedAppId === p.partyId) { e.mappedAppId = ''; enqueueSync('ERP_Master_Book', { id: e.id, mappedAppId: '' }); } });
+        enqueueSync('Master_Book', { id: p.id }, null, 'delete');
+      });
+      state.parties = state.parties.filter(p => !gone.has(p.id));
+      recordAudit('Master_Book', 'BULK_DELETE', `${del.length} parties`, `Deleted ${del.length} parties: ${[...pids].slice(0, 30).join(', ')}`, null, null);
+    } else if (kind === 'broker') {
+      await bulkEach(`Deleting ${del.length} brokers`, del, b => {
+        state.erpBrokers.forEach(x => { if (x.mappedAppId === b.brokerId) { x.mappedAppId = ''; enqueueSync('ERP_Broker_Book', { id: x.id, mappedAppId: '' }); } });
+        enqueueSync('Broker_Book', { id: b.id }, null, 'delete');
+      });
+      state.brokers = state.brokers.filter(b => !gone.has(b.id));
+      recordAudit('Broker_Book', 'BULK_DELETE', `${del.length} brokers`, `Deleted ${del.length} brokers: ${del.slice(0, 30).map(b => b.brokerId).join(', ')}`, null, null);
+    } else if (kind === 'loc' || kind === 'state') {
+      const sts = new Set(del.map(x => normStrict(x.id)));
+      const rows = kind === 'loc' ? del : state.locations.filter(l => sts.has(normStrict(l.state)));
+      const ids = new Set(rows.map(l => l.id));
+      await bulkEach(`Deleting ${rows.length} location rows`, rows, l => enqueueSync('Location_Book', { id: l.id }, null, 'delete'));
+      state.locations = state.locations.filter(l => !ids.has(l.id));
+      recordAudit('Location_Book', 'BULK_DELETE', `${rows.length} rows`, kind === 'state' ? `Deleted states ${[...sts].join(', ')} (${rows.length} location rows). Parties are not changed.` : `Deleted ${rows.length} locations`, null, null);
+    } else if (kind === 'users') {
+      await bulkEach(`Deleting ${del.length} users`, del, s => {
+        enqueueSync('Salesperson_Book', { id: s.id }, null, 'delete');
+        if (state.userPermissions) delete state.userPermissions[s.username];
+      });
+      state.salespersons = state.salespersons.filter(s => !gone.has(s.id));
+      if (editingSpId && gone.has(editingSpId)) editingSpId = null;
+      recordAudit('Salesperson_Book', 'BULK_DELETE', `${del.length} users`, `Deleted ${del.length} users: ${del.slice(0, 30).map(s => '@' + s.username).join(', ')}`, null, null);
+    }
+    bulkSel[kind].clear();
+    saveState();
+    showToast(`${del.length} ${label} deleted.${keep.length ? ` ${keep.length} kept (${why}).` : ''}`, 'success', 7000);
+    renderSidebar();
+    renderCurrentModule();
+  }, 'Delete');
+}
+
+// ---- Permissions of one user copied to another (Users page).
+function copyUserPermissions(fromUser, toUser, quiet) {
+  if (!isAdmin()) return false;
+  const all = state.userPermissions || (state.userPermissions = {});
+  const srcKey = Object.keys(all).find(k => k.toLowerCase() === String(fromUser || '').toLowerCase());
+  const dstKey = String(toUser || '').toLowerCase();
+  if (srcKey && all[srcKey]) all[dstKey] = JSON.parse(JSON.stringify(all[srcKey]));
+  else delete all[dstKey]; // source uses its role default → so does the copy
+  if (!quiet) { saveState(); pushSettingsToServer(); renderSidebar(); }
+  return true;
+}
+function copyPermsFromPicker(toUser) {
+  const from = _bv('perm-copy-from');
+  if (!from) { showToast('Choose a user to copy from.', 'warn'); return; }
+  const src = state.salespersons.find(s => s.username === from);
+  const dst = state.salespersons.find(s => s.username === toUser);
+  const roleNote = src && dst && normRole(src.role) !== normRole(dst.role) ? `<br><span class="text-amber-300">@${escapeHtml(from)} is ${escapeHtml(normRole(src.role))}, @${escapeHtml(toUser)} is ${escapeHtml(normRole(dst.role))}. Permissions not set user-wise follow each user's own role.</span>` : '';
+  confirmAction('Copy permissions?', `@${escapeHtml(toUser)} will get the same permissions as @${escapeHtml(from)}. Their current user-wise permissions are replaced.${roleNote}`, () => {
+    copyUserPermissions(from, toUser);
+    recordAudit('Settings_Permissions', 'COPY_PERMISSIONS', toUser, `Copied permissions of @${from} to @${toUser}`, null, null);
+    showToast(`@${toUser} now has the permissions of @${from}.`, 'success');
+    renderCurrentModule();
+  }, 'Copy', false);
+}
+function copyPermPickerHtml(exceptUser, id = 'perm-copy-from', withRole) {
+  return `<select id="${id}" class="input-dark !h-8 !w-56 text-[12px]" ${withRole ? `onchange="const s=state.salespersons.find(x=>x.username===this.value); const r=document.getElementById('sp-role'); if (s && r) r.value=normRole(s.role);"` : ''}>
+    <option value="">${withRole ? '— don’t copy —' : 'Copy permissions from…'}</option>
+    ${state.salespersons.filter(s => s.username !== exceptUser).map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.fullName)} (@${escapeHtml(s.username)}) · ${escapeHtml(normRole(s.role))}</option>`).join('')}
+  </select>`;
 }
 
 function assignPartyToSp(partyId, spName, remove) {
@@ -7459,19 +7988,24 @@ function renderLocationBook(el) {
         </div>
         <div class="xl:col-span-8 glass-card rounded-2xl p-4">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-            <div class="section-title">Location book (${state.locations.length})</div>
-            ${renderExportBar('locations', 'Location Book Report')}
+            <div class="section-title flex items-center gap-2">${isAdmin() ? selAllBox('loc', state.locations.map(l => l.id)) : ''}Location book (${state.locations.length})</div>
+            <div class="flex flex-wrap items-center gap-2">${isAdmin() ? `<button type="button" onclick="window._mastersKind='city'; navigate('erp-import')" class="btn"><i data-lucide="upload" class="w-3.5 h-3.5"></i>Bulk upload</button>` : ''}${renderExportBar('locations', 'Location Book Report')}</div>
           </div>
+          ${isAdmin() ? selBarHtml('loc') : ''}
+          ${isAdmin() ? `<div class="mb-3"><div class="text-[11px] text-slate-400 mb-1 flex items-center gap-2">${selAllBox('state', allStates())} States (${allStates().length}) — tick states to delete all their rows</div>
+            ${selBarHtml('state')}
+            <div class="flex flex-wrap gap-1.5">${allStates().map(n => `<label class="chip cursor-pointer ${bulkSel.state.has(n) ? 'sel-on' : ''}">${selBox('state', n)}<span class="ml-1">${escapeHtml(n)}</span></label>`).join('')}</div></div>` : ''}
           <div class="overflow-x-auto">
             <table class="tbl w-full text-xs">
-              <thead><tr><th>State</th><th>City</th><th>Area</th><th>Pincode</th><th></th></tr></thead>
-              <tbody>${state.locations.map(l => `<tr><td>${escapeHtml(l.state)}</td><td class="font-semibold">${escapeHtml(l.city)}</td><td>${escapeHtml(l.area || '')}</td><td>${escapeHtml(l.pincode || '')}</td>
+              <thead><tr>${isAdmin() ? '<th class="sel-col"></th>' : ''}<th>State</th><th>City</th><th>Area</th><th>Pincode</th><th></th></tr></thead>
+              <tbody>${state.locations.map(l => `<tr class="${bulkSel.loc.has(l.id) ? 'sel-on' : ''}">${isAdmin() ? `<td class="sel-col">${selBox('loc', l.id)}</td>` : ''}<td>${escapeHtml(l.state)}</td><td class="font-semibold">${escapeHtml(l.city)}</td><td>${escapeHtml(l.area || '')}</td><td>${escapeHtml(l.pincode || '')}</td>
                 <td class="text-right">${l.lat && l.lng ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(l.lat + ',' + l.lng)}" target="_blank" rel="noopener" class="text-cyan-400 hover:underline">Map</a>` : ''}</td></tr>`).join('')}</tbody>
             </table>
           </div>
         </div>
       </div>
     </div>`;
+  if (isAdmin()) { selBarRefresh('loc'); selBarRefresh('state'); }
   if (withLoc[0]) showPartyOnMap(withLoc[0].id); else initGoogleMap('party-full-map', '', '', { zoom: 5 });
 }
 function filterLocParties() {
@@ -7618,6 +8152,236 @@ let bulkMaster = null;   // { fileName, plan }
 let bulkAllot = null;    // { fileName, plan }
 let bulkResult = '';
 
+
+// ---- Bulk upload: Broker master, City master, State master (Excel / CSV), with preview and progress bar.
+let mastersUp = null; // { kind, fileName, plan }
+const MASTER_UP_DEF = {
+  broker: { label: 'Broker master', file: 'Broker_Master_Template.csv', sample: [{ 'Broker Name': 'HARI OM AGENCY', 'Contact No': '9833512107', 'GST No': '27AIAPC5798D1ZB', 'State': 'MAHARASHTRA', 'Address': 'SHOP 1, KALBA DEVI ROAD', 'Concern Person': 'RAMESH', 'ERP Broker ID': 'B105' }] },
+  city: { label: 'City master', file: 'City_Master_Template.csv', sample: [{ 'State': 'GUJARAT', 'City': 'SURAT', 'Area': 'RING ROAD', 'Pincode': '395002' }] },
+  state: { label: 'State master', file: 'State_Master_Template.csv', sample: [{ 'State': 'GUJARAT' }, { 'State': 'RAJASTHAN' }] }
+};
+function downloadMasterTemplate(kind) { const d = MASTER_UP_DEF[kind]; if (d) exportToCSV(d.file, d.sample); }
+const _up = s => String(s || '').trim().toUpperCase().replace(/\s+/g, ' ');
+function planMastersUpload(kind, rows) {
+  const seen = new Set();
+  if (kind === 'broker') {
+    const byName = new Map(state.brokers.map(b => [normStrict(b.brokerName), b]));
+    return rows.map((r, i) => {
+      const x = { row: i + 2, name: _up(erpCol(r, 'Broker Name', 'Broker', 'Name', 'Ledger Name')), mobile: normMobile(erpCol(r, 'Contact No', 'Mobile', 'Phone', 'Contact')),
+        gst: _up(erpCol(r, 'GST No', 'GSTIN', 'Gst Code')), state: _up(erpCol(r, 'State')), address: String(erpCol(r, 'Address', 'Office Address') || '').trim(),
+        concern: _up(erpCol(r, 'Concern Person', 'Contact Person')), erpId: String(erpCol(r, 'ERP Broker ID', 'ERP ID', 'ERP_MST_ID') || '').trim() };
+      if (!x.name) return Object.assign(x, { action: 'skip', note: 'No broker name' });
+      if (seen.has(normStrict(x.name))) return Object.assign(x, { action: 'skip', note: 'Same broker twice in the file' });
+      seen.add(normStrict(x.name));
+      if (x.gst && !isValidGstin(x.gst)) x.gst = '';
+      if (x.mobile && !isValidMobile(x.mobile)) x.mobile = '';
+      const old = byName.get(normStrict(x.name));
+      return Object.assign(x, old ? { action: 'update', target: old, note: 'Already in Broker Book — empty fields are filled' } : { action: 'new', note: '' });
+    });
+  }
+  const have = new Set(state.locations.map(l => [normStrict(l.state), normStrict(l.city), normStrict(l.area)].join('|')));
+  const states = new Set(allStates().map(normStrict));
+  return rows.map((r, i) => {
+    const x = { row: i + 2, state: _up(erpCol(r, 'State', 'State Name')), city: kind === 'city' ? _up(erpCol(r, 'City', 'City Name', 'Town')) : '',
+      area: kind === 'city' ? _up(erpCol(r, 'Area', 'Locality')) : '', pincode: kind === 'city' ? String(erpCol(r, 'Pincode', 'Pin Code', 'PIN') || '').trim() : '' };
+    if (!x.state) return Object.assign(x, { action: 'skip', note: 'No state' });
+    if (kind === 'city' && !x.city) return Object.assign(x, { action: 'skip', note: 'No city' });
+    if (x.pincode && !/^[1-9][0-9]{5}$/.test(x.pincode)) x.pincode = '';
+    const key = [normStrict(x.state), normStrict(x.city), normStrict(x.area)].join('|');
+    if (seen.has(key)) return Object.assign(x, { action: 'skip', note: 'Same row twice in the file' });
+    seen.add(key);
+    if (have.has(key) || (kind === 'state' && states.has(normStrict(x.state)))) return Object.assign(x, { action: 'skip', note: 'Already there' });
+    return Object.assign(x, { action: 'new', note: '' });
+  });
+}
+async function handleMastersFile(kind, input) {
+  const f = input.files && input.files[0];
+  if (!f) return;
+  const pb = progressOpen('Reading ' + f.name, 0);
+  pb.set(0, 'Reading file…');
+  await yieldUI();
+  try {
+    const rows = await readSpreadsheetFile(f);
+    if (!rows.length) { showToast('The file has no rows.', 'warn'); return; }
+    mastersUp = { kind, fileName: f.name, plan: planMastersUpload(kind, rows) };
+    renderCurrentModule();
+  } catch (e) { showToast('Could not read the file: ' + (e.message || e), 'error', 8000); }
+  finally { input.value = ''; pb.close(); }
+}
+function commitMastersUpload() {
+  if (!isAdmin() || !mastersUp) return;
+  const { kind, fileName, plan } = mastersUp;
+  const def = MASTER_UP_DEF[kind];
+  const todo = plan.filter(x => x.action === 'new' || x.action === 'update');
+  if (!todo.length) { showToast('Nothing to import — every row is already there or has a problem.', 'info'); return; }
+  const nNew = todo.filter(x => x.action === 'new').length, nUpd = todo.length - nNew;
+  confirmAction(`Import ${def.label}?`, `New: <b>${nNew}</b>${nUpd ? ` • Update: <b>${nUpd}</b>` : ''} • Skip: ${plan.length - todo.length}`, async () => {
+    if (kind === 'broker' && !(await reserveIdsBulk('broker', nNew))) { showToast('Could not get Broker IDs from Google. Check the internet and try again.', 'error', 7000); return; }
+    const now = getNowFormatted();
+    let added = 0, updated = 0;
+    const res = await bulkEach(`${def.label}: ${fileName}`, todo, x => {
+      if (kind === 'broker') {
+        if (x.action === 'update') {
+          const b = x.target, ch = {};
+          if (x.mobile && !b.contactNo) ch.contactNo = x.mobile;
+          if (x.gst && !b.gstNo) ch.gstNo = x.gst;
+          if (x.state && !b.state) ch.state = x.state;
+          if (x.address && !b.address) ch.address = x.address;
+          if (x.concern && !b.concernPerson) ch.concernPerson = x.concern;
+          if (x.erpId && !b.erpBrokerId) Object.assign(ch, { erpBrokerId: x.erpId, erpBrokerName: x.name, mappingStatus: 'Mapped & Verified' });
+          if (!Object.keys(ch).length) return;
+          Object.assign(b, ch, { updatedAt: now });
+          enqueueSync('Broker_Book', Object.assign({ id: b.id, updatedAt: now }, ch));
+          updated++;
+        } else {
+          const b = { id: uid('B-'), brokerId: generateUniqueBrokerId(), brokerName: x.name, address: x.address, gstNo: x.gst, state: x.state, contactNo: x.mobile,
+            concernPerson: x.concern, visitingCardUrl: '', erpBrokerId: x.erpId, erpBrokerName: x.erpId ? x.name : '', mappingStatus: x.erpId ? 'Mapped & Verified' : 'Pending Admin Mapping', updatedAt: now };
+          state.brokers.push(b);
+          enqueueSync('Broker_Book', b);
+          added++;
+        }
+      } else {
+        const l = { id: uid('L-'), state: x.state, city: x.city, area: x.area, pincode: x.pincode, lat: '', lng: '' };
+        state.locations.push(l);
+        enqueueSync('Location_Book', l);
+        added++;
+      }
+    });
+    recordAudit(kind === 'broker' ? 'Broker_Book' : 'Location_Book', 'IMPORT', fileName, `${def.label} upload ${fileName}: ${added} new, ${updated} updated`, null, null);
+    saveState();
+    bulkResult = `✓ <b>${escapeHtml(fileName)}</b> (${def.label}): ${added} new${updated ? `, ${updated} updated` : ''}${res.errors ? `, ${res.errors} rows had a problem (${escapeHtml(res.firstError)})` : ''}.${isCloud() ? ' Sending to Google in the background.' : ''}`;
+    mastersUp = null;
+    renderCurrentModule();
+  }, 'Import', false);
+}
+function mastersUploadCardHtml() {
+  const k = mastersUp ? mastersUp.kind : (window._mastersKind || 'broker');
+  const c = {}; (mastersUp ? mastersUp.plan : []).forEach(x => { c[x.action] = (c[x.action] || 0) + 1; });
+  const pill = (label, n, cls) => n ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${label}: ${n}</span>` : '';
+  return `<div class="glass-card p-5 space-y-3">
+    <div class="flex items-start justify-between gap-2">
+      <div><div class="section-title">3. Broker / City / State master</div>
+        <div class="text-xs text-slate-500 mt-0.5">Upload many brokers, cities (State, City, Area, Pincode) or states at once. Rows already in the app are skipped (brokers: empty fields are filled).</div></div>
+      <button type="button" onclick="downloadMasterTemplate(document.getElementById('mu-kind').value)" class="btn shrink-0"><i data-lucide="download" class="w-3.5 h-3.5"></i>Template</button>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="mu-kind" class="input-dark !w-48" onchange="window._mastersKind=this.value; mastersUp=null; renderCurrentModule();">
+        ${Object.keys(MASTER_UP_DEF).map(x => `<option value="${x}" ${x === k ? 'selected' : ''}>${MASTER_UP_DEF[x].label}</option>`).join('')}
+      </select>
+      <input type="file" accept=".xlsx,.csv,.tsv,.txt" onchange="handleMastersFile(document.getElementById('mu-kind').value, this)" class="text-xs" />
+    </div>
+    ${mastersUp ? `<div class="text-xs"><b>${escapeHtml(mastersUp.fileName)}</b> — ${mastersUp.plan.length} rows</div>
+      <div class="flex flex-wrap gap-1.5">${pill('New', c.new, 'bg-cyan-500/15 text-cyan-300')}${pill('Update', c.update, 'bg-emerald-500/15 text-emerald-300')}${pill('Skip', c.skip, 'bg-slate-500/20 text-slate-300')}</div>
+      <div class="flex gap-2"><button type="button" onclick="commitMastersUpload()" class="btn-primary" ${c.new || c.update ? '' : 'disabled'}>Import now</button><button type="button" onclick="mastersUp=null; renderCurrentModule();" class="btn">Clear</button></div>` : ''}
+  </div>`;
+}
+function mastersPreviewHtml() {
+  if (!mastersUp) return '';
+  const cols = mastersUp.kind === 'broker'
+    ? [['Row', x => x.row], ['Broker', x => x.name], ['Contact', x => x.mobile], ['State', x => x.state], ['ERP ID', x => x.erpId], ['Action', x => x.action], ['Note', x => x.note]]
+    : [['Row', x => x.row], ['State', x => x.state], ['City', x => x.city], ['Area', x => x.area], ['Pincode', x => x.pincode], ['Action', x => x.action], ['Note', x => x.note]];
+  const rows = mastersUp.plan.slice(0, 300);
+  return `<div class="glass-card p-4"><div class="section-title mb-2">${escapeHtml(MASTER_UP_DEF[mastersUp.kind].label)} preview${mastersUp.plan.length > 300 ? ` (first 300 of ${mastersUp.plan.length})` : ''}</div>
+    <div class="overflow-x-auto"><table class="tbl"><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(x => `<tr>${cols.map(c => `<td>${escapeHtml(String(c[1](x) ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+}
+
+
+// ---- Settings → Clean Data & Numbering (Admin). Old Google files are renamed "(old <date>)" and kept in Drive.
+const CLEAN_GROUPS = [
+  ['Daily work', [
+    ['IN_Visits', 'inVisits', 'IN visits'], ['OUT_Visits', 'outVisits', 'OUT visits'], ['Customer_Calling', 'customerCalls', 'Customer calls'],
+    ['CRM_Calling', 'crmCalls', 'CRM follow-ups'], ['Expense_Claims', 'expenses', 'Expenses / TA-DA'], ['Day_Log', 'dayLogs', 'Day start / end'],
+    ['Tour_Stops', 'tourStops', 'Tour stops'], ['Tour_Schedule', 'tours', 'Tour plans'], ['Sales_Targets', 'targets', 'Targets'],
+    ['Admin_Notifications', 'notifications', 'Notifications'], ['Audit_Log', 'auditLogs', 'History / audit log']
+  ]],
+  ['Masters — careful, every party / broker is removed', [
+    ['Master_Book', 'parties', 'Parties (Master Book)'], ['Broker_Book', 'brokers', 'Brokers'], ['Location_Book', 'locations', 'Cities / states'],
+    ['ERP_Master_Book', 'erpMasters', 'ERP party list'], ['ERP_Broker_Book', 'erpBrokers', 'ERP broker list'], ['ERP_Allotment_Book', 'erpAllotments', 'ERP allotment list'],
+    ['Ledger_Mapping', 'ledgerMappings', 'Mapping register']
+  ]]
+];
+const RENUMBER_KINDS = [['inNo', 'IN visit', 'inVisits', 'inNo'], ['outNo', 'OUT visit', 'outVisits', 'outNo'], ['ccNo', 'Customer call', 'customerCalls', 'callNo'],
+  ['crmNo', 'CRM follow-up', 'crmCalls', 'crmNo'], ['expNo', 'Expense', 'expenses', 'expNo'], ['party', 'Party App ID', 'parties', 'partyId'], ['broker', 'Broker ID', 'brokers', 'brokerId']];
+function highestNo(coll, col) {
+  let m = 0;
+  (state[coll] || []).forEach(r => { const x = String(r[col] || '').match(/(\d+)\s*$/); if (x) m = Math.max(m, Number(x[1])); });
+  return m;
+}
+function renderCleanupTab(panel) {
+  if (!isAdmin()) { panel.innerHTML = `<div class="glass-card rounded-2xl p-5 text-xs text-slate-400">Only Admin can clean data.</div>`; return; }
+  const row = t => `<label class="fs-row cursor-pointer"><input type="checkbox" class="sel-box" data-clean="${t[0]}" data-coll="${t[1]}" onchange="cleanupPreview()" />
+    <span class="flex-1">${escapeHtml(t[2])}</span><span class="text-[11px] text-slate-500">${(state[t[1]] || []).length} on this device</span></label>`;
+  panel.innerHTML = `<div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
+    <div class="glass-card rounded-2xl p-5 space-y-3">
+      <div class="section-title">1. Clean data</div>
+      <div class="fs-hint">Ticked tables are emptied on every phone after the next sync. On Google Drive the old file is <b>not deleted</b>: it is renamed "(old date)" and a fresh empty file is made, so nothing is lost by mistake. A backup snapshot is taken first.</div>
+      ${CLEAN_GROUPS.map(g => `<div><div class="text-[11px] font-bold text-slate-400 mt-2 mb-1">${escapeHtml(g[0])}</div><div class="fs-list">${g[1].map(row).join('')}</div></div>`).join('')}
+    </div>
+    <div class="glass-card rounded-2xl p-5 space-y-3">
+      <div class="section-title">2. Restart numbering</div>
+      <div class="fs-hint">Fill a number to make the next ID start there (example: 1 → IN_1). A number must be higher than the highest one still in use, so no two entries ever get the same number — clean that table first to start low.</div>
+      <div class="fs-list">${RENUMBER_KINDS.map(k => `<div class="fs-row"><span class="flex-1">${escapeHtml(k[1])} <span class="text-[11px] text-slate-500">highest now: ${highestNo(k[2], k[3]) || '—'}</span></span>
+        <input type="number" min="1" step="1" data-renum="${k[0]}" data-coll="${k[2]}" class="input-dark !w-32 !h-8" placeholder="next no." oninput="cleanupPreview()" /></div>`).join('')}</div>
+      <div id="cleanup-summary" class="text-xs"></div>
+      <div><label class="field-label">Type CLEAN to confirm</label><input id="cleanup-confirm" class="input-dark !w-48 uppercase" autocomplete="off" oninput="cleanupPreview()" /></div>
+      <button type="button" id="cleanup-go" onclick="runCleanup()" class="btn-primary" disabled>Clean &amp; renumber</button>
+    </div></div>`;
+  cleanupPreview();
+}
+function cleanupChoice() {
+  const tables = Array.from(document.querySelectorAll('[data-clean]:checked')).map(c => ({ sheet: c.dataset.clean, coll: c.dataset.coll }));
+  const seq = {};
+  document.querySelectorAll('[data-renum]').forEach(i => { const n = parseInt(i.value, 10); if (n >= 1) seq[i.dataset.renum] = n; });
+  return { tables, seq };
+}
+function cleanupPreview() {
+  const { tables, seq } = cleanupChoice();
+  const box = document.getElementById('cleanup-summary');
+  const go = document.getElementById('cleanup-go');
+  if (!box || !go) return;
+  const cleaned = new Set(tables.map(t => t.coll));
+  const bad = [];
+  Object.keys(seq).forEach(k => {
+    const d = RENUMBER_KINDS.find(x => x[0] === k);
+    const hi = cleaned.has(d[2]) ? 0 : highestNo(d[2], d[3]);
+    if (seq[k] <= hi) bad.push(`${d[1]}: must be more than ${hi}`);
+  });
+  box.innerHTML = (tables.length ? `<div>Clean: <b>${tables.map(t => escapeHtml(t.sheet)).join(', ')}</b></div>` : '') +
+    (Object.keys(seq).length ? `<div>Next numbers: <b>${Object.keys(seq).map(k => `${escapeHtml(k)} → ${seq[k]}`).join(', ')}</b></div>` : '') +
+    (bad.length ? `<div class="text-rose-300">${bad.map(escapeHtml).join('<br>')}</div>` : '');
+  const ok = (tables.length || Object.keys(seq).length) && !bad.length && _bv('cleanup-confirm').toUpperCase() === 'CLEAN';
+  go.disabled = !ok;
+}
+async function runCleanup() {
+  if (!isAdmin()) return;
+  const { tables, seq } = cleanupChoice();
+  if (_bv('cleanup-confirm').toUpperCase() !== 'CLEAN') return;
+  const pb = progressOpen('Cleaning data', 0);
+  try {
+    pb.set(0, 'Taking a backup snapshot…');
+    try { await createSnapshotCore('Before clean data'); } catch (e) { /* optional */ }
+    if (isCloud()) {
+      pb.set(0, 'Cleaning on Google Drive…');
+      const res = await apiCall('admin_clean', { tables: tables.map(t => t.sheet), seq }, 300000);
+      if (!res || !res.ok) { pb.close('Not cleaned', 'error'); showToast('Clean failed: ' + ((res && res.error) || 'no answer from Google'), 'error', 9000); return; }
+      if (res.skipped && res.skipped.length) showToast('Numbering not changed for: ' + res.skipped.join(', '), 'warn', 9000);
+    }
+    const sheets = new Set(tables.map(t => t.sheet));
+    // Unsent changes for those tables would bring the old rows back: drop them.
+    state.offlineQueue = (state.offlineQueue || []).filter(q => !sheets.has(q.sheet));
+    tables.forEach(t => { state[t.coll] = []; });
+    Object.keys(seq).forEach(k => { if (typeof window.resetIdNumbering === 'function') window.resetIdNumbering(k, seq[k]); });
+    recordAudit('Settings_Permissions', 'CLEAN_DATA', 'cleanup', `Cleaned ${tables.map(t => t.sheet).join(', ') || 'nothing'}; numbering ${Object.keys(seq).map(k => k + '→' + seq[k]).join(', ') || 'unchanged'}`, null, null);
+    saveState();
+    pb.close('Done');
+    showToast('Data cleaned.' + (isCloud() ? ' Old Google files are kept as "(old …)" in Drive.' : ''), 'success', 8000);
+    if (isCloud()) { try { await pullFromServer(true); } catch (e) { /* next sync */ } }
+    renderSidebar();
+    renderCurrentModule();
+  } catch (e) { pb.close('Failed', 'error'); showToast('Clean failed: ' + (e.message || e), 'error', 9000); }
+}
+
 function renderErpImport(el) {
   if (!isAdmin()) { el.innerHTML = '<div class="glass-card p-8 text-center text-sm text-slate-400">Only Admin can upload files.</div>'; return; }
   const sum = plan => { const c = {}; plan.forEach(x => { c[x.action] = (c[x.action] || 0) + 1; }); return c; };
@@ -7656,6 +8420,8 @@ function renderErpImport(el) {
             <div class="flex gap-2"><button type="button" onclick="commitAllotUpload()" class="btn-primary" ${aC.ok ? '' : 'disabled'}>Save allotments</button><button type="button" onclick="bulkAllot=null; renderCurrentModule();" class="btn">Clear</button></div>` : ''}
         </div>
       </div>
+      ${mastersUploadCardHtml()}
+      ${mastersPreviewHtml()}
       ${bulkMaster ? bulkPreviewHtml('Party master preview', bulkMaster.plan, [['Row', x => x.row], ['ERP ID', x => x.erpId], ['Name', x => x.name], ['City', x => x.city], ['Type', x => x.type], ['Action', x => bulkActionBadge(x.action)], ['Note', x => x.note || '']]) : ''}
       ${bulkAllot ? bulkPreviewHtml('Allotment preview', bulkAllot.plan, [['Row', x => x.row], ['Salesperson', x => x.spName], ['ERP ID', x => x.erpId], ['Party', x => x.party ? x.party.partyName : ''], ['Action', x => bulkActionBadge(x.action)], ['Note', x => x.note || '']]) : ''}
     </div>`;
@@ -7686,9 +8452,14 @@ function downloadErpTemplate(type) {
 async function handleBulkFile(kind, input) {
   const f = input.files && input.files[0];
   if (!f) return;
+  const pb = progressOpen('Reading ' + f.name, 0);
+  pb.set(0, 'Reading file…');
+  await yieldUI();
   try {
     const rows = await readSpreadsheetFile(f);
     if (!rows.length) { showToast('The file has no rows.', 'warn'); return; }
+    pb.set(0, `Checking ${rows.length.toLocaleString('en-IN')} rows…`);
+    await yieldUI();
     bulkResult = '';
     if (kind === 'master') {
       if (!rows.some(r => erpCol(r, 'ERP_MST_ID', 'ERP ID', 'ERPLedgerCode'))) { showToast('Column ERP_MST_ID not found. Use the Import Master format.', 'error', 7000); return; }
@@ -7700,7 +8471,7 @@ async function handleBulkFile(kind, input) {
     renderCurrentModule();
   } catch (err) {
     showToast('Could not read the file: ' + (err.message || err), 'error', 8000);
-  } finally { input.value = ''; }
+  } finally { input.value = ''; pb.close(); }
 }
 
 function planMasterUpload(rows) {
@@ -7902,14 +8673,19 @@ function oldImportHtml() {
 async function handleOldImportFile(kind, input) {
   const f = input.files && input.files[0];
   if (!f) return;
+  const pb = progressOpen('Reading ' + f.name, 0);
+  pb.set(0, 'Reading file…');
+  await yieldUI();
   try {
     const rows = await readSpreadsheetFile(f);
     if (!rows.length) { showToast('The file has no rows.', 'warn'); return; }
+    pb.set(0, `Checking ${rows.length.toLocaleString('en-IN')} rows…`);
+    await yieldUI();
     if (!rows.some(r => erpCol(r, 'Party', 'Party Name', 'Customer', 'Customer Name', 'Ledger Name', 'ERP ID'))) { showToast('Column "Party" or "ERP ID" not found. Download the template to see the columns.', 'error', 7000); return; }
     oldImport = { kind, fileName: f.name, plan: planOldImport(kind, rows) };
     renderCurrentModule();
   } catch (e) { showToast(String(e.message || e), 'error', 7000); }
-  finally { input.value = ''; }
+  finally { input.value = ''; pb.close(); }
 }
 function commitOldImport() {
   if (!isAdmin() || !oldImport) return;
@@ -7919,7 +8695,7 @@ function commitOldImport() {
     try { await createSnapshotCore('Before old-data import ' + oldImport.fileName); } catch (e) { /* optional */ }
     const recs = rows.map(x => x.rec).sort((a, b) => String(b.tsIso).localeCompare(String(a.tsIso)));
     state[def.coll] = recs.concat(state[def.coll] || []).sort((a, b) => String(b.tsIso || '').localeCompare(String(a.tsIso || '')));
-    recs.forEach(r => enqueueSync(def.sheet, r));
+    await bulkEach(`Importing ${recs.length} ${def.label}`, recs, r => enqueueSync(def.sheet, r));
     recordAudit(def.sheet, 'IMPORT', oldImport.fileName, `Imported ${recs.length} old ${def.label}`, null, null);
     saveState();
     showToast(`${recs.length} ${def.label} imported.${isCloud() ? ' Sending to Google in the background.' : ''}`, 'success', 6000);
@@ -8043,7 +8819,7 @@ function commitMasterUpload() {
     try { await createSnapshotCore('Before Excel upload ' + bulkMaster.fileName); } catch (e) { /* snapshot is optional */ }
     const me = getCurrentUserObj().fullName, now = getNowFormatted();
     const n = { new: 0, update: 0, link: 0, erp: 0, broker: 0 };
-    plan.forEach(x => {
+    const bres = await bulkEach('Excel upload: ' + bulkMaster.fileName, plan, x => {
       if (x.kind === 'broker' && (x.action === 'new' || x.action === 'update')) {
         if (x.target) {
           const b = x.target;
@@ -8082,6 +8858,7 @@ function commitMasterUpload() {
         enqueueSync('ERP_Master_Book', e); n.erp++;
       }
     });
+    if (bres.errors) showToast(`${bres.errors} row(s) could not be imported (first: ${bres.firstError}). The rest were imported.`, 'warn', 9000);
     recordAudit('ERP_Import', 'IMPORT', bulkMaster.fileName, `Excel upload ${bulkMaster.fileName}: ${n.new} new, ${n.update} updated, ${n.link} linked, ${n.erp} ERP list, ${n.broker} brokers`, null, null);
     saveState();
     bulkResult = `✓ <b>${escapeHtml(bulkMaster.fileName)}</b>: ${n.new} new parties, ${n.update} updated, ${n.link} linked to existing parties, ${n.erp} kept in the ERP list, ${n.broker} brokers.${isCloud() ? ' Sending to Google in the background — keep the app open until the sync count is 0.' : ''}`;
@@ -8125,7 +8902,7 @@ function commitAllotUpload() {
   confirmAction('Save allotments?', `${groups.size} parties will get their salespersons from the file (${mode === 'replace' ? 'replacing the current ones' : 'added to the current ones'}).${bad ? `<br><span class="text-amber-300">${bad} rows with problems are left out.</span>` : ''}`, async () => {
     try { await createSnapshotCore('Before allotment upload ' + bulkAllot.fileName); } catch (e) { /* optional */ }
     let changed = 0;
-    groups.forEach(({ p, names }) => {
+    await bulkEach('Saving allotments', Array.from(groups.values()), ({ p, names }) => {
       const list = mode === 'replace' ? names : allottedList(p).concat(names);
       const before = p.allottedTo;
       if (saveMappingFor(p, { sps: list }, true) && before !== p.allottedTo) changed++;
@@ -8302,7 +9079,7 @@ async function runAccountMerge(primId, dupId, notes) {
     const dup = state.salespersons.find(s => s.id === dupId);
     if (!prim || !dup) return;
     if (dup.username === getCurrentUserObj().username) { showToast('You cannot merge away your own user.', 'error'); return; }
-    if (dup.role === 'Admin' && adminCountExcluding(dup.id) === 0) { showToast('At least one active Admin must remain.', 'error'); return; }
+    if (isAdminRole(dup.role) && adminCountExcluding(dup.id) === 0) { showToast('At least one active Admin must remain.', 'error'); return; }
     primName = prim.fullName; dupName = dup.fullName;
     const isDup = r => normStrict(r.personName) === normStrict(dup.fullName);
     state.parties.forEach(p => { if (isAllottedTo(p, dup.fullName)) { p.allottedTo = joinList(allottedList(p).map(n => normStrict(n) === normStrict(dup.fullName) ? prim.fullName : n)); enqueueSync('Master_Book', { id: p.id, allottedTo: p.allottedTo }); transferred++; } });
@@ -8336,7 +9113,7 @@ async function runAccountMerge(primId, dupId, notes) {
 
 function renderAccountsMerger(el) {
   const user = getCurrentUserObj();
-  if (user.role !== 'Admin') {
+  if (!isAdminRole(user.role)) {
     el.innerHTML = `
       <div class="glass-card rounded-2xl p-8 max-w-lg mx-auto text-center space-y-3 border-rose-500/40">
         <div class="w-12 h-12 mx-auto rounded-full bg-rose-500/20 text-rose-300 flex items-center justify-center"><i data-lucide="shield-alert" class="w-6 h-6"></i></div>
@@ -8576,6 +9353,7 @@ function renderSettings(el) {
   else if (tab === 'menu') renderMenuSettingsTab(panel);
   else if (tab === 'location') renderLocationFetchTab(panel);
   else if (tab === 'bulk') renderBulkImportTab(panel);
+  else if (tab === 'cleanup') renderCleanupTab(panel);
   else if (tab === 'branding') renderBrandingTab(panel);
   else if (tab === 'look') renderLookTab(panel);
   else renderCloudSyncTab(panel);
@@ -8696,7 +9474,7 @@ function renderFieldEditor(panel, form) {
           <div class="fs-box-title">Role-based field permissions</div>
           <div class="fs-hint">Tick the roles that may see or change this field. Nothing ticked = every role that can open the form. Admin always can.</div>
           <div class="fs-grid">
-            ${roles.filter(r => r !== 'Admin').map(r => `
+            ${roles.filter(r => !isAdminRole(r)).map(r => `
               <label class="fs-mini"><input type="checkbox" data-fe-view="${escapeHtml(r)}" ${(perms.view || []).includes(r) ? 'checked' : ''} /> View — ${escapeHtml(r)}</label>
               <label class="fs-mini"><input type="checkbox" data-fe-edit="${escapeHtml(r)}" ${(perms.edit || []).includes(r) ? 'checked' : ''} /> Edit — ${escapeHtml(r)}</label>`).join('')}
           </div>
@@ -8849,6 +9627,7 @@ function renderFormSettingsTab(panel) {
       <h2 class="text-sm font-extrabold text-cyan-300">Global Form Settings &amp; Rules</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
         ${settingToggle('gpsMandatory', 'Mandatory Live GPS on IN / OUT Visit', fs.gpsMandatory)}
+        ${settingToggle('saveWithoutGps', 'If GPS is off, still save (entry is marked "GPS OFF" with phone, battery and signal)', fs.saveWithoutGps !== false)}
         ${settingToggle('autoFillFromMaster', 'Auto-Fill Broker, Brand & Area from Master', fs.autoFillFromMaster)}
         ${settingToggle('allowOfflineSubmit', 'Offline 2G Queue & Auto-Sync', fs.allowOfflineSubmit)}
         ${settingToggle('requireVisitingCard', 'Require Visiting Card Photo on Add Master / Broker', fs.requireVisitingCard)}
@@ -8926,7 +9705,7 @@ function renderUserPermissionsTab(panel) {
 
   const baseRoleMap = isUserMode ? (state.permissions[normRole(spObj.role)] || state.permissions['Sales Executive']) : state.permissions[permTarget];
   const userOverrides = isUserMode ? (state.userPermissions[spObj.username] || {}) : {};
-  const lockedAdmin = isUserMode ? spObj.role === 'Admin' : permTarget === 'Admin';
+  const lockedAdmin = isUserMode ? isAdminRole(spObj.role) : isAdminRole(permTarget);
 
   panel.innerHTML = `
     <div class="glass-card rounded-2xl p-5 space-y-4">
@@ -8989,7 +9768,7 @@ function renderUserPermissionsTab(panel) {
 
 function togglePermission(mode, target, modId, act, val) {
   if (!isAdmin()) { showToast('Only Admin can change permissions.', 'error'); return; }
-  if (target === 'Admin' || (mode === 'user' && (state.salespersons.find(s => s.username === target) || {}).role === 'Admin')) { showToast('Admin always has full access.', 'info'); renderCurrentModule(); return; }
+  if (isAdminRole(target) || (mode === 'user' && isAdminRole((state.salespersons.find(s => s.username === target) || {}).role))) { showToast('Admin always has full access.', 'info'); renderCurrentModule(); return; }
   if (mode === 'user') {
     if (!state.userPermissions[target]) state.userPermissions[target] = {};
     if (!state.userPermissions[target][modId]) {
@@ -9498,7 +10277,7 @@ function renderMenuSettingsTab(panel) {
                   <td class="py-1 px-2"><div class="flex items-center gap-1.5"><i data-lucide="${escapeHtml(m.icon)}" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i><input value="${escapeHtml(m.label)}" onchange="setMenuLabel(${jsArg(m.id)}, this.value)" class="input-dark !py-1 text-[11px] min-w-[150px]" /></div></td>
                   <td class="py-1 px-2"><select onchange="setMenuGroup(${jsArg(m.id)}, this.value)" class="input-dark !py-1 text-[11px] min-w-[130px]">${groupsAll.map(g => `<option value="${escapeHtml(g)}" ${g === m.group ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select></td>
                   <td class="py-1 px-2 text-center"><input type="checkbox" ${m.hidden ? '' : 'checked'} ${locked ? 'disabled' : ''} onchange="setMenuHidden(${jsArg(m.id)}, !this.checked)" class="w-4 h-4 accent-cyan-400" /></td>
-                  ${roles.map(r => `<td class="py-1 px-2 text-center"><input type="checkbox" ${(roleHidden[r] || {})[m.id] ? '' : 'checked'} ${locked || r === 'Admin' ? 'disabled' : ''} onchange="setMenuRoleHidden(${jsArg(r)}, ${jsArg(m.id)}, !this.checked)" class="w-4 h-4 accent-indigo-400" /></td>`).join('')}
+                  ${roles.map(r => `<td class="py-1 px-2 text-center"><input type="checkbox" ${(roleHidden[r] || {})[m.id] ? '' : 'checked'} ${locked || isAdminRole(r) ? 'disabled' : ''} onchange="setMenuRoleHidden(${jsArg(r)}, ${jsArg(m.id)}, !this.checked)" class="w-4 h-4 accent-indigo-400" /></td>`).join('')}
                   <td class="py-1 pl-2 text-center"><input type="checkbox" ${(cfg.mobile || []).includes(m.id) ? 'checked' : ''} onchange="setMenuMobile(${jsArg(m.id)}, this.checked)" class="w-4 h-4 accent-emerald-400" /></td>
                 </tr>`;
               }).join('')}
@@ -9672,13 +10451,18 @@ function resetGeoStatus() {
 
 function downloadFullBackup() {
   if (isCloud() && !isAdmin()) { showToast('Only Admin can download a backup.', 'error'); return; }
+  const pb = progressOpen('Backup file', 0);
+  pb.set(0, 'Preparing backup…');
+  setTimeout(() => {
   const copy = JSON.parse(JSON.stringify(state));
   delete copy.session; delete copy.idPool;
   if (copy.cloudConfig) { delete copy.cloudConfig.apiKey; delete copy.cloudConfig._draftKey; }
   (copy.salespersons || []).forEach(s => { delete s.pin; delete s.pinHash; delete s.pinSalt; });
   const blob = new Blob([JSON.stringify(copy, null, 2)], { type: 'application/json' });
   saveBlob(blob, `ambika_crm_backup_${getTodayISO()}.json`);
+  pb.close('Backup saved');
   showToast('JSON backup downloaded (no PINs or keys inside).', 'success');
+  }, 30);
 }
 
 function confirmResetDemo() {
@@ -9738,6 +10522,7 @@ function saveDayLog(d) {
   if (!state.dayLogs) state.dayLogs = [];
   const i = state.dayLogs.findIndex(x => x.id === d.id);
   if (i >= 0) state.dayLogs[i] = d; else state.dayLogs.unshift(d);
+  Object.assign(d, deviceStamp());
   enqueueSync('Day_Log', d);
   saveState();
 }
@@ -9752,7 +10537,8 @@ async function startDay() {
   if (todayLog()) { showToast('The day is already started.', 'info'); return; }
   showToast('Reading GPS…', 'info', 2500);
   const g = await gpsNow();
-  if (!g && state.formSettings.gpsMandatory) { showToast('Turn on Location to start the day.', 'error'); return; }
+  if (!g && state.formSettings.gpsMandatory && !saveWithoutGps()) { showToast('Turn on Location to start the day.', 'error'); return; }
+  if (!g) showToast('GPS is off — day started without location (marked GPS OFF).', 'warn', 6000);
   const me = getCurrentUserObj();
   const d = {
     id: uid('DAY-'), date: getTodayISO(), personName: me.fullName, username: me.username,
@@ -9976,7 +10762,7 @@ function renderExpenses(el) {
           <td class="py-2 pr-3 text-right font-bold">${money(x.amount)}</td>
           <td class="py-2 pr-3">${x.billUrl ? (String(x.billUrl).startsWith('data:') ? `<button type="button" onclick="openModal('Bill ${escapeHtml(x.expNo || '')}', '<img src=&quot;${escapeHtml(x.billUrl)}&quot; class=&quot;w-full rounded-xl&quot;>')" class="text-cyan-400 underline">View</button>` : `<a href="${escapeHtml(x.billUrl)}" target="_blank" rel="noopener" class="text-cyan-400 underline">View</a>`) : '—'}</td>
           <td class="py-2 pr-3"><span class="chip !h-6 text-[10px] ${x.status === 'Approved' ? 'text-emerald-400' : x.status === 'Rejected' ? 'text-rose-400' : 'text-amber-400'}">${escapeHtml(x.status)}</span>${x.approvedBy ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHtml(x.approvedBy)}${x.adminRemarks ? ': ' + escapeHtml(x.adminRemarks) : ''}</div>` : ''}</td>
-          <td class="py-2 text-right whitespace-nowrap">${x.billType === 'TADA' ? `<button type="button" onclick="openTadaBill(${jsArg(x.id)})" class="btn !h-7 !px-2 text-[11px] text-cyan-400">View bill</button> ` : ''}${canApprove && x.status === 'Pending' && (isAdmin() || normStrict(x.personName) !== normStrict(me.fullName)) ? `<button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Approved')" class="btn !h-7 !px-2 text-[11px] text-emerald-400">Approve</button> <button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Rejected')" class="btn !h-7 !px-2 text-[11px] text-rose-400">Reject</button>` : ''}</td>
+          <td class="py-2 text-right whitespace-nowrap">${x.billType === 'TADA' ? `<button type="button" onclick="openTadaBill(${jsArg(x.id)})" class="btn !h-7 !px-2 text-[11px] text-cyan-400">View bill</button> ` : ''}${canApprove && x.status === 'Pending' && canDecideClaim(x) ? `<button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Approved')" class="btn !h-7 !px-2 text-[11px] text-emerald-400">Approve</button> <button type="button" onclick="decideExpense(${jsArg(x.id)}, 'Rejected')" class="btn !h-7 !px-2 text-[11px] text-rose-400">Reject</button>` : ''}</td>
         </tr>`).join('') || `<tr><td colspan="8" class="py-6 text-center text-slate-400">No claims for this filter.</td></tr>`}</tbody>
       </table></div>
     </div>
@@ -10008,6 +10794,7 @@ async function submitExpense(e) {
   }
   if (!state.expenses) state.expenses = [];
   state.expenses.unshift(rec);
+  Object.assign(rec, deviceStamp());
   enqueueSync('Expense_Claims', rec, media);
   recordAudit('Expense_Claims', 'CREATE', rec.expNo, `Expense ${rec.expNo}: ₹${amt} ${rec.category}`, null, rec);
   saveState();
@@ -10017,6 +10804,7 @@ async function submitExpense(e) {
 function decideExpense(id, status) {
   const x = (state.expenses || []).find(r => r.id === id);
   if (!x || !canAccess('expenses', 'edit')) return;
+  if (!canDecideClaim(x)) { showToast('You are part of this claim, so someone else must approve it.', 'error'); return; }
   openModal(`${status === 'Approved' ? 'Approve' : 'Reject'} ${x.expNo}`, `<div class="space-y-3">
     <div class="text-xs">${escapeHtml(x.personName)} — ₹ ${Number(x.amount).toLocaleString('en-IN')} — ${escapeHtml(x.category)}</div>
     <textarea id="exp-dec-note" class="input-dark" rows="2" placeholder="Remarks (optional)"></textarea>
@@ -10055,6 +10843,12 @@ function tadaLines(x) {
   try { const v = JSON.parse(x.linesJson || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; }
 }
 function tadaPersonsOf(x) { return String(x.persons || '').split(',').map(s => s.trim()).filter(Boolean); }
+// Nobody decides a claim they are part of (own claim, or named in a TA/DA bill). Admin may.
+function canDecideClaim(x) {
+  if (isAdmin()) return true;
+  const me = normStrict(getCurrentUserObj().fullName);
+  return normStrict(x.personName) !== me && !tadaPersonsOf(x).some(p => normStrict(p) === me);
+}
 function tadaDays(a, b) {
   const s = Date.parse(a), e = Date.parse(b);
   if (!s || !e || e < s) return 1;
@@ -10084,7 +10878,7 @@ function tadaPersonPicker(i, chosen) {
   const ppl = tadaPeople();
   const sel = chosen && chosen.length ? chosen : [myName()];
   return `<details data-td-pick ontoggle="tadaPlacePop(this)">
-    <summary class="td-cell td-sum" data-td-sum>${escapeHtml(sel.join(', '))}</summary>
+    <summary class="td-cell td-sum" data-td-sum onclick="tadaSumClick(event, this)">${escapeHtml(sel.join(', '))}</summary>
     <div class="td-pop">
       ${ppl.map(n => `<label class="flex items-center gap-2 text-xs py-1 cursor-pointer"><input type="checkbox" data-td-sp value="${escapeHtml(n)}" ${sel.some(s => normStrict(s) === normStrict(n)) ? 'checked' : ''} onchange="tadaPickChanged(this)" /> ${escapeHtml(n)}</label>`).join('')}
     </div>
@@ -10114,9 +10908,32 @@ function tadaPlacePop(d) {
       if (e.target && e.target.closest && e.target.closest('.td-pop')) return;
       document.querySelectorAll('[data-td-pick][open]').forEach(tadaPlacePop);
     }, true);
-    window.addEventListener('resize', closeAll);
+    // Phone keyboard opening/closing resizes the window: move the list, do not close it.
+    window.addEventListener('resize', () => document.querySelectorAll('[data-td-pick][open]').forEach(tadaPlacePop));
     document.addEventListener('click', e => { if (!e.target.closest('[data-td-pick]')) closeAll(); });
   }
+}
+// On phones the names open in a large list from the bottom with a Done button (easy to tick many).
+function tadaSumClick(ev, sum) {
+  if (window.innerWidth >= 640) return;
+  ev.preventDefault();
+  const box = sum.closest('[data-td-pick]');
+  box.open = false;
+  const cbs = Array.from(box.querySelectorAll('[data-td-sp]'));
+  const ov = document.createElement('div');
+  ov.className = 'td-sheet-bg';
+  ov.innerHTML = `<div class="td-sheet" role="dialog" aria-label="Salespersons">
+    <div class="flex items-center justify-between mb-2"><b class="text-sm">Salespersons on this line</b><span class="text-[11px] text-slate-400">tick one or more</span></div>
+    <div class="td-sheet-list">${cbs.map((c, i) => `<label class="td-sheet-row"><input type="checkbox" data-i="${i}" ${c.checked ? 'checked' : ''} /><span>${escapeHtml(c.value)}</span></label>`).join('')}</div>
+    <button type="button" class="btn-primary w-full mt-3 justify-center" data-done>Done</button></div>`;
+  document.body.appendChild(ov);
+  const done = () => {
+    ov.querySelectorAll('input[data-i]').forEach(x => { cbs[+x.dataset.i].checked = x.checked; });
+    if (cbs[0]) tadaPickChanged(cbs[0]);
+    ov.remove();
+  };
+  ov.querySelector('[data-done]').onclick = done;
+  ov.addEventListener('click', e => { if (e.target === ov) done(); });
 }
 function tadaPickChanged(cb) {
   const box = cb.closest('[data-td-pick]');
@@ -10249,6 +11066,7 @@ async function submitTadaBill(e) {
   }
   if (!state.expenses) state.expenses = [];
   state.expenses.unshift(rec);
+  Object.assign(rec, deviceStamp());
   enqueueSync('Expense_Claims', rec, media);
   recordAudit('Expense_Claims', 'CREATE', rec.expNo, `TA/DA bill ${rec.expNo}: ₹${net} (${persons.join(', ')})`, null, rec);
   saveState();
@@ -10336,7 +11154,7 @@ function openTadaBill(id) {
   const x = (state.expenses || []).find(r => r.id === id);
   if (!x) return;
   const me = getCurrentUserObj();
-  const canDecide = canAccess('expenses', 'edit') && x.status === 'Pending' && (isAdmin() || normStrict(x.personName) !== normStrict(me.fullName));
+  const canDecide = canAccess('expenses', 'edit') && x.status === 'Pending' && canDecideClaim(x);
   openModal(`TA / DA bill ${x.expNo || ''}`, `<div class="space-y-3">
     <div class="flex flex-wrap gap-1.5">
       <button type="button" onclick="printTadaBill(${jsArg(id)})" class="px-3 py-1.5 rounded-lg bg-rose-500/15 border border-rose-500/35 text-rose-300 text-[11px] font-bold flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Print / PDF</button>
@@ -11603,7 +12421,7 @@ function getMyDeviceId() {
 }
 
 function getAdminWhatsApp() {
-  const adm = (state.salespersons || []).find(s => s.role === 'Admin' && s.mobile) || (state.salespersons || [])[0];
+  const adm = (state.salespersons || []).find(s => isAdminRole(s.role) && s.mobile) || (state.salespersons || [])[0];
   return (state.formSettings && state.formSettings.adminWhatsApp) || (adm && adm.mobile) || '9825100001';
 }
 
@@ -11639,7 +12457,7 @@ function checkDeviceAndSessionApproval(user) {
   if (banner) banner.classList.add('hidden');
 
   // Admin is always auto-approved so Admin is never locked out
-  if (user.role === 'Admin') {
+  if (isAdminRole(user.role)) {
     state.activeUserDevices[uname] = myDev;
     state.approvedUserDevices[uname] = myDev;
     saveState();
@@ -13291,6 +14109,17 @@ enhanceAllFormsLayout = function(root, modId) {
     }
   }
 
+  // Next ID of this kind starts at `start` (old numbers on this phone are forgotten).
+  window.resetIdNumbering = function(kind, start) {
+    const map = loadUsedIdMap();
+    delete map[kind];
+    saveUsedIdMap(map);
+    if (!state.idFloor) state.idFloor = {};
+    state.idFloor[kind] = Math.max(0, Number(start) - 1);
+    const seqKey = (typeof ID_SEQ_KEY !== 'undefined') ? ID_SEQ_KEY[kind] : null;
+    if (seqKey) state[seqKey] = Math.max(0, Number(start) - 1);
+    if (state.idPool) state.idPool[kind] = [];
+  };
   function saveUsedIdMap(map) {
     try { localStorage.setItem(USED_IDS_STORAGE_KEY, JSON.stringify(map)); } catch (_) {}
   }
@@ -13306,9 +14135,11 @@ enhanceAllFormsLayout = function(root, modId) {
     return (typeof ID_PREFIX !== 'undefined' && ID_PREFIX[kind]) || (kind.toUpperCase() + '_');
   }
 
-  function collectExistingIdsAndMax(kind) {
+  function collectExistingIdsAndMax(kind, liveOnly) {
     const usedSet = new Set();
     let maxNum = (typeof ID_DEFAULT_SEQ !== 'undefined' && ID_DEFAULT_SEQ[kind]) ? Number(ID_DEFAULT_SEQ[kind]) : 1000;
+    // Admin restarted the numbering (Settings → Clean Data & Numbering).
+    if (typeof state !== 'undefined' && state.idFloor && state.idFloor[kind] !== undefined) maxNum = Number(state.idFloor[kind]);
 
     function scanId(val) {
       if (!val) return;
@@ -13324,7 +14155,7 @@ enhanceAllFormsLayout = function(root, modId) {
 
     // Scan persisted monotonic history
     const persisted = loadUsedIdMap();
-    (persisted[kind] || []).forEach(scanId);
+    if (!liveOnly) (persisted[kind] || []).forEach(scanId);
 
     // Scan live state arrays
     if (typeof state !== 'undefined') {
@@ -13355,11 +14186,14 @@ enhanceAllFormsLayout = function(root, modId) {
     const { usedSet, maxNum, persisted } = collectExistingIdsAndMax(kind);
     const seqKey = (typeof ID_SEQ_KEY !== 'undefined') ? ID_SEQ_KEY[kind] : null;
 
-    // If cloud pool has an unused ID strictly greater/not repeated, consume it safely
+    // If cloud pool has an unused ID strictly greater/not repeated, consume it safely.
+    // The server hands out each pool number once, so only the entries on this phone are checked
+    // (the old-number memory would wrongly skip numbers after Admin restarted the numbering).
+    const poolUsed = (typeof isCloud === 'function' && isCloud()) ? collectExistingIdsAndMax(kind, true).usedSet : usedSet;
     if (typeof state !== 'undefined' && state.idPool && Array.isArray(state.idPool[kind])) {
       while (state.idPool[kind].length > 0) {
         const candidate = String(state.idPool[kind].shift() || '').trim();
-        if (candidate && !usedSet.has(candidate.toUpperCase())) {
+        if (candidate && !poolUsed.has(candidate.toUpperCase())) {
           const cm = candidate.match(/(\d+)$/);
           if (cm && seqKey) {
             const cn = parseInt(cm[1], 10);
@@ -14531,14 +15365,22 @@ enhanceAllFormsLayout = function(root, modId) {
     return best;
   }
 
+  // Stop IDs carry the username and the time, so two salespersons never get the same ID.
   function nextStopId() {
-    if (typeof window.takeId === 'function') return window.takeId('stopNo');
-    const max = (state.tourStops || []).reduce((m, s) => {
-      const n = parseInt(String(s.stopId || '').replace(/\D/g, ''), 10) || 1000;
-      return Math.max(m, n);
-    }, 1000);
-    return 'STOP_' + (max + 1);
+    const me = (typeof getCurrentUserObj === 'function') ? getCurrentUserObj() : {};
+    const u = String(me.username || 'user').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20) || 'user';
+    const d = new Date(), p = n => String(n).padStart(2, '0');
+    let id = `STOP-${u}-${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+    const used = new Set((state.tourStops || []).map(s => s.stopId));
+    let n = 2, base = id;
+    while (used.has(id)) id = base + '-' + (n++);
+    return id;
   }
+  // Send a changed stop (longer stay) to the server too.
+  function syncStopUpdate(rec) {
+    if (rec && typeof enqueueSync === 'function') enqueueSync('Tour_Stops', { stopId: rec.stopId, lat: rec.lat, lng: rec.lng, mode: rec.mode, durationMins: rec.durationMins, savedAt: rec.savedAt });
+  }
+  window.syncStopUpdate = syncStopUpdate;
 
   function isUserOnActiveTour() {
     if (typeof state === 'undefined') return false;
@@ -14557,9 +15399,15 @@ enhanceAllFormsLayout = function(root, modId) {
     ensureTourStopState();
     const me = (typeof getCurrentUserObj === 'function') ? getCurrentUserObj() : { fullName: 'Salesperson', username: 'user' };
     const tel = window.getLiveDeviceTelemetry();
-    const lat = opts.lat || tel.lat || 21.1702;
-    const lng = opts.lng || tel.lng || 72.8311;
-    const near = findNearestParty(lat, lng);
+    const lat = opts.lat || tel.lat;
+    const lng = opts.lng || tel.lng;
+    // No GPS fix: never a made-up place. An automatic stop needs GPS; a stop typed in by hand is saved as "GPS OFF".
+    const noGps = !lat || !lng;
+    if (noGps && (opts.auto || !saveWithoutGps())) {
+      if ((!opts.auto || opts.tap) && typeof showToast === 'function') showToast('Location not found yet. Turn on GPS / Location and try again.', 'error', 6000);
+      return null;
+    }
+    const near = noGps ? null : findNearestParty(lat, lng);
     const now = new Date();
     const stopId = nextStopId();
     const rec = {
@@ -14570,8 +15418,8 @@ enhanceAllFormsLayout = function(root, modId) {
       durationMins: opts.durationMins || state.tourStopCfg.minStopMins || 5,
       personName: me.fullName || me.username || 'Salesperson',
       username: me.username || '',
-      lat: Number(lat).toFixed(6),
-      lng: Number(lng).toFixed(6),
+      lat: noGps ? '' : Number(lat).toFixed(6),
+      lng: noGps ? '' : Number(lng).toFixed(6),
       nearestParty: opts.partyName || (near ? `${near.name} (${near.distM}m)` : 'Open Market / Highway'),
       purpose: opts.purpose || 'Auto 5+ Min Stop',
       remarks: opts.remarks || (opts.auto ? 'Automatically captured after staying 5+ minutes at same location during tour.' : ''),
@@ -14580,6 +15428,8 @@ enhanceAllFormsLayout = function(root, modId) {
       network: tel.networkLabel,
       ts: Date.now()
     };
+    Object.assign(rec, deviceStamp(!noGps));
+    if (noGps) showToast('GPS is off — stop saved without location (marked GPS OFF).', 'warn', 6000);
     state.tourStops.unshift(rec);
     if (typeof enqueueSync === 'function') enqueueSync('Tour_Stops', rec);
     if (typeof recordAudit === 'function') {
@@ -14609,7 +15459,8 @@ enhanceAllFormsLayout = function(root, modId) {
 
     const movedM = distMeters(_stopAnchor.lat, _stopAnchor.lng, g.lat, g.lng);
     if (movedM !== null && movedM > rad) {
-      // Salesperson moved away -> reset stationary anchor
+      // Salesperson moved away -> send the final stay time, then reset stationary anchor
+      if (_stopAnchor.loggedStopId) { const ex = (state.tourStops || []).find(s => s.stopId === _stopAnchor.loggedStopId); if (ex) syncStopUpdate(ex); }
       _stopAnchor = { lat: g.lat, lng: g.lng, startMs: now, loggedStopId: null };
       return;
     }
@@ -14625,15 +15476,19 @@ enhanceAllFormsLayout = function(root, modId) {
           durationMins: Math.round(stayMins),
           auto: true
         });
-        _stopAnchor.loggedStopId = savedRec.stopId;
+        if (savedRec) _stopAnchor.loggedStopId = savedRec.stopId;
         // Saved silently in background without interrupting user
       } else {
         // Update live duration of the active stop
         const existing = (state.tourStops || []).find(s => s.stopId === _stopAnchor.loggedStopId);
         if (existing) {
-          existing.durationMins = Math.round(stayMins);
-          existing.savedAt = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
-          if (typeof saveState === 'function') saveState();
+          const mins = Math.round(stayMins);
+          if (Number(existing.durationMins) !== mins) {
+            existing.durationMins = mins;
+            existing.savedAt = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+            if (mins % 5 === 0 && typeof window.syncStopUpdate === 'function') window.syncStopUpdate(existing);
+            if (typeof saveState === 'function') saveState();
+          }
         }
       }
     }
@@ -14675,6 +15530,7 @@ enhanceAllFormsLayout = function(root, modId) {
     const durationMins = Math.max(1, parseInt(document.getElementById('ts-f-mins')?.value || '5', 10) || 5);
     const remarks = document.getElementById('ts-f-remarks')?.value?.trim() || '';
     const rec = window.logTourStopRecord({ partyName, purpose, durationMins, remarks, auto: false });
+    if (!rec) return;
     if (typeof showAnimatedSavePopup === 'function') {
       showAnimatedSavePopup('Tour Stop Saved!', `${rec.stopId} • ${rec.durationMins} min • ${rec.nearestParty}`);
     } else {
@@ -14683,19 +15539,22 @@ enhanceAllFormsLayout = function(root, modId) {
     if (typeof renderCurrentModule === 'function') renderCurrentModule();
   };
 
+  // Saved through saveBlob so it also works inside the Android app.
   window.exportTourStopsCsv = function() {
     ensureTourStopState();
-    const rows = state.tourStops || [];
-    const header = ['Stop_ID','Date','Arrived_At','Last_Seen','Duration_Mins','Salesperson','Lat','Lng','Nearest_Party','Mode','Purpose','Battery','Network','Remarks'];
-    const csv = [header.join(',')].concat(rows.map(r => [
-      r.stopId, r.date, r.arrivedAt, r.savedAt, r.durationMins, r.personName, r.lat, r.lng, r.nearestParty, r.mode, r.purpose, r.battery, r.network, r.remarks
-    ].map(v => `"${String(v || '').replace(/"/g, '""')}"`).join(','))).join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'Ambika_Tour_Stops_5min.csv';
-    a.click();
+    const rows = (state.tourStops || []).map(r => ({
+      Stop_ID: r.stopId, Date: r.date, Arrived_At: r.arrivedAt, Last_Seen: r.savedAt, Stay_Mins: r.durationMins, Stay: stayText(r.durationMins),
+      Salesperson: r.personName, Lat: r.lat, Lng: r.lng, Nearest_Party: r.nearestParty, Mode: r.mode, Purpose: r.purpose,
+      Battery: r.battery, Network: r.network, Signal: r.signal || '', Device: r.deviceName || '', GPS: r.gpsStatus || '', Remarks: r.remarks
+    }));
+    exportToCSV('Ambika_Tour_Stops.csv', rows);
   };
 
+  function stayText(mins) {
+    const m = Math.max(0, parseInt(mins, 10) || 0);
+    return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`;
+  }
+  window.stayText = stayText;
   window.renderTourStopTracker = function(el) {
     if (typeof isAdmin === 'function' && !isAdmin()) { el.innerHTML = '<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">Admin access required.</div>'; return; }
     ensureTourStopState();
@@ -14750,7 +15609,7 @@ enhanceAllFormsLayout = function(root, modId) {
               <input id="ts-cfg-rad" type="number" min="15" max="500" value="${cfg.radiusMeters}" class="w-16 px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-center text-cyan-300" />
             </div>
             <button type="button" onclick="saveTourStopConfig()" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-cyan-500/40 text-cyan-300">💾 Update Rule</button>
-            <button type="button" onclick="logTourStopRecord({auto:true, durationMins:${cfg.minStopMins}, purpose:'Auto 5+ Min Stop (Instant Capture)'}); renderCurrentModule();" class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 ml-auto">⚡ Capture Stop Now</button>
+            <button type="button" onclick="logTourStopRecord({auto:true, tap:true, durationMins:${cfg.minStopMins}, purpose:'Auto 5+ Min Stop (Instant Capture)'}); renderCurrentModule();" class="px-3 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/40 text-amber-200 ml-auto">⚡ Capture Stop Now</button>
           </div>
         </div>
 
@@ -14801,9 +15660,14 @@ enhanceAllFormsLayout = function(root, modId) {
                   <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
                     <th class="py-2 pr-3">Stop ID &amp; Date</th>
                     <th class="py-2 pr-3">Salesperson</th>
-                    <th class="py-2 pr-3">Duration &amp; Mode</th>
+                    <th class="py-2 pr-3">Arrived</th>
+                    <th class="py-2 pr-3">Stayed at same place</th>
+                    <th class="py-2 pr-3">Mode</th>
                     <th class="py-2 pr-3">Location / Nearest Party</th>
-                    <th class="py-2 pr-3">Battery &amp; Network</th>
+                    <th class="py-2 pr-3">Battery</th>
+                    <th class="py-2 pr-3">Network</th>
+                    <th class="py-2 pr-3">Signal</th>
+                    <th class="py-2 pr-3">Device / GPS</th>
                     <th class="py-2">Purpose / Remarks</th>
                   </tr>
                 </thead>
@@ -14812,18 +15676,17 @@ enhanceAllFormsLayout = function(root, modId) {
                     <tr class="hover:bg-slate-800/35">
                       <td class="py-2.5 pr-3 font-mono text-cyan-300">${esc(s.stopId)}<div class="font-sans text-[10px] text-slate-400">${esc(s.date)} • ${esc(s.arrivedAt)}</div></td>
                       <td class="py-2.5 pr-3 text-white">${esc(s.personName)}</td>
-                      <td class="py-2.5 pr-3">
-                        <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">${esc(s.durationMins)} min</span>
-                        <div class="text-[10px] text-slate-400 mt-0.5">${esc(s.mode)}</div>
-                      </td>
+                      <td class="py-2.5 pr-3 whitespace-nowrap">${esc(s.arrivedAt || '—')}${s.savedAt && s.savedAt !== s.arrivedAt ? `<div class="text-[10px] text-slate-400">last seen ${esc(s.savedAt)}</div>` : ''}</td>
+                      <td class="py-2.5 pr-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">${esc(stayText(s.durationMins))}</span>${_stopAnchor && _stopAnchor.loggedStopId === s.stopId ? '<div class="text-[10px] text-emerald-300 mt-0.5">● still here</div>' : ''}</td>
+                      <td class="py-2.5 pr-3 text-[11px] text-slate-300">${esc(s.mode || '')}</td>
                       <td class="py-2.5 pr-3">
                         <div class="text-slate-100">${esc(s.nearestParty)}</div>
-                        <a href="https://maps.google.com/?q=${s.lat},${s.lng}&t=k" target="_blank" class="text-[10px] text-cyan-300 underline">📍 ${esc(s.lat)}, ${esc(s.lng)} (Satellite)</a>
+                        ${s.lat && s.lng ? `<a href="https://maps.google.com/?q=${encodeURIComponent(s.lat + ',' + s.lng)}&t=k" target="_blank" rel="noopener" class="text-[10px] text-cyan-300 underline">📍 ${esc(s.lat)}, ${esc(s.lng)} (Satellite)</a>` : '<span class="text-[10px] text-rose-300">No location (GPS OFF)</span>'}
                       </td>
-                      <td class="py-2.5 pr-3 text-[11px]">
-                        <div class="text-emerald-300">🔋 ${esc(s.battery || '—')}</div>
-                        <div class="text-sky-300 text-[10px]">📶 ${esc(s.network || '—')}</div>
-                      </td>
+                      <td class="py-2.5 pr-3 text-[11px] text-emerald-300 whitespace-nowrap">🔋 ${esc(s.battery || '—')}</td>
+                      <td class="py-2.5 pr-3 text-[11px] text-sky-300">${esc(String(s.network || '—').replace(/\s*\((Strong|Good|Fair|Weak|Moderate|Active|No Signal)\)$/, ''))}</td>
+                      <td class="py-2.5 pr-3 text-[11px] text-sky-200 whitespace-nowrap">📶 ${esc(s.signal || (String(s.network || '').match(/\(([^)]+)\)$/) || [])[1] || '—')}</td>
+                      <td class="py-2.5 pr-3 text-[11px] text-slate-300">${esc(s.deviceName || '—')}<div class="text-[10px] ${s.gpsStatus === 'GPS OFF' ? 'text-rose-300' : 'text-slate-500'}">${esc(s.gpsStatus || '')}</div></td>
                       <td class="py-2.5 text-slate-300">${esc(s.purpose)}${s.remarks ? `<div class="text-[10px] text-slate-400">${esc(s.remarks)}</div>` : ''}</td>
                     </tr>
                   `).join('')}
@@ -14914,7 +15777,8 @@ enhanceAllFormsLayout = function(root, modId) {
 
     const movedM = haversineM(anchor.lat, anchor.lng, lat, lng);
     if (movedM !== null && movedM > rad) {
-      // Moved to a new place -> start fresh stationary anchor
+      // Moved to a new place -> send the final stay time, start fresh stationary anchor
+      if (anchor.loggedStopId && Array.isArray(state.tourStops) && typeof window.syncStopUpdate === 'function') { const ex = state.tourStops.find(s => s.stopId === anchor.loggedStopId); if (ex) window.syncStopUpdate(ex); }
       saveAnchor({ lat: Number(lat), lng: Number(lng), startMs: now, loggedStopId: null });
       return;
     }
@@ -14931,14 +15795,17 @@ enhanceAllFormsLayout = function(root, modId) {
           purpose: 'Auto 5+ Min Stop (Background/Lockscreen)',
           auto: true
         });
-        anchor.loggedStopId = rec.stopId;
-        saveAnchor(anchor);
+        if (rec) { anchor.loggedStopId = rec.stopId; saveAnchor(anchor); }
       } else if (anchor.loggedStopId && Array.isArray(state.tourStops)) {
         const existing = state.tourStops.find(s => s.stopId === anchor.loggedStopId);
         if (existing) {
-          existing.durationMins = Math.round(stayMins);
-          existing.savedAt = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
-          if (typeof saveState === 'function') saveState();
+          const mins = Math.round(stayMins);
+          if (Number(existing.durationMins) !== mins) {
+            existing.durationMins = mins;
+            existing.savedAt = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+            if (mins % 5 === 0 && typeof window.syncStopUpdate === 'function') window.syncStopUpdate(existing);
+            if (typeof saveState === 'function') saveState();
+          }
         }
       }
     }

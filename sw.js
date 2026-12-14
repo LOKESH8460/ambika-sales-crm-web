@@ -3,7 +3,7 @@
 // - Libraries (Tailwind, Chart.js, Lucide) and icons: cache first.
 // - Map tiles: cached as they are viewed (max ~400).
 // - Google Apps Script calls are never cached (they are POST requests).
-const VERSION = 'ambika-v11.4.0';
+const VERSION = 'ambika-v11.7.0';
 const APP_CACHE = VERSION + '-app';
 const LIB_CACHE = 'ambika-libs-v1';
 const TILE_CACHE = 'ambika-tiles-v1';
