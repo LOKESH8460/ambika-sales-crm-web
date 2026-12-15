@@ -1,1 +1,1 @@
-{"date":"2026-12-15","version":"11.28.0","notes":"ID strip under Party Name shown to Admin only; audio attachment on calls; settings no longer jump back after sync; theme and settings Admin only"}
+{"date":"2026-12-15","version":"11.29.0","notes":"New Home page with user, date, version, connection, cloud and GPS status; bulk upload tabs (Success / Failed / Skip / Other) with pages and a log; phone-storage-full fix; permissions follow the ticks; update notification for every user"}

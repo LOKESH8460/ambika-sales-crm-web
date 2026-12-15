@@ -1144,6 +1144,41 @@ html[data-theme="light"] body.theme-slate-pro {
   #mobile-nav .mnav-plus svg { width: 24px; height: 24px; }
 }
 
+/* v11.29: Home page */
+.home-wrap { max-width: 560px; margin: 8px auto; }
+.home-card { padding: 22px; border-radius: 22px; display: flex; flex-direction: column; gap: 18px; }
+.home-head { display: flex; align-items: center; gap: 14px; }
+.home-logo { width: 56px; height: 56px; border-radius: 16px; flex: 0 0 auto; display: grid; place-items: center; font-size: 24px; font-weight: 900; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2, #8b5cf6)); overflow: hidden; }
+.home-logo img { width: 100%; height: 100%; object-fit: cover; }
+.home-app { font-size: 20px; font-weight: 900; line-height: 1.2; }
+.home-tag { font-size: 12px; opacity: .65; }
+.home-hello { font-size: 15px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.home-hello span { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); opacity: .8; }
+.home-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 640px) { .home-grid { grid-template-columns: 1fr 1fr; } }
+.home-row { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); }
+.home-ic { width: 36px; height: 36px; border-radius: 10px; flex: 0 0 auto; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.home-lb { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; opacity: .6; }
+.home-val { font-size: 14px; font-weight: 800; overflow-wrap: anywhere; }
+.home-sub { display: block; font-size: 11px; font-weight: 600; opacity: .65; }
+/* v11.29: bulk upload tabs, scroll box and pages */
+.bt-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.bt-tabs::-webkit-scrollbar { display: none; }
+.bt-tab { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); background: var(--surface-2, rgba(255,255,255,.03)); }
+.bt-tab b { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.08); }
+.bt-tab.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.bt-scroll { max-height: 60vh; overflow: auto; border: 1px solid var(--line); border-radius: 12px; overscroll-behavior: contain; position: relative; }
+.bt-table { width: 100%; font-size: 12px; border-collapse: separate; border-spacing: 0; }
+.bt-table thead th { position: sticky; top: 0; z-index: 2; background: var(--surface, #0f172a); white-space: nowrap; }
+.bt-table td { vertical-align: top; max-width: 320px; overflow-wrap: anywhere; }
+.bt-row-on td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.bt-badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 800; white-space: nowrap; }
+.bt-success { background: rgba(16,185,129,.16); color: #6ee7b7; } .bt-failed { background: rgba(244,63,94,.16); color: #fda4af; }
+.bt-skip { background: rgba(245,158,11,.16); color: #fcd34d; } .bt-other { background: rgba(148,163,184,.16); color: #cbd5e1; }
+[data-theme="light"] .bt-success { color: #047857; } [data-theme="light"] .bt-failed { color: #be123c; } [data-theme="light"] .bt-skip { color: #b45309; } [data-theme="light"] .bt-other { color: #475569; }
+.bt-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; }
+.bt-pg { min-width: 30px; height: 30px; padding: 0 8px; border-radius: 8px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); }
+.bt-pg.on { border-color: var(--accent); color: var(--accent); } .bt-pg:disabled { opacity: .35; }
 /* v11.24: login screen design + animation */
 #login-screen.lg-screen { background: var(--lg-bg) !important; overflow-x: hidden; }
 #login-screen > .lg-bg { animation: none !important; position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
@@ -1528,6 +1563,7 @@ const APPSHEET_DATA_TYPES = [
 
 const MENU_GROUPS = ['Daily Work', 'CRM', 'Master', 'Data', 'Reports', 'History', 'Users', 'Settings'];
 const ALL_MODULES = [
+  { id: 'home', label: 'Home', group: 'Daily Work', icon: 'house' },
   { id: 'dashboard', label: 'Dashboard', group: 'Daily Work', icon: 'layout-dashboard' },
   { id: 'dashboard-2', label: 'Dashboard 2 (Follow-Up)', group: 'Daily Work', icon: 'activity' },
   { id: 'whatsapp-chat', label: 'WhatsApp Chat', group: 'CRM', icon: 'message-circle' },
@@ -2134,7 +2170,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.28.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.29.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   if (window.AndroidBridge || /AmbikaCRM-Android/.test(navigator.userAgent)) return 'android';
   if (location.hostname === '127.0.0.1' && location.port === '47811') return 'windows';
@@ -2155,6 +2191,20 @@ function pendingUpdate() {
   const w = state.webLatest;
   if (appPlatform() === 'web' && w && cmpVersion(w.version, APP_VERSION) > 0) return { version: w.version, notes: w.notes || 'New version of the web app', mandatory: false, web: true };
   return null;
+}
+// v11.29: every logged-in user is told to update (the App Updates page itself still needs its permission).
+function pendingUpdateForMe() { return state.session ? pendingUpdate() : null; }
+// Once per new version on this device: phone notification + an entry in the 🔔 list.
+function notifyUpdateOnce(r) {
+  if (!r || !state.session) return;
+  const me = getCurrentUserObj();
+  const key = 'ambika_upd_notified', mark = r.version + '|' + me.username;
+  try { if (localStorage.getItem(key) === mark) return; localStorage.setItem(key, mark); } catch (_) { return; }
+  const msg = `Please update to the new version ${r.version}.${r.mandatory ? ' This update is required.' : ''}`;
+  state.notifications = state.notifications || [];
+  state.notifications.unshift({ id: uid('N-UPD-'), timestamp: getNowFormatted(), type: 'APP_UPDATE', toUser: me.username, message: '⬇️ ' + msg, read: false, local: true });
+  saveState();
+  try { notifyUser('New version available', msg, 'home'); } catch (_) {}
 }
 async function checkWebVersion() {
   if (appPlatform() !== 'web' || !/^https?:$/.test(location.protocol)) return;
@@ -2187,8 +2237,9 @@ async function runAppUpdate() {
 }
 function renderUpdateBanner() {
   let bar = document.getElementById('update-banner');
-  const r = state.session ? pendingUpdate() : null;
+  const r = pendingUpdateForMe();
   const pf = appPlatform();
+  if (r) notifyUpdateOnce(r);
   const show = r && (r.mandatory || state.updateDismissed !== r.version);
   if (!show) { if (bar) bar.remove(); return; }
   if (!bar) { bar = document.createElement('div'); bar.id = 'update-banner'; document.body.appendChild(bar); }
@@ -2196,9 +2247,9 @@ function renderUpdateBanner() {
   bar.className = 'fixed left-1/2 -translate-x-1/2 bottom-20 lg:bottom-5 z-[60] w-[calc(100%-24px)] max-w-lg rounded-2xl shadow-2xl p-3 flex items-center gap-3 text-xs';
   bar.style.cssText = 'background:var(--surface);border:1px solid var(--accent);animation:amb-fade-up .3s ease-out both';
   bar.innerHTML = `<i data-lucide="download" class="w-5 h-5 shrink-0" style="color:var(--accent)"></i>
-    <div class="flex-1 min-w-0"><div class="font-bold">New version ${escapeHtml(r.version)} is available${r.mandatory ? ' — update required' : ''}</div>
+    <div class="flex-1 min-w-0"><div class="font-bold">Please update to the new version ${escapeHtml(r.version)}${r.mandatory ? ' — update required' : ''}</div>
     <div class="text-slate-400 truncate">${escapeHtml(String(r.notes || '').split('\n')[0] || 'Tap Update to get the latest app.')}</div></div>
-    ${link ? `<button type="button" onclick="runAppUpdate()" class="btn-primary !h-8 !px-3 shrink-0">Update</button>` : `<button type="button" onclick="navigate('app-updates')" class="btn !h-8 shrink-0">Details</button>`}
+    ${link ? `<button type="button" onclick="runAppUpdate()" class="btn-primary !h-8 !px-3 shrink-0">Update</button>` : (canAccess('app-updates', 'view') ? `<button type="button" onclick="navigate('app-updates')" class="btn !h-8 shrink-0">Details</button>` : '')}
     ${r.mandatory ? '' : `<button type="button" onclick="state.updateDismissed=${jsArg(r.version)}; saveState(); renderUpdateBanner();" class="icon-btn shrink-0" title="Later" aria-label="Later">✕</button>`}`;
   if (window.lucide) lucide.createIcons();
 }
@@ -2221,11 +2272,6 @@ function renderAppUpdates(el) {
           ${up ? `<div class="p-3 rounded-xl text-xs" style="border:1px solid var(--accent)">Version <b>${escapeHtml(up.version)}</b> is ready.
               <button type="button" onclick="runAppUpdate()" class="btn-primary w-full justify-center mt-2">Update now</button></div>`
             : `<div class="p-3 rounded-xl text-xs text-emerald-400" style="border:1px solid var(--line)">✓ You have the latest version.</div>`}
-          <div class="text-[11px] text-slate-500 space-y-1">
-            <div><b>Web / PWA:</b> Update reloads the app with the newest files from the website.</div>
-            <div><b>Android:</b> Update downloads the new APK. Open it to install over the old app (data stays).</div>
-            <div><b>Windows:</b> Update downloads the new EXE. Close the app and run the new EXE (data stays).</div>
-          </div>
         </div>
         ${can ? `<div class="glass-card rounded-2xl p-5">
           <div class="section-title mb-3 flex items-center gap-2"><i data-lucide="rocket" class="w-4 h-4"></i> Publish a new version</div>
@@ -2787,7 +2833,11 @@ function makeRolePerm(view, create, edit, del, exp) {
   return obj;
 }
 
+const SIDE_KEY = 'ambika_state_side', SIDE_PREFIX = '__state__:';
+const SIDE_NEVER = new Set(['session', 'cloudConfig', 'formSettings', 'permissions', 'userPermissions', 'currentModule', 'idPool', 'menuConfig', 'branding', 'biometricConfig', 'fieldSchemas']);
 let state = loadState();
+// v11.29: big lists that did not fit in localStorage live in IndexedDB; read them back now.
+setTimeout(() => { hydrateSideState(); }, 0);
 let chartInstances = [];
 let mapInstances = [];
 
@@ -2819,27 +2869,164 @@ function loadState() {
       if (!parsed.session && parsed.isLoggedIn !== undefined) merged.session = null; // v7 had no real login
       merged.permissions = migratePerms(merged.permissions);
       (merged.salespersons || []).forEach(x => { x.role = normRole(x.role); });
+      merged.currentModule = 'home';   // v11.29: the app always opens on Home
+      // v11.29: lists kept in IndexedDB start empty (no sample data) until hydrateSideState() reads them.
+      window._sidePlaceholders = {};
+      sideKeys().forEach(k => { if (!(k in parsed)) { merged[k] = Array.isArray(def[k]) ? [] : (def[k] && typeof def[k] === 'object' ? {} : def[k]); window._sidePlaceholders[k] = merged[k]; } });
       return merged;
     }
   } catch (e) { console.error('State load failed', e); }
   return getDefaultState();
 }
 
+// ---- v11.29: HOME — the first page after opening the app / logging in. Only this one window.
+// GPS for the Home page: one light watcher; remembers the last fix or the last error.
+const _homeGps = { started: false, at: 0, acc: 0, err: 0 };
+function homeGpsStart() {
+  if (_homeGps.started || !navigator.geolocation) return;
+  _homeGps.started = true;
+  try {
+    navigator.geolocation.watchPosition(
+      pos => { _homeGps.at = Date.now(); _homeGps.acc = Math.round(pos.coords.accuracy || 0); _homeGps.err = 0; },
+      e => { _homeGps.err = (e && e.code) || 2; },
+      { enableHighAccuracy: true, maximumAge: 30000, timeout: 30000 }
+    );
+  } catch (_) { _homeGps.err = 2; }
+}
+function homeGpsStatus() {
+  if (!navigator.geolocation) return ['Not available on this device', 'bad', 'map-pin-off'];
+  const fresh = _homeGps.at && Date.now() - _homeGps.at < 120000;
+  if (fresh) return [`On — accuracy ±${_homeGps.acc} m`, _homeGps.acc <= 50 ? 'ok' : 'warn', 'map-pin'];
+  if (_homeGps.err === 1) return ['Location permission is off — allow it in phone settings', 'bad', 'map-pin-off'];
+  if (_homeGps.err === 2) return ['GPS is off or no signal — turn on Location', 'bad', 'map-pin-off'];
+  return ['Searching for GPS…', 'warn', 'locate'];
+}
+function homeStatus() {
+  const cloud = isCloud(), online = navigator.onLine, cfg = state.cloudConfig || {};
+  const q = state.offlineQueue || [], failed = q.filter(x => x.failed).length;
+  const last = Math.max(cfg.lastSyncedTs || 0, cfg.lastPullTs || 0);
+  const busy = (typeof _syncPromise !== 'undefined' && !!_syncPromise) || (typeof _pullBusy !== 'undefined' && _pullBusy);
+  const conn = online ? ['Online', 'ok', 'wifi'] : ['Offline — no internet', 'bad', 'wifi-off'];
+  const cl = !cloud ? ['Not connected (demo mode)', 'warn', 'cloud-off']
+    : !online ? ['Waiting for internet', 'warn', 'cloud-off']
+    : busy ? ['Syncing…', 'accent', 'refresh-cw']
+    : failed ? [`${failed} not sent — tap Sync`, 'bad', 'alert-triangle']
+    : q.length ? [`${q.length} waiting to send`, 'warn', 'upload-cloud']
+    : ['Connected — all synced', 'ok', 'cloud'];
+  const lastTxt = last ? new Date(last).toLocaleString('en-IN', { timeZone: APP_TZ, day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true }) : 'never';
+  const gps = homeGpsStatus();
+  return { conn, cl, lastTxt, gps: gps.slice(0, 2).join('|'), gpsArr: gps };
+}
+function renderHome(main) {
+  homeGpsStart();
+  const u = getCurrentUserObj(), b = branding(), s = homeStatus();
+  const col = k => ({ ok: 'var(--ok, #10b981)', warn: 'var(--warn, #f59e0b)', bad: '#f43f5e', accent: 'var(--accent)' })[k];
+  const now = new Date();
+  const dateTxt = now.toLocaleDateString('en-IN', { timeZone: APP_TZ, weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+  const timeTxt = now.toLocaleTimeString('en-IN', { timeZone: APP_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+  const row = (icon, label, value, color) => `<div class="home-row"><span class="home-ic" style="${color ? `color:${color};background:color-mix(in srgb, ${color} 14%, transparent)` : ''}"><i data-lucide="${icon}" class="w-4 h-4"></i></span>
+    <div class="min-w-0"><div class="home-lb">${label}</div><div class="home-val" ${color ? `style="color:${color}"` : ''}>${value}</div></div></div>`;
+  main.innerHTML = `<div class="home-wrap"><div class="glass-card home-card">
+    <div class="home-head">
+      <div class="home-logo">${b.logo ? `<img src="${escapeHtml(safeImgSrc(b.logo))}" alt="" />` : escapeHtml((b.shortName || b.name || 'A').trim().charAt(0))}</div>
+      <div class="min-w-0"><div class="home-app">${escapeHtml(b.name)}</div><div class="home-tag">${escapeHtml(b.tagline || '')}</div></div>
+    </div>
+    <div class="home-hello">Welcome, <b>${escapeHtml(u.fullName || u.username)}</b><span>${escapeHtml(u.role || '')}</span></div>
+    <div class="home-grid">
+      ${row('user', 'User name', escapeHtml(u.fullName || u.username) + ` <span class="home-sub">@${escapeHtml(u.username)}</span>`)}
+      ${row('calendar', 'Date', `${escapeHtml(dateTxt)} <span class="home-sub" id="home-clock">${escapeHtml(timeTxt)}</span>`)}
+      ${row('smartphone', 'Application name', escapeHtml(b.name))}
+      ${row('badge-info', 'Application version', 'v' + escapeHtml(APP_VERSION))}
+      ${row(s.conn[2], 'Connection status', escapeHtml(s.conn[0]), col(s.conn[1]))}
+      ${row(s.cl[2], 'Cloud status', escapeHtml(s.cl[0]) + `<span class="home-sub">Last sync: ${escapeHtml(s.lastTxt)}</span>`, col(s.cl[1]))}
+      ${row(s.gpsArr[2], 'GPS status', escapeHtml(s.gpsArr[0]) + (_homeGps.at ? `<span class="home-sub">Last fix: ${escapeHtml(new Date(_homeGps.at).toLocaleTimeString('en-IN', { timeZone: APP_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }))}</span>` : ''), col(s.gpsArr[1]))}
+    </div>
+  </div></div>`;
+  if (window.lucide) lucide.createIcons();
+  clearInterval(window._homeTick);
+  window._homeTick = setInterval(() => {
+    if (state.currentModule !== 'home' || !document.getElementById('home-clock')) { clearInterval(window._homeTick); return; }
+    const sig = JSON.stringify(homeStatus());
+    if (window._homeSig && window._homeSig !== sig) { window._homeSig = sig; renderHome(document.getElementById('main-content')); return; }
+    window._homeSig = sig;
+    document.getElementById('home-clock').textContent = new Date().toLocaleTimeString('en-IN', { timeZone: APP_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+  }, 1000);
+}
+window.addEventListener('online', () => { if (state.currentModule === 'home' && state.session) renderCurrentModule(); });
+window.addEventListener('offline', () => { if (state.currentModule === 'home' && state.session) renderCurrentModule(); });
+
 let _lastStorageWarn = 0;
+// ---- v11.29: localStorage holds only ~5 MB. When the app data grows past it, the biggest lists
+// (ERP lists, audit log, sync queue, parties …) move to IndexedDB (the phone's big storage) one by one
+// until the rest fits. Their names are kept in localStorage 'ambika_state_side'.
+function sideKeys() { try { return JSON.parse(localStorage.getItem(SIDE_KEY) || '[]'); } catch (_) { return []; } }
+let _sideReady = !sideKeys().length;   // true once the moved lists are back in state
+let _sideTimer = null, _sideFail = false;
+function sideWriteSoon() {
+  clearTimeout(_sideTimer);
+  _sideTimer = setTimeout(async () => {
+    if (!_sideReady) return;
+    for (const k of sideKeys()) {
+      try { await idbPut('media', SIDE_PREFIX + k, state[k] === undefined ? null : state[k]); _sideFail = false; }
+      catch (e) {
+        if (!_sideFail) { _sideFail = true; showToast('Phone storage is really full — the latest change is NOT saved on this device. Free some phone space, then Sync.', 'error', 12000); }
+        return;
+      }
+    }
+  }, 600);
+}
+async function hydrateSideState() {
+  const keys = sideKeys();
+  if (!keys.length) { _sideReady = true; return; }
+  for (const k of keys) {
+    try {
+      const v = await idbGet('media', SIDE_PREFIX + k);
+      const ph = (window._sidePlaceholders || {})[k];
+      if (v === null || v === undefined) continue;
+      // A Cloud pull that already replaced the list wins; else put back what was saved (and anything added meanwhile).
+      if (ph === undefined || state[k] === ph) { state[k] = (Array.isArray(v) && Array.isArray(ph) && ph.length) ? ph.concat(v) : v; }
+    } catch (e) { console.warn('side load', k, e); }
+  }
+  _sideReady = true;
+  try { if (state.session && typeof renderCurrentModule === 'function' && document.getElementById('main-content')) { renderSidebar(); renderCurrentModule(); } } catch (e) { /* first paint not done yet */ }
+  try { updateSyncFooter(); updateNotificationBadge(); } catch (_) {}
+}
 function saveState() {
   if (_bulkDepth > 0) { _bulkDirty = true; return true; } // saved once when the bulk job ends
   let ok = true;
-  try {
-    const copy = Object.assign({}, state);
-    delete copy._prefillOutInNo; delete copy._prefillLedgerPartyId;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(copy));
-  } catch (e) {
-    ok = false;
-    if (Date.now() - _lastStorageWarn > 60000) {
-      _lastStorageWarn = Date.now();
-      showToast('Phone storage is full — latest change is NOT saved on this device. Connect to internet and Sync, or take a backup.', 'error', 12000);
+  const copy = Object.assign({}, state);
+  delete copy._prefillOutInNo; delete copy._prefillLedgerPartyId;
+  let side = sideKeys();
+  // Until the moved lists are read back, never write them (state still has empty stand-ins).
+  side.forEach(k => { delete copy[k]; });
+  let json = JSON.stringify(copy);
+  for (let tries = 0; ; tries++) {
+    try { localStorage.setItem(STORAGE_KEY, json); break; }
+    catch (e) {
+      // Move the biggest list out of localStorage and try again.
+      let big = null, size = 0;
+      Object.keys(copy).forEach(k => {
+        if (SIDE_NEVER.has(k) || !copy[k] || typeof copy[k] !== 'object') return;
+        const n = JSON.stringify(copy[k]).length;
+        if (n > size && n > 20000) { size = n; big = k; }
+      });
+      if (!big || tries > 25 || !_sideReady) {
+        ok = false;
+        if (Date.now() - _lastStorageWarn > 60000) {
+          _lastStorageWarn = Date.now();
+          showToast('Phone storage is full — latest change is NOT saved on this device. Connect to internet and Sync, or take a backup.', 'error', 12000);
+        }
+        break;
+      }
+      // The list goes to IndexedDB first; only then is it left out of localStorage.
+      try { localStorage.setItem(SIDE_KEY, JSON.stringify(side.concat([big]))); }
+      catch (_) { ok = false; showToast('Phone storage is full — latest change is NOT saved on this device. Free some phone space, then Sync.', 'error', 12000); break; }
+      side.push(big); delete copy[big];
+      idbPut('media', SIDE_PREFIX + big, state[big]).catch(() => showToast('Phone storage is really full — the latest change is NOT saved on this device.', 'error', 12000));
+      json = JSON.stringify(copy);
     }
   }
+  if (side.length) sideWriteSoon();
   updateSyncFooter();
   updateNotificationBadge();
   return ok;
@@ -2867,28 +3054,33 @@ function canAccess(moduleId, action = 'view') {
   if (!state.session || user.role === 'Guest') return false;
   // Admin always has full access (prevents an Admin locking themselves out).
   if (isAdminRole(user.role)) return true;
-  // Report pages use the permission of their form (IN Visit Report = IN Visit view).
-  if (REPORT_OF[moduleId]) return canAccess(REPORT_OF[moduleId], action === 'view' ? 'view' : action);
   // v11.26: every Settings page (themes, look, setup) is Admin only — Userwise permissions cannot open it.
   if (String(moduleId).startsWith('set-') || moduleId === 'settings') return false;
   if (action === 'edit' && editLocked(moduleId)) return false;
-  // A permission given to this user (Settings → Userwise) always wins.
+  return permFor(user, moduleId, action);
+}
+// v11.29: ONE rule for the app and for the Permissions screen — what is ticked is what the user gets.
+//  1. Userwise tick, 2. role tick, 3. built-in role default (only for the old modules).
+//  New modules, report pages, Pending OUT and App Updates have no default: Admin only until ticked.
+function permFor(user, moduleId, action) {
+  if (moduleId === 'home') return true;
+  const roleKey = normRole(user.role);
+  if (isAdminRole(roleKey)) return true;
+  if (String(moduleId).startsWith('set-') || moduleId === 'settings') return false;
   const uOver = userOverride(user.username, moduleId);
   if (uOver && uOver[action] !== undefined) return !!uOver[action];
-  const roleKey = normRole(user.role);
-  const rolePerms = state.permissions[roleKey] || state.permissions[user.role];
-  const defRolePerms = defaultPermissions()[roleKey] || defaultPermissions()[user.role] || {};
-  const p = (rolePerms && rolePerms[moduleId]) || defRolePerms[moduleId];
-  const roleSays = !!(p && p[action]);
-  if (['app-updates', 'dashboard-2', 'whatsapp-chat'].includes(moduleId) && (action === 'view' || action === 'create' || action === 'exp')) return true;
-  if (moduleId === 'master-book' && action === 'create') {
-    if (uOver && uOver.create !== undefined) return !!uOver.create;
-    return p && p.create !== undefined ? !!p.create : true;
-  }
-  if (moduleId === 'party-add') return roleSays || (action === 'view' ? canAccess('master-book', 'create') : canAccess('master-book', action));
-  if (moduleId === 'gst-lookup') return roleSays || (action === 'view' && (canAccess('master-book', 'create') || canAccess('broker-book', 'create')));
-  return roleSays;
+  const rp = (state.permissions[roleKey] || state.permissions[user.role] || {})[moduleId];
+  if (rp && rp[action] !== undefined) return !!rp[action];
+  if (REPORT_OF[moduleId] || PERM_ADMIN_FIRST[moduleId]) return false;
+  const d = (defaultPermissions()[roleKey] || defaultPermissions()[user.role] || {})[moduleId];
+  const defSays = !!(d && d[action]);
+  if (moduleId === 'master-book' && action === 'create') return d && d.create !== undefined ? !!d.create : true;
+  if (moduleId === 'party-add') return defSays || (action === 'view' ? permFor(user, 'master-book', 'create') : permFor(user, 'master-book', action));
+  if (moduleId === 'gst-lookup') return defSays || (action === 'view' && (permFor(user, 'master-book', 'create') || permFor(user, 'broker-book', 'create')));
+  return defSays;
 }
+// Pages added after the first release: nobody but Admin sees them until Admin ticks them.
+const PERM_ADMIN_FIRST = { 'app-updates': 1, 'dashboard-2': 1, 'whatsapp-chat': 1 };
 // Userwise permission of one module (username compared without upper/lower case).
 function userOverride(username, moduleId) {
   const all = state.userPermissions || {};
@@ -3242,7 +3434,7 @@ async function completeLogin(user, token, pin, method) {
   state.activeUser = user.fullName;
   state.locked = false;
   state.lastActivity = Date.now();
-  if (!canAccess(state.currentModule, 'view')) state.currentModule = 'dashboard';
+  state.currentModule = 'home';   // v11.29: every login opens Home
   saveState();
   closeLoginScreen();
   renderUserSwitcher();
@@ -3291,7 +3483,7 @@ document.addEventListener('DOMContentLoaded', () => { try { window.AndroidBridge
 window.androidBack = function () {
   const m = document.getElementById('app-modal');
   if (m && !m.classList.contains('hidden')) { closeModal(); return true; }
-  if (state.session && state.currentModule !== 'dashboard') { navigate('dashboard'); return true; }
+  if (state.session && state.currentModule !== 'home') { navigate('home'); return true; }
   return false;
 };
 function closeModal() {
@@ -3679,6 +3871,7 @@ async function commitEntryUpload() {
     state[def.coll].unshift(rec);
     enqueueSync(sheet, rec);
   });
+  bulkLogSave(def.title, entryUp.fileName, entryUp.plan, entryCols(sheet), new Set(todo));
   recordAudit(sheet, 'BULK_IMPORT', entryUp.fileName, `Bulk upload ${def.title}: ${res.done} added from ${entryUp.fileName}`, null, null);
   entryUp.plan = null;
   saveState();
@@ -3687,6 +3880,7 @@ async function commitEntryUpload() {
   if (isCloud()) syncOfflineQueue(true);
   renderCurrentModule();
 }
+function entryCols(sheet) { return [['Row', x => x.row]].concat(stdCols(sheet).slice(0, 6).map(c => [c.label, x => (x.rec || {})[c.key] || ''])); }
 function entryUploadCardHtml() {
   if (!isAdmin()) return '';
   const sheet = entryUp.sheet;
@@ -3702,9 +3896,8 @@ function entryUploadCardHtml() {
       <label class="btn-primary h-9 px-3 rounded-lg text-[12px] font-bold flex items-center cursor-pointer">Choose Excel / CSV<input type="file" accept=".csv,.xlsx" class="hidden" onchange="handleEntryFile(this)" /></label>
     </div>
     ${plan ? `<div class="text-xs"><b>${escapeHtml(entryUp.fileName)}</b>: ${cnt('new')} new · ${cnt('skip')} skipped</div>
-      ${plan.filter(p => p.action === 'skip').slice(0, 8).map(p => `<div class="text-[11px] text-amber-300">Row ${p.row}: ${escapeHtml(p.note)}</div>`).join('')}
-      <div class="overflow-x-auto max-h-64"><table class="tbl"><thead><tr><th>Row</th>${stdCols(sheet).slice(0, 8).map(c => `<th>${escapeHtml(c.label)}</th>`).join('')}</tr></thead>
-        <tbody>${plan.filter(p => p.action === 'new').slice(0, 20).map(p => `<tr><td>${p.row}</td>${stdCols(sheet).slice(0, 8).map(c => `<td>${escapeHtml(String(p.rec[c.key] || ''))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+      ${bulkTabsHtml('entry-' + sheet, STD_COLS[sheet].title + ' — ' + entryUp.fileName, plan, entryCols(sheet))}
+
       <div class="flex gap-2"><button type="button" onclick="commitEntryUpload()" class="btn-primary h-9 px-4 rounded-lg text-[12px] font-bold" ${cnt('new') ? '' : 'disabled'}>Add ${cnt('new')} entries</button>
         <button type="button" onclick="entryUp.plan=null; renderCurrentModule();" class="btn !h-9">Cancel</button></div>` : ''}
   </div>`;
@@ -4520,7 +4713,7 @@ async function bulkEach(title, list, fn, opts = {}) {
   try {
     for (let i = 0; i < arr.length; i++) {
       try { await fn(arr[i], i); out.done++; }
-      catch (e) { out.errors++; if (!out.firstError) out.firstError = String((e && e.message) || e); }
+      catch (e) { out.errors++; const m = String((e && e.message) || e); if (!out.firstError) out.firstError = m; if (arr[i] && typeof arr[i] === 'object') { try { arr[i].__err = m; } catch (_) {} } }
       // give the screen a breath every ~30 ms (or every `chunk` rows)
       if ((i + 1) % chunk === 0 || performance.now() - t > 30) { pb.set(i + 1); await yieldUI(); t = performance.now(); }
     }
@@ -4890,7 +5083,7 @@ function updateSyncFooter() {
     : pending ? [`${pending} pending`, 'warn', 'upload-cloud']
     : ['Synced', 'ok', 'check'];
   const col = { ok: 'var(--ok)', warn: 'var(--warn)', bad: '#f43f5e', accent: 'var(--accent)' }[pill[1]];
-  const up = state.session ? pendingUpdate() : null;
+  const up = pendingUpdateForMe();
   const sig = [pill[0], clock(last), cloud && online ? leftTxt : '', up ? up.version : '', state.theme, isAdmin() ? 'A' : 'U'].join('|');
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
@@ -5023,7 +5216,7 @@ function getMenuModules() {
     id: m.id, icon: m.icon,
     label: (cfg.labels && cfg.labels[m.id]) || m.label,
     group: (cfg.groups && cfg.groups[m.id]) || m.group,
-    hidden: m.id !== 'set-menu' && m.id !== 'dashboard' && (!!(cfg.hidden && cfg.hidden[m.id]) ||
+    hidden: m.id !== 'set-menu' && m.id !== 'dashboard' && m.id !== 'home' && (!!(cfg.hidden && cfg.hidden[m.id]) ||
       !!(cfg.roleHidden && cfg.roleHidden[getCurrentUserObj().role] && cfg.roleHidden[getCurrentUserObj().role][m.id] && !isAdminRole(getCurrentUserObj().role)))
   }));
 }
@@ -5278,6 +5471,7 @@ function navigate(moduleId, subTab = null) {
 function renderCurrentModule() {
   destroyVisuals();
   const titles = {
+    'home': ['Home', 'Welcome'],
     'dashboard': ['Dashboard', 'Today at a glance'],
     'tour-plan': ['Tour Plan', 'Who goes where, and when'],
     'in-visit': ['IN Visit', 'Check in at a party with GPS'],
@@ -5318,8 +5512,9 @@ function renderCurrentModule() {
   const main = document.getElementById('main-content');
   main.dataset.module = state.currentModule;
   if (!state.session) { main.innerHTML = ''; return; }
-  if (!canAccess(state.currentModule, 'view')) state.currentModule = 'dashboard';
+  if (!canAccess(state.currentModule, 'view')) state.currentModule = 'home';
   switch (state.currentModule) {
+    case 'home': renderHome(main); break;
     case 'dashboard': renderDashboard(main); break;
     case 'dashboard-2': renderDashboard2(main); break;
     case 'whatsapp-chat': renderWhatsAppChat(main); break;
@@ -6556,15 +6751,17 @@ async function grpImportFile(kind, input) {
   rows.map(H).forEach((o, i) => {
     if (!o.GROUP_NAME && !o.GROUP_APP_ID && !o.GROUP_ERP_ID) return;
     const it = (o.MEMBER_APP_ID || o.MEMBER_ERP_ID || o.MEMBER_NAME || o.APP_ID || o.ERP_ID || o.NAME) ? findItem(o) : null;
-    if ((o.MEMBER_APP_ID || o.MEMBER_ERP_ID || o.MEMBER_NAME) && !it) missing.push(`Row ${i + 2}: ${o.MEMBER_APP_ID || o.MEMBER_ERP_ID || o.MEMBER_NAME}`);
-    plan.push({ o, it });
+    const wantMember = !!(o.MEMBER_APP_ID || o.MEMBER_ERP_ID || o.MEMBER_NAME);
+    if (wantMember && !it) missing.push(`Row ${i + 2}: ${o.MEMBER_APP_ID || o.MEMBER_ERP_ID || o.MEMBER_NAME}`);
+    plan.push({ o, it, row: i + 2, action: wantMember && !it ? 'invalid' : 'new', note: wantMember && !it ? 'Member not found (App ID / ERP ID / name)' : '' });
   });
   if (!plan.length) { showToast('No group rows found. Use the template columns.', 'error', 7000); return; }
   const gKeys = new Set(plan.map(p => p.o.GROUP_APP_ID || p.o.GROUP_ERP_ID || p.o.GROUP_NAME));
   confirmAction('Import groups?', `${gKeys.size} group(s), ${plan.filter(p => p.it).length} member row(s).${missing.length ? ` ${missing.length} member(s) not found: ${missing.slice(0, 5).join('; ')}${missing.length > 5 ? '…' : ''}` : ''}`, () => {
     let made = 0, upd = new Set(), added = 0;
     const touched = new Set();
-    plan.forEach(({ o, it }) => {
+    plan.forEach(pl => {
+      const { o, it } = pl;
       let g = (o.GROUP_APP_ID && grpList(kind).find(x => normStrict(x.groupId) === normStrict(o.GROUP_APP_ID)))
         || (o.GROUP_ERP_ID && grpList(kind).find(x => x.erpGroupId && normStrict(x.erpGroupId) === normStrict(o.GROUP_ERP_ID)))
         || (o.GROUP_NAME && grpList(kind).find(x => normStrict(x.groupName) === normStrict(o.GROUP_NAME)));
@@ -6579,13 +6776,18 @@ async function grpImportFile(kind, input) {
       if (o.GROUP_ERP_NAME) g.erpGroupName = o.GROUP_ERP_NAME.toUpperCase();
       if (kind === 'party' && o.GROUP_TYPE) g.groupType = /sales|sp/i.test(o.GROUP_TYPE) ? GRP_SP : GRP_OWNER;
       if (kind === 'party' && o.SALES_PERSON) { const sp = findSalesperson ? findSalesperson(o.SALES_PERSON) : null; g.salesPerson = sp ? sp.fullName : o.SALES_PERSON.toUpperCase(); }
-      if (it && !grpMembers(kind, g).includes(D.key(it))) { grpAdd(kind, g, D.key(it)); added++; }
+      if (it && !grpMembers(kind, g).includes(D.key(it))) { grpAdd(kind, g, D.key(it)); added++; pl.result = 'success'; pl.note = 'Added to ' + g.groupId; }
+      else if (it) { pl.result = 'skip'; pl.note = 'Already in ' + g.groupId; }
+      else if (pl.action !== 'invalid') { pl.result = 'other'; pl.note = 'Group row only (no member)'; }
       touched.add(g);
     });
     touched.forEach(g => { grpSync(kind, g); grpMembers(kind, g).forEach(k => grpStamp(kind, k)); });
     saveState();
     showToast(`Groups imported: ${made} new, ${upd.size} updated, ${added} members added.${missing.length ? ` ${missing.length} not found.` : ''}`, missing.length ? 'warn' : 'success', 8000);
+    const gCols = [['Row', x => x.row], ['Group', x => x.o.GROUP_NAME || x.o.GROUP_APP_ID || x.o.GROUP_ERP_ID], ['Member', x => x.o.MEMBER_APP_ID || x.o.MEMBER_ERP_ID || x.o.MEMBER_NAME || ''], ['Matched', x => x.it ? D.name(x.it) : '']];
+    const lg = bulkLogSave(D.label + ' groups', f.name, plan, gCols, null);
     renderCurrentModule();
+    bulkResultModal(lg.id, D.label + ' groups — ' + f.name, plan, gCols);
   }, 'Import');
 }
 
@@ -6972,7 +7174,9 @@ function ppImportRun() {
   let added = 0, updated = 0;
   const m = idMastersLocal();
   const fyH = _ppImp.heads.find(h => map[h] === 'fySales');
+  const ppPlan = []; let rowNo = 1;
   _ppImp.rows.forEach(raw => {
+    rowNo++;
     const r = {};
     _ppImp.heads.forEach(h => {
       const k = map[h]; if (!k) return;
@@ -6982,7 +7186,7 @@ function ppImportRun() {
       else v = String(v === undefined ? '' : v).trim();
       r[k] = v;
     });
-    if (!String(r.partyName || '').trim()) return;
+    if (!String(r.partyName || '').trim()) { ppPlan.push({ row: rowNo, action: 'skip', note: 'No party name', name: '', erp: r.erpPartyId || '' }); return; }
     if (fyH) r.fyLabel = String(fyH).trim();
     const key = r.erpPartyId || (normStrict(r.partyName) + '-' + normStrict(r.city));
     r.id = 'PP-' + String(key).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
@@ -6990,9 +7194,13 @@ function ppImportRun() {
     if (link.p) { r.partyId = link.p.partyId; r.linkHow = link.how; } else { r.partyId = ''; r.linkHow = 'Not linked'; }
     idFill(r, false, m);
     r.importedAt = now; r.importFile = _ppImp.name;
+    ppPlan.push({ row: rowNo, action: byId[r.id] ? 'update' : 'new', result: r.partyId ? 'success' : 'other', note: r.partyId ? r.linkHow : 'Saved, but not linked to an app party', name: r.partyName, erp: r.erpPartyId || '', app: r.partyId || '' });
     if (byId[r.id]) { Object.assign(byId[r.id], r); updated++; } else { partyProfiles().push(r); byId[r.id] = r; added++; }
     enqueueSync('Party_Profile', Object.assign({}, r));
   });
+  const ppCols = [['Row', x => x.row], ['Party', x => x.name], ['ERP ID', x => x.erp], ['App ID', x => x.app || '']];
+  const ppLog = bulkLogSave('Party Business Profile', _ppImp.name, ppPlan, ppCols, null);
+  setTimeout(() => bulkResultModal(ppLog.id, 'Party Business Profile — ' + ppLog.fileName, ppPlan, ppCols), 50);
   saveState();
   _ppImp = null;
   showToast(`Party profile imported: ${added} new, ${updated} updated.${isCloud() ? ' Sending to Cloud server in the background.' : ''}`, 'success', 7000);
@@ -10460,14 +10668,7 @@ function renderUserDetail(box, sp) {
   if (window.lucide) lucide.createIcons();
 }
 // What a given user (not the signed-in one) may do in a module.
-function canAccessAs(sp, moduleId, action) {
-  const role = normRole(sp.role);
-  if (isAdminRole(role)) return true;
-  const o = userOverride(sp.username, moduleId);
-  if (o && o[action] !== undefined) return !!o[action];
-  const p = (state.permissions[role] || {})[moduleId] || ((defaultPermissions()[role] || {})[moduleId]);
-  return !!(p && p[action]);
-}
+function canAccessAs(sp, moduleId, action) { return permFor(sp, moduleId, action); }
 function adminCountExcluding(id) {
   return state.salespersons.filter(s => isAdminRole(s.role) && s.status !== 'Inactive' && s.id !== id).length;
 }
@@ -11143,6 +11344,136 @@ function renderPartyProfile(el) {
   `;
 }
 
+// ============================================================================
+// v11.29 — ONE VIEWER FOR EVERY BULK UPLOAD: All | Success | Failed | Skip | Other tabs, search,
+// pages (no endless list), its own scroll box with a fixed header. Plus the Bulk Upload Log
+// (sheet Bulk_Upload_Log = one line per upload, Bulk_Upload_Rows = every row with its result).
+// ============================================================================
+const BULK_TABS = [['all', 'All', 'text-white'], ['success', 'Success', 'text-emerald-300'], ['failed', 'Failed', 'text-rose-300'], ['skip', 'Skip', 'text-amber-300'], ['other', 'Other', 'text-slate-300']];
+const BULK_OK = new Set(['new', 'update', 'link', 'ok', 'add', 'done']);
+const BULK_FAIL = new Set(['no-party', 'no-user', 'error', 'invalid', 'failed']);
+const BULK_SKIP = new Set(['skip', 'same']);
+function bulkBucket(x) {
+  if (x.__err) return 'failed';
+  if (x.result) return x.result;
+  const a = String(x.action || '');
+  return BULK_OK.has(a) ? 'success' : BULK_FAIL.has(a) ? 'failed' : BULK_SKIP.has(a) ? 'skip' : 'other';
+}
+const _bt = {};      // view state per viewer: { tab, page, q, size }
+const _btArgs = {};  // what each viewer shows
+function _btCellText(c, x) { try { const v = c[1](x); return String(v === undefined || v === null ? '' : v).replace(/<[^>]+>/g, ''); } catch (_) { return ''; } }
+function _btRows(key) {
+  const a = _btArgs[key], st = _bt[key];
+  const q = normStrict(st.q || '');
+  return a.plan.filter(x => (st.tab === 'all' || bulkBucket(x) === st.tab) &&
+    (!q || normStrict(a.cols.map(c => _btCellText(c, x)).join(' ') + ' ' + (x.__err || x.note || '')).includes(q)));
+}
+function _btBodyHtml(key) {
+  const a = _btArgs[key], st = _bt[key];
+  const rows = _btRows(key);
+  const pages = Math.max(1, Math.ceil(rows.length / st.size));
+  if (st.page >= pages) st.page = pages - 1;
+  const from = st.page * st.size, part = rows.slice(from, from + st.size);
+  const cols = a.cols.filter(c => !['Row', 'Action', 'Note', 'Result'].includes(c[0]));
+  const badge = b => { const t = BULK_TABS.find(x => x[0] === b) || BULK_TABS[4]; return `<span class="bt-badge bt-${b}">${t[1]}</span>`; };
+  const pg = n => `<button type="button" class="bt-pg ${n === st.page ? 'on' : ''}" onclick="bulkTabGo(${jsArg(key)}, ${n})">${n + 1}</button>`;
+  const nums = [];
+  for (let i = 0; i < pages; i++) if (i < 2 || i >= pages - 2 || Math.abs(i - st.page) <= 1) nums.push(i); else if (nums[nums.length - 1] !== -1) nums.push(-1);
+  return `<div class="bt-scroll"><table class="tbl bt-table"><thead><tr><th>Row</th><th>Status</th>${cols.map(c => `<th>${escapeHtml(c[0])}</th>`).join('')}<th>Action</th><th>Reason / note</th></tr></thead>
+    <tbody>${part.length ? part.map(x => `<tr><td>${escapeHtml(String(x.row || ''))}</td><td>${badge(bulkBucket(x))}</td>${cols.map(c => `<td>${escapeHtml(_btCellText(c, x))}</td>`).join('')}<td class="text-slate-400">${escapeHtml(String(x.action || ''))}</td><td class="${x.__err ? 'text-rose-300' : 'text-slate-300'}">${escapeHtml(String(x.__err || x.note || ''))}</td></tr>`).join('')
+      : `<tr><td colspan="${cols.length + 4}" class="text-center text-slate-500 py-6">No rows here.</td></tr>`}</tbody></table></div>
+    <div class="bt-pager">
+      <span class="text-[11px] text-slate-400">${rows.length ? `${from + 1}–${Math.min(from + st.size, rows.length)} of ${rows.length.toLocaleString('en-IN')}` : '0 rows'}</span>
+      <span class="flex items-center gap-1 flex-wrap">
+        <button type="button" class="bt-pg" ${st.page ? '' : 'disabled'} onclick="bulkTabGo(${jsArg(key)}, ${st.page - 1})">‹</button>
+        ${nums.map(n => n === -1 ? '<span class="text-slate-500 px-1">…</span>' : pg(n)).join('')}
+        <button type="button" class="bt-pg" ${st.page < pages - 1 ? '' : 'disabled'} onclick="bulkTabGo(${jsArg(key)}, ${st.page + 1})">›</button>
+      </span>
+      <select class="input-dark !h-8 !w-24 text-[11px]" data-no-search onchange="_bt[${jsArg(key)}].size=Number(this.value); _bt[${jsArg(key)}].page=0; bulkTabRefresh(${jsArg(key)}, true)">${[25, 50, 100, 200].map(n => `<option value="${n}" ${n === st.size ? 'selected' : ''}>${n} / page</option>`).join('')}</select>
+    </div>`;
+}
+// title, plan (rows with row / action / note), cols [[label, x => text]], opts { done: true after import, note }
+function bulkTabsHtml(key, title, plan, cols, opts = {}) {
+  _btArgs[key] = { title, plan, cols, opts };
+  const st = _bt[key] || (_bt[key] = { tab: 'all', page: 0, q: '', size: 50 });
+  const cnt = { all: plan.length, success: 0, failed: 0, skip: 0, other: 0 };
+  plan.forEach(x => { cnt[bulkBucket(x)]++; });
+  return `<div class="glass-card p-4 space-y-3 bt-wrap" id="bt-${escapeHtml(key)}">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div><div class="section-title">${escapeHtml(title)}</div>${opts.note ? `<div class="text-[11px] text-slate-400">${opts.note}</div>` : ''}
+        ${opts.done ? '' : '<div class="text-[11px] text-slate-500">Before import: Success = will be added / updated.</div>'}</div>
+      <button type="button" class="btn !h-8 text-xs" onclick="bulkTabExport(${jsArg(key)})"><i data-lucide="download" class="w-3.5 h-3.5"></i>Export this tab</button>
+    </div>
+    <div class="bt-tabs">${BULK_TABS.map(t => `<button type="button" class="bt-tab ${st.tab === t[0] ? 'on' : ''}" onclick="bulkTabSet(${jsArg(key)}, '${t[0]}')"><span class="${t[2]}">${t[1]}</span> <b>${cnt[t[0]].toLocaleString('en-IN')}</b></button>`).join('')}</div>
+    <input type="search" class="input-dark !h-9 text-xs" placeholder="Search in these rows…" value="${escapeHtml(st.q)}" oninput="clearTimeout(window.__btT); const v=this.value; window.__btT=setTimeout(() => { _bt[${jsArg(key)}].q=v; _bt[${jsArg(key)}].page=0; bulkTabRefresh(${jsArg(key)}, true); }, 250)" />
+    <div id="bt-${escapeHtml(key)}-body">${_btBodyHtml(key)}</div>
+  </div>`;
+}
+function bulkTabRefresh(key, bodyOnly) {
+  const a = _btArgs[key]; if (!a) return;
+  if (bodyOnly) { const b = document.getElementById('bt-' + key + '-body'); if (b) { b.innerHTML = _btBodyHtml(key); return; } }
+  const el = document.getElementById('bt-' + key);
+  if (el) { el.outerHTML = bulkTabsHtml(key, a.title, a.plan, a.cols, a.opts); if (window.lucide) lucide.createIcons(); }
+}
+function bulkTabSet(key, tab) { _bt[key].tab = tab; _bt[key].page = 0; bulkTabRefresh(key); }
+function bulkTabGo(key, n) { _bt[key].page = Math.max(0, n); bulkTabRefresh(key, true); const el = document.querySelector('#bt-' + key + ' .bt-scroll'); if (el) el.scrollTop = 0; }
+function bulkTabExport(key) {
+  const a = _btArgs[key]; if (!a) return;
+  const rows = _btRows(key).map(x => { const o = { Row: x.row || '', Status: bulkBucket(x) }; a.cols.forEach(c => { if (!['Row', 'Action', 'Note', 'Result'].includes(c[0])) o[c[0]] = _btCellText(c, x); }); o.Action = x.action || ''; o['Reason / note'] = x.__err || x.note || ''; return o; });
+  if (!rows.length) { showToast('No rows in this tab.', 'info'); return; }
+  exportToCSV(`${String(a.title).replace(/[^A-Za-z0-9]+/g, '_')}_${_bt[key].tab}.csv`, rows);
+}
+
+// ---- Bulk Upload Log ----
+function bulkLogs() { return state.bulkLogs || (state.bulkLogs = []); }
+// Result of an import outside the Bulk Upload page: the same tabs in a pop-up.
+function bulkResultModal(logId, title, plan, cols) {
+  openModal('Upload result', bulkTabsHtml('res-' + logId, title, plan, cols, { done: true, note: 'Also saved in Bulk Upload → Bulk Upload Log.' }));
+  if (window.lucide) lucide.createIcons();
+}
+// After an import: mark what was done, keep the log on this device and send it to the Cloud server.
+function bulkLogSave(module, fileName, plan, cols, doneSet) {
+  plan.forEach(x => { if (!x.__err && doneSet && doneSet.has(x)) x.result = 'success'; });
+  const detailCols = cols.filter(c => !['Row', 'Action', 'Note', 'Result'].includes(c[0])).slice(0, 5);
+  const rows = plan.map(x => ({ row: x.row || '', status: bulkBucket(x), action: String(x.action || ''), detail: detailCols.map(c => _btCellText(c, x)).join(' | '), note: String(x.__err || x.note || '') }));
+  const cnt = { success: 0, failed: 0, skip: 0, other: 0 };
+  rows.forEach(r => { cnt[r.status]++; });
+  const log = { id: uid('BL-'), at: getNowFormatted(), tsIso: nowIso(), user: myName(), module, fileName: fileName || '', total: rows.length,
+    success: cnt.success, failed: cnt.failed, skip: cnt.skip, other: cnt.other, columns: detailCols.map(c => c[0]).join(' | ') };
+  const list = bulkLogs();
+  list.unshift(Object.assign({}, log, { rows }));
+  list.slice(20).forEach(l => { delete l.rows; });   // rows of the 20 newest uploads stay on this device
+  if (list.length > 200) list.length = 200;
+  enqueueSync('Bulk_Upload_Log', log);
+  rows.forEach((r, i) => enqueueSync('Bulk_Upload_Rows', Object.assign({ id: log.id + '-' + (i + 1), logId: log.id, module, fileName: log.fileName }, r)));
+  window._bulkLogOpen = log.id;
+  saveState();
+  return log;
+}
+function bulkLogCardHtml() {
+  const local = bulkLogs();
+  const seen = new Set(local.map(l => l.id));
+  const all = local.concat((state.bulkLogServer || []).filter(l => !seen.has(l.id))).sort((a, b) => String(b.tsIso || '').localeCompare(String(a.tsIso || '')));
+  const open = all.find(l => l.id === window._bulkLogOpen);
+  const pageSize = 10, page = window._bulkLogPage || 0, pages = Math.max(1, Math.ceil(all.length / pageSize));
+  const part = all.slice(page * pageSize, page * pageSize + pageSize);
+  const n = (v, c) => `<span class="${c} font-bold">${Number(v || 0).toLocaleString('en-IN')}</span>`;
+  return `<div class="glass-card p-5 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2"><div><div class="section-title">Bulk Upload Log</div>
+      <div class="text-[11px] text-slate-400">Every bulk upload: who, when, which file and how many rows were Success / Failed / Skip / Other. Cloud server sheets: Bulk_Upload_Log and Bulk_Upload_Rows.</div></div>
+      ${all.length ? `<button type="button" class="btn !h-8 text-xs" onclick="exportToCSV('Bulk_Upload_Log.csv', (state.bulkLogs || []).concat(state.bulkLogServer || []).map(l => ({ Time: l.at, User: l.user, Upload: l.module, File: l.fileName, Total: l.total, Success: l.success, Failed: l.failed, Skip: l.skip, Other: l.other })))"><i data-lucide="download" class="w-3.5 h-3.5"></i>Export log</button>` : ''}</div>
+    ${all.length ? `<div class="bt-scroll !max-h-[360px]"><table class="tbl bt-table"><thead><tr><th>Time</th><th>User</th><th>Upload</th><th>File</th><th>Total</th><th>Success</th><th>Failed</th><th>Skip</th><th>Other</th><th></th></tr></thead><tbody>
+      ${part.map(l => `<tr class="${open && open.id === l.id ? 'bt-row-on' : ''}"><td class="whitespace-nowrap">${escapeHtml(l.at || '')}</td><td>${escapeHtml(l.user || '')}</td><td>${escapeHtml(l.module || '')}</td><td class="max-w-[200px] truncate" title="${escapeHtml(l.fileName || '')}">${escapeHtml(l.fileName || '')}</td>
+        <td>${n(l.total, 'text-white')}</td><td>${n(l.success, 'text-emerald-300')}</td><td>${n(l.failed, 'text-rose-300')}</td><td>${n(l.skip, 'text-amber-300')}</td><td>${n(l.other, 'text-slate-300')}</td>
+        <td>${l.rows ? `<button type="button" class="btn !h-7 text-[11px]" onclick="window._bulkLogOpen=${open && open.id === l.id ? "''" : jsArg(l.id)}; renderCurrentModule()">${open && open.id === l.id ? 'Close' : 'View rows'}</button>` : '<span class="text-[10px] text-slate-500">rows in Cloud sheet</span>'}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${pages > 1 ? `<div class="bt-pager"><span class="text-[11px] text-slate-400">Page ${page + 1} of ${pages}</span><span class="flex gap-1"><button type="button" class="bt-pg" ${page ? '' : 'disabled'} onclick="window._bulkLogPage=${page - 1}; renderCurrentModule()">‹</button><button type="button" class="bt-pg" ${page < pages - 1 ? '' : 'disabled'} onclick="window._bulkLogPage=${page + 1}; renderCurrentModule()">›</button></span></div>` : ''}`
+    : '<div class="text-xs text-slate-500 py-3">No bulk upload yet.</div>'}
+    ${open && open.rows ? bulkTabsHtml('log-' + open.id, `${open.module} — ${open.fileName}`, open.rows.map(r => ({ row: r.row, result: r.status, action: r.action, note: r.note, detail: r.detail })),
+      [[open.columns || 'Details', x => x.detail]], { done: true, note: `${escapeHtml(open.at)} by ${escapeHtml(open.user)}` }) : ''}
+  </div>`;
+}
+
 let erpParsedRows = [];
 // ============================================================================
 // BULK UPLOAD — "Import Master" (ERP ledger export) and "Alloted party" Excel files
@@ -11248,6 +11579,7 @@ function commitMastersUpload() {
         added++;
       }
     });
+    bulkLogSave(def.label, fileName, plan, mastersCols(kind), new Set(todo));
     recordAudit(kind === 'broker' ? 'Broker_Book' : 'Location_Book', 'IMPORT', fileName, `${def.label} upload ${fileName}: ${added} new, ${updated} updated`, null, null);
     saveState();
     bulkResult = `✓ <b>${escapeHtml(fileName)}</b> (${def.label}): ${added} new${updated ? `, ${updated} updated` : ''}${res.errors ? `, ${res.errors} rows had a problem (${escapeHtml(res.firstError)})` : ''}.${isCloud() ? ' Sending to Cloud server in the background.' : ''}`;
@@ -11276,15 +11608,14 @@ function mastersUploadCardHtml() {
       <div class="flex gap-2"><button type="button" onclick="commitMastersUpload()" class="btn-primary" ${c.new || c.update ? '' : 'disabled'}>Import now</button><button type="button" onclick="mastersUp=null; renderCurrentModule();" class="btn">Clear</button></div>` : ''}
   </div>`;
 }
+function mastersCols(kind) {
+  return kind === 'broker'
+    ? [['Row', x => x.row], ['Broker', x => x.name], ['Contact', x => x.mobile], ['State', x => x.state], ['ERP ID', x => x.erpId]]
+    : [['Row', x => x.row], ['State', x => x.state], ['City', x => x.city], ['Area', x => x.area], ['Pincode', x => x.pincode]];
+}
 function mastersPreviewHtml() {
   if (!mastersUp) return '';
-  const cols = mastersUp.kind === 'broker'
-    ? [['Row', x => x.row], ['Broker', x => x.name], ['Contact', x => x.mobile], ['State', x => x.state], ['ERP ID', x => x.erpId], ['Action', x => x.action], ['Note', x => x.note]]
-    : [['Row', x => x.row], ['State', x => x.state], ['City', x => x.city], ['Area', x => x.area], ['Pincode', x => x.pincode], ['Action', x => x.action], ['Note', x => x.note]];
-  const rows = mastersUp.plan.slice(0, 300);
-  return `<div class="glass-card p-4"><div class="section-title mb-2">${escapeHtml(MASTER_UP_DEF[mastersUp.kind].label)} preview${mastersUp.plan.length > 300 ? ` (first 300 of ${mastersUp.plan.length})` : ''}</div>
-    <div class="overflow-x-auto"><table class="tbl"><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead>
-    <tbody>${rows.map(x => `<tr>${cols.map(c => `<td>${escapeHtml(String(c[1](x) ?? ''))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`;
+  return bulkTabsHtml('masters-' + mastersUp.kind, `${MASTER_UP_DEF[mastersUp.kind].label} preview — ${mastersUp.fileName}`, mastersUp.plan, mastersCols(mastersUp.kind));
 }
 
 
@@ -11424,16 +11755,22 @@ function renderErpImport(el) {
       ${mastersUploadCardHtml()}
       ${entryUploadCardHtml()}
       ${mastersPreviewHtml()}
-      ${bulkMaster ? bulkPreviewHtml('Party master preview', bulkMaster.plan, [['Row', x => x.row], ['ERP ID', x => x.erpId], ['Name', x => x.name], ['City', x => x.city], ['Type', x => x.type], ['Action', x => bulkActionBadge(x.action)], ['Note', x => x.note || '']]) : ''}
-      ${bulkAllot ? bulkPreviewHtml('Allotment preview', bulkAllot.plan, [['Row', x => x.row], ['Salesperson', x => x.spName], ['ERP ID', x => x.erpId], ['Party', x => x.party ? x.party.partyName : ''], ['Action', x => bulkActionBadge(x.action)], ['Note', x => x.note || '']]) : ''}
+      ${bulkMaster ? bulkPreviewHtml('Party master preview', bulkMaster.plan, BULK_COLS_MASTER) : ''}
+      ${bulkAllot ? bulkPreviewHtml('Allotment preview', bulkAllot.plan, BULK_COLS_ALLOT) : ''}
       <div id="bulk-old-import">${oldImportHtml()}</div>
+      ${bulkLogCardHtml()}
     </div>`;
 }
 function bulkActionBadge(a) {
   const m = { new: 'text-cyan-300', update: 'text-emerald-300', link: 'text-indigo-300', ok: 'text-emerald-300', same: 'text-slate-400', 'erp-only': 'text-slate-300', skip: 'text-amber-300', 'no-party': 'text-amber-300', 'no-user': 'text-rose-300' };
   return `<span class="font-bold ${m[a] || ''}">${escapeHtml(a)}</span>`;
 }
+const BULK_COLS_MASTER = [['Row', x => x.row], ['ERP ID', x => x.erpId], ['Name', x => x.name], ['City', x => x.city], ['Type', x => x.type]];
+const BULK_COLS_ALLOT = [['Row', x => x.row], ['Salesperson', x => x.spName], ['ERP ID', x => x.erpId], ['Party', x => x.party ? x.party.partyName : '']];
 function bulkPreviewHtml(title, plan, cols) {
+  return bulkTabsHtml('pv-' + String(title).replace(/[^A-Za-z0-9]+/g, '_'), title, plan, cols);
+}
+function bulkPreviewHtmlOld(title, plan, cols) {
   const order = { 'no-user': 0, 'no-party': 1, skip: 2 };
   const rows = plan.slice().sort((a, b) => (order[a.action] ?? 9) - (order[b.action] ?? 9) || a.row - b.row).slice(0, 300);
   return `<div class="glass-card p-4"><div class="section-title mb-2">${escapeHtml(title)} <span class="text-xs font-normal text-slate-500">(problems first, max 300 rows)</span></div>
@@ -11642,6 +11979,7 @@ function planOldImport(kind, rows) {
     return x;
   });
 }
+const OLD_COLS = [['Row', x => x.row], ['Date', x => x.date || ''], ['Person', x => x.person || ''], ['Party', x => x.party || '']];
 function oldImportHtml() {
   const kinds = Object.entries(OLD_IMPORT);
   const p = oldImport;
@@ -11667,9 +12005,7 @@ function oldImportHtml() {
         <button type="button" onclick="commitOldImport()" ${cnt('new') ? '' : 'disabled'} class="btn-primary !h-8 ml-auto disabled:opacity-40">Import ${cnt('new')} rows</button>
         <button type="button" onclick="oldImport=null; renderCurrentModule();" class="btn !h-8">Clear</button>
       </div>
-      <div class="overflow-x-auto max-h-80"><table class="tbl w-full text-xs"><thead><tr><th>Row</th><th>Date</th><th>Person</th><th>Party</th><th>Result</th><th>Note</th></tr></thead>
-        <tbody>${p.plan.slice(0, 300).map(x => `<tr><td>${x.row}</td><td>${escapeHtml(x.date || '')}</td><td>${escapeHtml(x.person || '')}</td><td>${escapeHtml(x.party || '')}</td><td>${bulkActionBadge(x.action)}</td><td class="text-[11px] text-slate-400">${escapeHtml(x.note || '')}</td></tr>`).join('')}</tbody></table>
-        ${p.plan.length > 300 ? `<div class="text-[11px] text-slate-500 py-2">Showing 300 of ${p.plan.length} rows.</div>` : ''}</div>
+      ${bulkTabsHtml('old-' + p.kind, OLD_IMPORT[p.kind].label + ' — ' + p.fileName, p.plan, OLD_COLS)}
     </div>` : ''}
   </div>`;
 }
@@ -11699,6 +12035,9 @@ function commitOldImport() {
     const recs = rows.map(x => x.rec).sort((a, b) => String(b.tsIso).localeCompare(String(a.tsIso)));
     state[def.coll] = recs.concat(state[def.coll] || []).sort((a, b) => String(b.tsIso || '').localeCompare(String(a.tsIso || '')));
     await bulkEach(`Importing ${recs.length} ${def.label}`, recs, r => enqueueSync(def.sheet, r));
+    { const errRec = new Map(); recs.forEach(r => { if (r.__err) { errRec.set(r, r.__err); delete r.__err; } });
+      oldImport.plan.forEach(x => { if (x.rec && errRec.has(x.rec)) x.__err = errRec.get(x.rec); });
+      bulkLogSave('Old ' + def.label, oldImport.fileName, oldImport.plan, OLD_COLS, new Set(rows)); }
     recordAudit(def.sheet, 'IMPORT', oldImport.fileName, `Imported ${recs.length} old ${def.label}`, null, null);
     saveState();
     showToast(`${recs.length} ${def.label} imported.${isCloud() ? ' Sending to Cloud server in the background.' : ''}`, 'success', 6000);
@@ -11862,6 +12201,7 @@ function commitMasterUpload() {
       }
     });
     if (bres.errors) showToast(`${bres.errors} row(s) could not be imported (first: ${bres.firstError}). The rest were imported.`, 'warn', 9000);
+    bulkLogSave('Party master', bulkMaster.fileName, plan, BULK_COLS_MASTER, new Set(plan.filter(x => ['new', 'update', 'link'].includes(x.action))));
     recordAudit('ERP_Import', 'IMPORT', bulkMaster.fileName, `Excel upload ${bulkMaster.fileName}: ${n.new} new, ${n.update} updated, ${n.link} linked, ${n.erp} ERP list, ${n.broker} brokers`, null, null);
     saveState();
     bulkResult = `✓ <b>${escapeHtml(bulkMaster.fileName)}</b>: ${n.new} new parties, ${n.update} updated, ${n.link} linked to existing parties, ${n.erp} kept in the ERP list, ${n.broker} brokers.${isCloud() ? ' Sending to Cloud server in the background — keep the app open until the sync count is 0.' : ''}`;
@@ -11910,6 +12250,9 @@ function commitAllotUpload() {
       const before = p.allottedTo;
       if (saveMappingFor(p, { sps: list }, true) && before !== p.allottedTo) changed++;
     });
+    { const gl = Array.from(groups.values()); const errBy = new Map(); gl.forEach(g => { if (g.__err) errBy.set(g.p.id, g.__err); });
+      bulkAllot.plan.forEach(x => { if (x.action === 'ok' && x.party && errBy.has(x.party.id)) x.__err = errBy.get(x.party.id); });
+      bulkLogSave('Allotment', bulkAllot.fileName, bulkAllot.plan, BULK_COLS_ALLOT, new Set(bulkAllot.plan.filter(x => x.action === 'ok'))); }
     recordAudit('Party_Allotments', 'IMPORT', bulkAllot.fileName, `Allotment upload ${bulkAllot.fileName}: ${changed} parties changed (${mode})`, null, null);
     saveState();
     bulkResult = `✓ <b>${escapeHtml(bulkAllot.fileName)}</b>: ${changed} parties changed, ${groups.size - changed} already the same${bad ? `, ${bad} rows with problems left out` : ''}.`;
@@ -13580,8 +13923,9 @@ function renderUserPermissionsTab(panel) {
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-800/70">
-            ${ALL_MODULES.filter(m => !REPORT_OF[m.id] && !m.id.startsWith('set-')).map(m => {
-              const p = Object.assign({ view: false, create: false, edit: false, del: false, exp: false }, baseRoleMap[m.id] || {}, userOverrides[m.id] || {});
+            ${ALL_MODULES.filter(m => !m.id.startsWith('set-') && m.id !== 'home').map(m => {
+              const who = isUserMode ? spObj : { username: '\u0000role', role: permTarget };
+              const p = Object.fromEntries(['view', 'create', 'edit', 'del', 'exp'].map(a => [a, permFor(who, m.id, a)]));
               const hasOverride = isUserMode && !!userOverrides[m.id];
               return `
                 <tr class="hover:bg-slate-800/35">
@@ -13608,12 +13952,12 @@ function togglePermission(mode, target, modId, act, val) {
     if (!state.userPermissions[target]) state.userPermissions[target] = {};
     if (!state.userPermissions[target][modId]) {
       const sp = state.salespersons.find(s => s.username === target);
-      const base = (state.permissions[normRole(sp?.role)] || {})[modId] || { view: false, create: false, edit: false, del: false, exp: false };
+      const base = Object.fromEntries(['view', 'create', 'edit', 'del', 'exp'].map(a => [a, sp ? permFor(sp, modId, a) : false]));
       state.userPermissions[target][modId] = { ...base };
     }
     state.userPermissions[target][modId][act] = val;
   } else {
-    if (!state.permissions[target][modId]) state.permissions[target][modId] = { view: false, create: false, edit: false, del: false, exp: false };
+    if (!state.permissions[target][modId]) state.permissions[target][modId] = Object.fromEntries(['view', 'create', 'edit', 'del', 'exp'].map(a => [a, permFor({ username: '\u0000role', role: target }, modId, a)]));
     state.permissions[target][modId][act] = val;
   }
   saveState();
@@ -14116,7 +14460,7 @@ function renderMenuSettingsTab(panel) {
             </tr></thead>
             <tbody class="divide-y divide-slate-800/70">
               ${mods.map((m, i) => {
-                const locked = m.id === 'settings' || m.id === 'dashboard';
+                const locked = m.id === 'settings' || m.id === 'dashboard' || m.id === 'home';
                 const roleHidden = (cfg.roleHidden || {});
                 return `<tr class="${m.hidden ? 'opacity-50' : ''}">
                   <td class="py-1 pr-2 whitespace-nowrap">
@@ -20262,7 +20606,7 @@ enhanceAllFormsLayout = function(root, modId) {
         return true;
       }
     }
-    if (state.currentModule !== 'dashboard') { window.__navGoingBack = true; try { navigate('dashboard'); } finally { window.__navGoingBack = false; } return true; }
+    if (state.currentModule !== 'home') { window.__navGoingBack = true; try { navigate('home'); } finally { window.__navGoingBack = false; } return true; }
     return false;
   };
   window.androidBack = window.ambikaBack; // used by the Android app's back key
@@ -20270,7 +20614,7 @@ enhanceAllFormsLayout = function(root, modId) {
   function updateBackButton() {
     const b = document.getElementById('hdr-back');
     if (!b) return;
-    const show = !!state.session && (state.currentModule !== 'dashboard' || (window.__navStack || []).length > 0);
+    const show = !!state.session && (state.currentModule !== 'home' || (window.__navStack || []).length > 0);
     b.classList.toggle('is-hidden', !show);
   }
 
