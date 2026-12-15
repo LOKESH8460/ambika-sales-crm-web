@@ -304,7 +304,7 @@
     .ut-wrap > .sel-box { margin-left: 6px; }
     .ut-wrap > button { flex: 1; min-width: 0; }
     /* bulk import / export progress */
-    .bp-stack { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100vw - 24px)); pointer-events: none; }
+    .bp-stack { position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 8px; width: min(420px, calc(100vw - 24px)); pointer-events: none; }
     .bp-card { pointer-events: auto; background: rgba(15, 23, 42, .96); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, .3); border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); font-size: 12px; }
     .bp-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
     .bp-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -314,6 +314,8 @@
     .bp-fill.bp-busy { width: 35% !important; animation: bp-slide 1.1s ease-in-out infinite; }
     @keyframes bp-slide { 0% { margin-left: -35%; } 100% { margin-left: 100%; } }
     .bp-note { margin-top: 5px; font-size: 11px; color: #94a3b8; min-height: 1em; }
+    .bp-grid { margin-top: 7px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; font-size: 11px; color: #94a3b8; }
+    .bp-grid b { display: block; color: #e2e8f0; font-variant-numeric: tabular-nums; font-size: 11.5px; overflow-wrap: anywhere; }
     .bp-ok .bp-fill { background: #10b981; } .bp-bad .bp-fill { background: #f59e0b; }
     @media print { .bp-stack { display: none !important; } }
     #print-area { display: none; }
@@ -2170,7 +2172,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.29.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.30.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   if (window.AndroidBridge || /AmbikaCRM-Android/.test(navigator.userAgent)) return 'android';
   if (location.hostname === '127.0.0.1' && location.port === '47811') return 'windows';
@@ -2977,7 +2979,7 @@ function sideWriteSoon() {
 }
 async function hydrateSideState() {
   const keys = sideKeys();
-  if (!keys.length) { _sideReady = true; return; }
+  if (!keys.length) { _sideReady = true; setTimeout(() => { try { bulkJobCheckPending(); } catch (_) {} }, 1500); return; }
   for (const k of keys) {
     try {
       const v = await idbGet('media', SIDE_PREFIX + k);
@@ -2988,6 +2990,7 @@ async function hydrateSideState() {
     } catch (e) { console.warn('side load', k, e); }
   }
   _sideReady = true;
+  setTimeout(() => { try { bulkJobCheckPending(); } catch (_) {} }, 1500);
   try { if (state.session && typeof renderCurrentModule === 'function' && document.getElementById('main-content')) { renderSidebar(); renderCurrentModule(); } } catch (e) { /* first paint not done yet */ }
   try { updateSyncFooter(); updateNotificationBadge(); } catch (_) {}
 }
@@ -3027,6 +3030,7 @@ function saveState() {
     }
   }
   if (side.length) sideWriteSoon();
+  try { if (ok && _bulkJob) bulkDoneWrite(); } catch (_) { /* job code not loaded yet */ }
   updateSyncFooter();
   updateNotificationBadge();
   return ok;
@@ -3172,19 +3176,27 @@ function toggleTheme() { applyTheme(state.theme === 'light' ? 'dark' : 'light');
 // ============================================================================
 // AUTH: server login (cloud) / demo login, lock screen, device connect, biometric quick-unlock
 // ============================================================================
+// v11.30: bytes sent / received by the app (for the upload / download speed in the progress card).
+const NET = { up: 0, down: 0 };
+const _netEnc = (typeof TextEncoder !== 'undefined') ? new TextEncoder() : null;
+function netBytes(s) { try { return _netEnc ? _netEnc.encode(s).length : String(s).length; } catch (_) { return String(s || '').length; } }
 async function apiCall(action, payload = {}, timeoutMs = 45000) {
   const cfg = state.cloudConfig;
   if (!cfg.appsScriptUrl) throw new Error('Cloud server URL not set');
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
+    const body = JSON.stringify(Object.assign({ action, apiKey: cfg.apiKey, token: state.session?.token || '', deviceId: getMyDeviceId(), deviceInfo: deviceLabel() }, payload));
+    NET.up += netBytes(body);
     const res = await fetch(cfg.appsScriptUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(Object.assign({ action, apiKey: cfg.apiKey, token: state.session?.token || '', deviceId: getMyDeviceId(), deviceInfo: deviceLabel() }, payload)),
+      body,
       signal: ctrl.signal
     });
-    const json = await res.json();
+    const text = await res.text();
+    NET.down += netBytes(text);
+    const json = JSON.parse(text);
     if (json && json.version && (action === 'pull' || action === 'test')) state.serverVersion = String(json.version);
     if (json && json.code === 'AUTH' && state.session) {
       state.session.expired = true;
@@ -3436,6 +3448,7 @@ async function completeLogin(user, token, pin, method) {
   state.lastActivity = Date.now();
   state.currentModule = 'home';   // v11.29: every login opens Home
   saveState();
+  setTimeout(() => { try { bulkJobCheckPending(); } catch (_) {} }, 1500);
   closeLoginScreen();
   renderUserSwitcher();
   renderSidebar();
@@ -3844,7 +3857,7 @@ async function handleEntryFile(input) {
   const pb = progressOpen('Reading file…', 0);
   try {
     const rows = await readSpreadsheetFile(file);
-    entryUp.plan = planEntryUpload(sheet, rows);
+    entryUp.plan = planEntryUpload(sheet, rows); entryUp.rows = rows; _bulkResumeDone = null;
     entryUp.fileName = file.name;
     pb.close('Read ' + rows.length + ' rows');
   } catch (e) { pb.close('Could not read', 'error'); showToast('Could not read the file: ' + (e.message || e), 'error', 8000); }
@@ -3858,6 +3871,7 @@ async function commitEntryUpload() {
   if (!todo.length) { showToast('Nothing new to add.', 'info'); return; }
   const prefix = { IN_Visits: 'IN-', OUT_Visits: 'OUT-', Customer_Calling: 'CC-', CRM_Calling: 'CRM-' }[sheet];
   const kind = { IN_Visits: 'inNo', OUT_Visits: 'outNo', Customer_Calling: 'ccNo', CRM_Calling: 'crmNo' }[sheet];
+  await bulkJobStart({ type: 'entry', kind: sheet, title: def.title, fileName: entryUp.fileName, total: todo.length + (_bulkResumeDone || []).length }, entryUp.rows || []);
   const res = await bulkEach(`Adding ${def.title} entries`, todo, p => {
     const rec = Object.assign({}, p.rec);
     if (!rec.id) rec.id = uid(prefix);
@@ -3872,6 +3886,7 @@ async function commitEntryUpload() {
     enqueueSync(sheet, rec);
   });
   bulkLogSave(def.title, entryUp.fileName, entryUp.plan, entryCols(sheet), new Set(todo));
+  await bulkJobEnd();
   recordAudit(sheet, 'BULK_IMPORT', entryUp.fileName, `Bulk upload ${def.title}: ${res.done} added from ${entryUp.fileName}`, null, null);
   entryUp.plan = null;
   saveState();
@@ -4670,35 +4685,79 @@ function saveWithoutGps() { return state.formSettings.saveWithoutGps !== false; 
 // the phone storage is written once at the end (not once per row).
 var _bulkDepth = 0, _bulkDirty = false;
 const yieldUI = () => new Promise(r => setTimeout(r, 0));
+// v11.30: progress card with done / left / %, speed, start time, expected end time and time taken.
 function progressOpen(title, total) {
   let box = document.getElementById('bulk-progress-stack');
   if (!box) { box = document.createElement('div'); box.id = 'bulk-progress-stack'; box.className = 'bp-stack'; document.body.appendChild(box); }
   const el = document.createElement('div');
   el.className = 'bp-card';
-  el.innerHTML = `<div class="bp-top"><span class="bp-title"></span><span class="bp-num"></span></div><div class="bp-track"><div class="bp-fill"></div></div><div class="bp-note"></div>`;
+  el.innerHTML = `<div class="bp-top"><span class="bp-title"></span><span class="bp-num"></span></div><div class="bp-track"><div class="bp-fill"></div></div>
+    <div class="bp-grid"><span>Done <b class="bp-done">0</b></span><span>Left <b class="bp-left">0</b></span><span>Speed <b class="bp-speed">—</b></span>
+    <span>Started <b class="bp-start"></b></span><span>Ends ~ <b class="bp-end">—</b></span><span>Time <b class="bp-took">0s</b></span>
+    <span>⬆ Upload <b class="bp-up">—</b></span><span>⬇ Download <b class="bp-down">—</b></span><span>Network <b class="bp-netw">—</b></span></div><div class="bp-note"></div>`;
   el.querySelector('.bp-title').textContent = title;
   box.appendChild(el);
-  let last = 0;
+  const t0 = Date.now();
+  const clock = ms => new Date(ms).toLocaleTimeString('en-IN', { timeZone: APP_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+  const dur = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}h ${m}m` : m ? `${m}m ${x}s` : `${x}s`; };
+  const num = n => Number(n || 0).toLocaleString('en-IN');
+  const q = s => el.querySelector(s);
+  q('.bp-start').textContent = clock(t0);
+  let last = 0, lastDone = 0;
+  const samples = [[t0, 0, NET.up, NET.down]];   // for a steady speed (last ~15 s)
+  const net0 = { up: NET.up, down: NET.down };
+  const size = b => b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : b >= 1024 ? Math.round(b / 1024) + ' KB' : Math.round(b) + ' B';
+  const rate = bps => bps > 0 ? size(bps) + '/s' : '0 KB/s';
+  const netw = () => { const c = navigator.connection || {}; const on = navigator.onLine; if (!on) return 'Offline'; const ty = (c.effectiveType || c.type || '').toUpperCase(); return [ty, c.downlink ? '~' + c.downlink + ' Mbps' : ''].filter(Boolean).join(' ') || 'Online'; };
   const api = {
     total: total || 0,
     set(done, note) {
       const now = Date.now();
-      if (done < api.total && now - last < 80 && !note) return;
+      lastDone = done;
+      if (done < api.total && now - last < 250 && !note) return;
       last = now;
-      const t = api.total;
-      const pct = t ? Math.min(100, Math.round(done * 100 / t)) : 0;
-      el.querySelector('.bp-fill').style.width = (t ? pct : 100) + '%';
-      el.querySelector('.bp-fill').classList.toggle('bp-busy', !t);
-      el.querySelector('.bp-num').textContent = t ? `${Number(done).toLocaleString('en-IN')} / ${Number(t).toLocaleString('en-IN')} · ${pct}%` : '';
-      if (note !== undefined) el.querySelector('.bp-note').textContent = note;
+      const tt = api.total;
+      const pct = tt ? Math.min(100, Math.round(done * 100 / tt)) : 0;
+      q('.bp-fill').style.width = (tt ? pct : 100) + '%';
+      q('.bp-fill').classList.toggle('bp-busy', !tt);
+      q('.bp-num').textContent = tt ? `${pct}%` : '';
+      samples.push([now, done, NET.up, NET.down]);
+      while (samples.length > 2 && now - samples[0][0] > 15000) samples.shift();
+      const [st, sd, su, sdn] = samples[0];
+      const usedUp = NET.up - net0.up, usedDown = NET.down - net0.down;
+      const ns = Math.max(0.5, (now - st) / 1000);
+      q('.bp-up').textContent = usedUp ? `${rate((NET.up - su) / ns)} · ${size(usedUp)}` : '—';
+      q('.bp-down').textContent = usedDown ? `${rate((NET.down - sdn) / ns)} · ${size(usedDown)}` : '—';
+      q('.bp-netw').textContent = netw();
+      const secs = (now - st) / 1000;
+      const speed = secs > 0.5 ? (done - sd) / secs : 0;
+      q('.bp-done').textContent = num(done) + (tt ? ' / ' + num(tt) : '');
+      q('.bp-left').textContent = tt ? num(Math.max(0, tt - done)) : '—';
+      q('.bp-speed').textContent = speed > 0 ? (speed >= 10 ? `${num(Math.round(speed))} rows/sec` : speed >= 1 ? `${speed.toFixed(1)} rows/sec` : `${num(Math.round(speed * 60))} rows/min`) : '—';
+      const leftSec = speed > 0 && tt ? (tt - done) / speed : null;
+      q('.bp-end').textContent = leftSec !== null ? `${clock(now + leftSec * 1000)} (${dur(leftSec)} left)` : '—';
+      q('.bp-took').textContent = dur((now - t0) / 1000);
+      if (note !== undefined) q('.bp-note').textContent = note;
     },
     close(msg, kind) {
-      el.querySelector('.bp-fill').classList.remove('bp-busy');
-      if (msg) { el.querySelector('.bp-fill').style.width = '100%'; el.querySelector('.bp-note').textContent = msg; el.classList.add(kind === 'error' ? 'bp-bad' : 'bp-ok'); }
-      setTimeout(() => { el.remove(); if (box && !box.children.length) box.remove(); }, msg ? 2200 : 300);
+      const now = Date.now();
+      q('.bp-fill').classList.remove('bp-busy');
+      q('.bp-left').textContent = '0';
+      q('.bp-end').textContent = clock(now) + ' (finished)';
+      q('.bp-took').textContent = dur((now - t0) / 1000);
+      const avg = (now - t0) > 500 ? lastDone / ((now - t0) / 1000) : 0;
+      if (avg > 0) q('.bp-speed').textContent = `${avg >= 10 ? num(Math.round(avg)) : avg.toFixed(1)} rows/sec (avg)`;
+      const secs = Math.max(0.5, (now - t0) / 1000), uu = NET.up - net0.up, dd = NET.down - net0.down;
+      if (uu) q('.bp-up').textContent = `${rate(uu / secs)} avg · ${size(uu)}`;
+      if (dd) q('.bp-down').textContent = `${rate(dd / secs)} avg · ${size(dd)}`;
+      if (msg) { q('.bp-fill').style.width = '100%'; q('.bp-note').textContent = msg; el.classList.add(kind === 'error' ? 'bp-bad' : 'bp-ok'); }
+      setTimeout(() => { el.remove(); if (box && !box.children.length) box.remove(); }, msg ? 6000 : 300);
     }
   };
   api.set(0, '');
+  // Refresh time / speed every second even while one big request is still on its way.
+  const tick = setInterval(() => { if (!el.isConnected) { clearInterval(tick); return; } last = 0; api.set(lastDone); }, 1000);
+  const _close = api.close; api.close = (m, k) => { clearInterval(tick); _close(m, k); };
   return api;
 }
 // Run fn(item, i) for every item, a few at a time, with a progress bar. Returns { done, errors, firstError }.
@@ -4709,13 +4768,16 @@ async function bulkEach(title, list, fn, opts = {}) {
   const chunk = opts.chunk || 100;
   const out = { done: 0, errors: 0, firstError: '' };
   _bulkDepth++;
-  let t = performance.now();
+  let t = performance.now(), lastCk = Date.now();
+  try { if (typeof keepAwakeIfSupported === 'function') keepAwakeIfSupported(); } catch (_) {}
   try {
     for (let i = 0; i < arr.length; i++) {
-      try { await fn(arr[i], i); out.done++; }
+      try { await fn(arr[i], i); out.done++; if (_bulkJob && arr[i] && arr[i].row !== undefined) _bulkJobDone.add(arr[i].row); }
       catch (e) { out.errors++; const m = String((e && e.message) || e); if (!out.firstError) out.firstError = m; if (arr[i] && typeof arr[i] === 'object') { try { arr[i].__err = m; } catch (_) {} } }
       // give the screen a breath every ~30 ms (or every `chunk` rows)
       if ((i + 1) % chunk === 0 || performance.now() - t > 30) { pb.set(i + 1); await yieldUI(); t = performance.now(); }
+      // v11.29: save what is done every few seconds, so a stop (screen off, app closed) loses nothing.
+      if (_bulkJob && Date.now() - lastCk > 4000) { bulkJobCheckpoint(); lastCk = Date.now(); t = performance.now(); }
     }
     pb.set(arr.length);
   } finally {
@@ -4724,6 +4786,79 @@ async function bulkEach(title, list, fn, opts = {}) {
     if (!opts.pb) pb.close(out.errors ? `${out.done} done, ${out.errors} skipped` : `${out.done} done`, out.errors ? 'error' : 'ok');
   }
   return out;
+}
+// ---- v11.29: resumable bulk uploads ----
+// When an import starts, its file rows are kept in IndexedDB ('__bulkjob__') and the row numbers already
+// done in '__bulkjob_done__'. If the app stops half-way, next time it offers to continue with the rest.
+let _bulkJob = null, _bulkJobDone = new Set(), _bulkResumeDone = null;
+async function bulkJobStart(meta, rows) {
+  _bulkJob = Object.assign({ id: uid('BJ-'), at: getNowFormatted(), user: myName() }, meta);
+  _bulkJobDone = new Set(_bulkResumeDone || []);
+  _bulkResumeDone = null;
+  try { await idbPut('media', '__bulkjob__', Object.assign({}, _bulkJob, { rows })); bulkDoneWrite(); }
+  catch (e) { console.warn('bulk job not saved', e); }
+}
+// The done-row list is written right after the data, both at once (no await in between),
+// so the saved data and the list always match — a resumed upload never adds a row twice.
+const BULK_DONE_KEY = 'ambika_bulkjob_done';
+function bulkDoneWrite() { try { localStorage.setItem(BULK_DONE_KEY, JSON.stringify({ id: _bulkJob && _bulkJob.id, rows: Array.from(_bulkJobDone) })); } catch (_) {} }
+function bulkDoneRead(jobId) { try { const o = JSON.parse(localStorage.getItem(BULK_DONE_KEY) || 'null'); return o && (!jobId || o.id === jobId) ? o.rows || [] : []; } catch (_) { return []; } }
+function bulkJobCheckpoint() {
+  if (!_bulkJob) return;
+  const d = _bulkDepth; _bulkDepth = 0;
+  let ok = false;
+  try { ok = saveState(); } finally { _bulkDepth = d; }
+  if (ok) bulkDoneWrite();
+}
+async function bulkJobEnd() {
+  _bulkJob = null; _bulkJobDone = new Set();
+  try { localStorage.removeItem(BULK_DONE_KEY); await idbDel('media', '__bulkjob__'); } catch (_) {}
+  window._bulkJobPending = null;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && _bulkJob) bulkJobCheckpoint(); });
+window.addEventListener('pagehide', () => { if (_bulkJob) bulkJobCheckpoint(); });
+// Rows done before the stop become "skip" so they are not added twice.
+function bulkMarkDoneBefore(plan, done) {
+  let n = 0;
+  plan.forEach(x => { if (done.has(x.row) && x.action !== 'skip') { x.action = 'skip'; x.note = 'Done before the stop'; n++; } });
+  return n;
+}
+async function bulkJobCheckPending() {
+  if (!state.session || !isAdmin() || _bulkJob) return;
+  let job = null;
+  try { job = await idbGet('media', '__bulkjob__'); } catch (_) {}
+  if (!job || !job.rows) { window._bulkJobPending = null; return; }
+  const done = bulkDoneRead(job.id);
+  window._bulkJobPending = { type: job.type, title: job.title, fileName: job.fileName, total: job.total || 0, done: done.length, at: job.at };
+  if (state.currentModule === 'erp-import') renderCurrentModule();
+  if (window._bulkJobAsked === job.id) return;
+  window._bulkJobAsked = job.id;
+  confirmAction('Upload stopped half-way', `<b>${escapeHtml(job.title)}</b> — ${escapeHtml(job.fileName)}<br>${done.length.toLocaleString('en-IN')} of ${(job.total || 0).toLocaleString('en-IN')} rows were done. Continue with the rest?`, () => bulkJobResume(), 'Continue', false);
+}
+async function bulkJobResume() {
+  const job = await idbGet('media', '__bulkjob__');
+  if (!job || !job.rows) { showToast('Nothing to continue.', 'info'); return; }
+  const done = new Set(bulkDoneRead(job.id));
+  if (state.currentModule !== 'erp-import') navigate('erp-import');
+  _bulkResumeDone = Array.from(done);
+  let n = 0;
+  if (job.type === 'masters') { mastersUp = { kind: job.kind, fileName: job.fileName, rows: job.rows, plan: planMastersUpload(job.kind, job.rows) }; n = bulkMarkDoneBefore(mastersUp.plan, done); renderCurrentModule(); commitMastersUpload(); }
+  else if (job.type === 'master') { bulkMaster = { fileName: job.fileName, rows: job.rows, opts: job.opts, plan: planMasterUpload(job.rows, job.opts) }; n = bulkMarkDoneBefore(bulkMaster.plan, done); renderCurrentModule(); commitMasterUpload(); }
+  else if (job.type === 'allot') { bulkAllot = { fileName: job.fileName, rows: job.rows, plan: planAllotUpload(job.rows) }; renderCurrentModule(); const m = document.getElementById('ba-mode'); if (m && job.mode) m.value = job.mode; commitAllotUpload(); }
+  else if (job.type === 'entry') { entryUp.sheet = job.kind; entryUp.fileName = job.fileName; entryUp.rows = job.rows; entryUp.plan = planEntryUpload(job.kind, job.rows); n = bulkMarkDoneBefore(entryUp.plan, done); renderCurrentModule(); commitEntryUpload(); }
+  else if (job.type === 'old') { oldImport = { kind: job.kind, fileName: job.fileName, rows: job.rows, plan: planOldImport(job.kind, job.rows) }; n = bulkMarkDoneBefore(oldImport.plan, done); renderCurrentModule(); commitOldImport(); }
+  else { showToast('This upload cannot be continued.', 'warn'); await bulkJobEnd(); return; }
+  if (n) showToast(`${n} rows were done before the stop — they are skipped now.`, 'info', 6000);
+}
+function bulkJobCardHtml() {
+  const j = window._bulkJobPending;
+  if (!j || !isAdmin()) return '';
+  return `<div class="glass-card p-4 flex flex-wrap items-center gap-3" style="border:1px solid var(--warn, #f59e0b)">
+    <i data-lucide="pause-circle" class="w-5 h-5" style="color:var(--warn, #f59e0b)"></i>
+    <div class="flex-1 min-w-0 text-sm"><b>Upload stopped half-way:</b> ${escapeHtml(j.title)} — ${escapeHtml(j.fileName)}<div class="text-[11px] text-slate-400">${j.done.toLocaleString('en-IN')} of ${j.total.toLocaleString('en-IN')} rows done · started ${escapeHtml(j.at || '')}</div></div>
+    <button type="button" class="btn-primary !h-9" onclick="bulkJobResume()">Continue the rest</button>
+    <button type="button" class="btn !h-9" onclick="confirmAction('Forget this upload?', 'Rows already done stay. The rest is not imported.', async () => { await bulkJobEnd(); renderCurrentModule(); }, 'Forget', true)">Forget</button>
+  </div>`;
 }
 // Build a big list of text pieces in chunks (for CSV / Excel), with a progress bar.
 async function bulkMap(pb, list, fn, chunk = 300) {
@@ -4738,6 +4873,19 @@ async function bulkMap(pb, list, fn, chunk = 300) {
   return out;
 }
 
+// v11.29: during a bulk job the "same row already waiting?" check uses an index (was a full scan per row,
+// which made big uploads crawl and look stuck). The index is rebuilt when the queue array is replaced.
+let _qIdx = null, _qIdxArr = null;
+function queueFindPending(sheet, key) {
+  const ok = q => q && q.op === 'upsert' && q.sheet === sheet && q.key === key && !q.media && !_inFlight.has(q.qid);
+  if (!_bulkDepth) { _qIdx = null; _qIdxArr = null; return state.offlineQueue.find(ok); }
+  if (!_qIdx || _qIdxArr !== state.offlineQueue) {
+    _qIdx = new Map(); _qIdxArr = state.offlineQueue;
+    state.offlineQueue.forEach(q => { if (q.op === 'upsert' && !q.media) _qIdx.set(q.sheet + '|' + q.key, q); });
+  }
+  const q = _qIdx.get(sheet + '|' + key);
+  return ok(q) ? q : null;
+}
 // mode: null/'upsert' | 'delete' | 'backup_snapshot'. media: { mediaId, fileName, folderType, fileField } (bytes are in IndexedDB)
 function enqueueSync(sheet, record, media = null, mode = null) {
   if (!isCloud()) { saveState(); return; } // demo mode: nothing to send
@@ -4747,14 +4895,16 @@ function enqueueSync(sheet, record, media = null, mode = null) {
   const clean = record ? JSON.parse(JSON.stringify(record)) : null;
   if (clean && op !== 'backup') delete clean.payload;
   // Merge with a still-pending update of the same row (keeps the queue small).
-  const pending = op === 'upsert' && !media && state.offlineQueue.find(q => q.op === 'upsert' && q.sheet === sheet && q.key === key && !q.media && !_inFlight.has(q.qid));
+  const pending = op === 'upsert' && !media && queueFindPending(sheet, key);
   if (pending) {
     pending.record = Object.assign(pending.record || {}, clean);
     pending.queuedAt = getNowFormatted();
     pending.failed = false;
     if (!_bulkDepth) pending.bulk = false; // edited by hand → goes in the fast lane
   } else {
-    state.offlineQueue.push({ qid: uid('Q'), op, sheet, key, record: clean, media, queuedAt: getNowFormatted(), queuedIso: nowIso(), attempts: 0, bulk: _bulkDepth > 0 || undefined });
+    const qi = { qid: uid('Q'), op, sheet, key, record: clean, media, queuedAt: getNowFormatted(), queuedIso: nowIso(), attempts: 0, bulk: _bulkDepth > 0 || undefined };
+    state.offlineQueue.push(qi);
+    if (_qIdx && _qIdxArr === state.offlineQueue && op === 'upsert' && !media) _qIdx.set(sheet + '|' + key, qi);
   }
   // A new entry typed by hand while a big upload is sending: start its lane at once.
   if (!_bulkDepth && _syncPromise && state.cloudConfig.liveSync) _syncAgain = true;
@@ -4807,8 +4957,8 @@ async function runSyncPass(silent) {
   async function lane(isBulk) {
     let rounds = 0;
     while (!stop && rounds < 3000) {
-      if (spb) spb.set(synced + failed);
       const ready = state.offlineQueue.filter(q => !q.failed && !_inFlight.has(q.qid) && !!q.bulk === isBulk);
+      if (spb) { const tot = synced + failed + state.offlineQueue.filter(q => !q.failed).length; if (tot > spb.total) spb.total = tot; spb.set(synced + failed); }
       if (!ready.length) {
         // The hand-entry lane keeps watching while the bulk lane is still sending.
         if (!isBulk && bulkRunning) { await new Promise(r => setTimeout(r, 800)); continue; }
@@ -11444,10 +11594,15 @@ function bulkLogSave(module, fileName, plan, cols, doneSet) {
   list.unshift(Object.assign({}, log, { rows }));
   list.slice(20).forEach(l => { delete l.rows; });   // rows of the 20 newest uploads stay on this device
   if (list.length > 200) list.length = 200;
-  enqueueSync('Bulk_Upload_Log', log);
-  rows.forEach((r, i) => enqueueSync('Bulk_Upload_Rows', Object.assign({ id: log.id + '-' + (i + 1), logId: log.id, module, fileName: log.fileName }, r)));
+  // One save for the whole log (was one full save per row — that froze big uploads at the end).
+  _bulkDepth++;
+  try {
+    enqueueSync('Bulk_Upload_Log', log);
+    rows.forEach((r, i) => enqueueSync('Bulk_Upload_Rows', Object.assign({ id: log.id + '-' + (i + 1), logId: log.id, module, fileName: log.fileName }, r)));
+  } finally { _bulkDepth--; _bulkDirty = false; }
   window._bulkLogOpen = log.id;
   saveState();
+  if (typeof scheduleSync === 'function') scheduleSync();
   return log;
 }
 function bulkLogCardHtml() {
@@ -11535,7 +11690,7 @@ async function handleMastersFile(kind, input) {
   try {
     const rows = await readSpreadsheetFile(f);
     if (!rows.length) { showToast('The file has no rows.', 'warn'); return; }
-    mastersUp = { kind, fileName: f.name, plan: planMastersUpload(kind, rows) };
+    mastersUp = { kind, fileName: f.name, rows, plan: planMastersUpload(kind, rows) }; _bulkResumeDone = null;
     renderCurrentModule();
   } catch (e) { showToast('Could not read the file: ' + (e.message || e), 'error', 8000); }
   finally { input.value = ''; pb.close(); }
@@ -11551,6 +11706,7 @@ function commitMastersUpload() {
     if (kind === 'broker' && !(await reserveIdsBulk('broker', nNew))) { showToast('Could not get Broker IDs from Cloud server. Check the internet and try again.', 'error', 7000); return; }
     const now = getNowFormatted();
     let added = 0, updated = 0;
+    await bulkJobStart({ type: 'masters', kind, title: def.label, fileName, total: todo.length + (_bulkResumeDone || []).length }, mastersUp.rows || []);
     const res = await bulkEach(`${def.label}: ${fileName}`, todo, x => {
       if (kind === 'broker') {
         if (x.action === 'update') {
@@ -11580,6 +11736,7 @@ function commitMastersUpload() {
       }
     });
     bulkLogSave(def.label, fileName, plan, mastersCols(kind), new Set(todo));
+    await bulkJobEnd();
     recordAudit(kind === 'broker' ? 'Broker_Book' : 'Location_Book', 'IMPORT', fileName, `${def.label} upload ${fileName}: ${added} new, ${updated} updated`, null, null);
     saveState();
     bulkResult = `✓ <b>${escapeHtml(fileName)}</b> (${def.label}): ${added} new${updated ? `, ${updated} updated` : ''}${res.errors ? `, ${res.errors} rows had a problem (${escapeHtml(res.firstError)})` : ''}.${isCloud() ? ' Sending to Cloud server in the background.' : ''}`;
@@ -11715,12 +11872,14 @@ async function runCleanup() {
 }
 
 function renderErpImport(el) {
+  if (isAdmin() && window._bulkJobPending === undefined) { window._bulkJobPending = null; setTimeout(bulkJobCheckPending, 50); }
   if (!isAdmin()) { el.innerHTML = '<div class="glass-card p-8 text-center text-sm text-slate-400">Only Admin can upload files.</div>'; return; }
   const sum = plan => { const c = {}; plan.forEach(x => { c[x.action] = (c[x.action] || 0) + 1; }); return c; };
   const mC = bulkMaster ? sum(bulkMaster.plan) : null, aC = bulkAllot ? sum(bulkAllot.plan) : null;
   const pill = (label, n, cls) => n ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${cls}">${label}: ${n}</span>` : '';
   el.innerHTML = `
     <div class="space-y-5 max-w-6xl">
+      ${bulkJobCardHtml()}
       ${bulkResult ? `<div class="glass-card p-4 text-sm flex items-start justify-between gap-3"><div>${bulkResult}</div><button type="button" onclick="bulkResult=''; renderCurrentModule();" class="text-slate-400">✕</button></div>` : ''}
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="glass-card p-5 space-y-3">
@@ -11803,10 +11962,11 @@ async function handleBulkFile(kind, input) {
     bulkResult = '';
     if (kind === 'master') {
       if (!rows.some(r => erpCol(r, 'ERP_MST_ID', 'ERP ID', 'ERPLedgerCode'))) { showToast('Column ERP_MST_ID not found. Use the Import Master format.', 'error', 7000); return; }
-      bulkMaster = { fileName: f.name, plan: planMasterUpload(rows) };
+      const opts = { create: document.getElementById('bu-create')?.checked !== false, withBrokers: document.getElementById('bu-brokers')?.checked !== false };
+      bulkMaster = { fileName: f.name, rows, opts, plan: planMasterUpload(rows, opts) }; _bulkResumeDone = null;
     } else {
       if (!rows.some(r => erpCol(r, 'ERP_MST_ID', 'ERP ID')) || !rows.some(r => erpCol(r, 'SALES PERSON', 'Salesperson', 'AllottedTo'))) { showToast('Columns SALES PERSON and ERP_MST_ID are needed.', 'error', 7000); return; }
-      bulkAllot = { fileName: f.name, plan: planAllotUpload(rows) };
+      bulkAllot = { fileName: f.name, rows, plan: planAllotUpload(rows) }; _bulkResumeDone = null;
     }
     renderCurrentModule();
   } catch (err) {
@@ -11814,9 +11974,9 @@ async function handleBulkFile(kind, input) {
   } finally { input.value = ''; pb.close(); }
 }
 
-function planMasterUpload(rows) {
-  const create = document.getElementById('bu-create')?.checked !== false;
-  const withBrokers = document.getElementById('bu-brokers')?.checked !== false;
+function planMasterUpload(rows, opts) {
+  const create = opts ? opts.create !== false : document.getElementById('bu-create')?.checked !== false;
+  const withBrokers = opts ? opts.withBrokers !== false : document.getElementById('bu-brokers')?.checked !== false;
   const byErp = {}, byGst = {}, byNameCity = {};
   state.parties.forEach(p => {
     if (p.erpLedgerCode) byErp[String(p.erpLedgerCode).trim()] = p;
@@ -12021,7 +12181,7 @@ async function handleOldImportFile(kind, input) {
     pb.set(0, `Checking ${rows.length.toLocaleString('en-IN')} rows…`);
     await yieldUI();
     if (!rows.some(r => erpCol(r, 'Party', 'Party Name', 'Customer', 'Customer Name', 'Ledger Name', 'ERP ID'))) { showToast('Column "Party" or "ERP ID" not found. Download the template to see the columns.', 'error', 7000); return; }
-    oldImport = { kind, fileName: f.name, plan: planOldImport(kind, rows) };
+    oldImport = { kind, fileName: f.name, rows, plan: planOldImport(kind, rows) }; _bulkResumeDone = null;
     renderCurrentModule();
   } catch (e) { showToast(String(e.message || e), 'error', 7000); }
   finally { input.value = ''; pb.close(); }
@@ -12032,12 +12192,13 @@ function commitOldImport() {
   const rows = oldImport.plan.filter(x => x.action === 'new');
   confirmAction('Import old data?', `<b>${rows.length}</b> ${escapeHtml(def.label)} will be added and sent to Cloud server.`, async () => {
     try { await createSnapshotCore('Before old-data import ' + oldImport.fileName); } catch (e) { /* optional */ }
-    const recs = rows.map(x => x.rec).sort((a, b) => String(b.tsIso).localeCompare(String(a.tsIso)));
-    state[def.coll] = recs.concat(state[def.coll] || []).sort((a, b) => String(b.tsIso || '').localeCompare(String(a.tsIso || '')));
-    await bulkEach(`Importing ${recs.length} ${def.label}`, recs, r => enqueueSync(def.sheet, r));
-    { const errRec = new Map(); recs.forEach(r => { if (r.__err) { errRec.set(r, r.__err); delete r.__err; } });
-      oldImport.plan.forEach(x => { if (x.rec && errRec.has(x.rec)) x.__err = errRec.get(x.rec); });
-      bulkLogSave('Old ' + def.label, oldImport.fileName, oldImport.plan, OLD_COLS, new Set(rows)); }
+    const recs = rows.map(x => x.rec);
+    state[def.coll] = state[def.coll] || [];
+    await bulkJobStart({ type: 'old', kind: oldImport.kind, title: 'Old ' + def.label, fileName: oldImport.fileName, total: rows.length + (_bulkResumeDone || []).length }, oldImport.rows || []);
+    await bulkEach(`Importing ${recs.length} ${def.label}`, rows, x => { state[def.coll].unshift(x.rec); enqueueSync(def.sheet, x.rec); });
+    state[def.coll].sort((a, b) => String(b.tsIso || '').localeCompare(String(a.tsIso || '')));
+    bulkLogSave('Old ' + def.label, oldImport.fileName, oldImport.plan, OLD_COLS, new Set(rows));
+    await bulkJobEnd();
     recordAudit(def.sheet, 'IMPORT', oldImport.fileName, `Imported ${recs.length} old ${def.label}`, null, null);
     saveState();
     showToast(`${recs.length} ${def.label} imported.${isCloud() ? ' Sending to Cloud server in the background.' : ''}`, 'success', 6000);
@@ -12161,6 +12322,7 @@ function commitMasterUpload() {
     try { await createSnapshotCore('Before Excel upload ' + bulkMaster.fileName); } catch (e) { /* snapshot is optional */ }
     const me = getCurrentUserObj().fullName, now = getNowFormatted();
     const n = { new: 0, update: 0, link: 0, erp: 0, broker: 0 };
+    await bulkJobStart({ type: 'master', title: 'Party master', fileName: bulkMaster.fileName, opts: bulkMaster.opts, total: plan.filter(x => x.action !== 'skip').length + (_bulkResumeDone || []).length }, bulkMaster.rows || []);
     const bres = await bulkEach('Excel upload: ' + bulkMaster.fileName, plan, x => {
       if (x.kind === 'broker' && (x.action === 'new' || x.action === 'update')) {
         if (x.target) {
@@ -12202,6 +12364,7 @@ function commitMasterUpload() {
     });
     if (bres.errors) showToast(`${bres.errors} row(s) could not be imported (first: ${bres.firstError}). The rest were imported.`, 'warn', 9000);
     bulkLogSave('Party master', bulkMaster.fileName, plan, BULK_COLS_MASTER, new Set(plan.filter(x => ['new', 'update', 'link'].includes(x.action))));
+    await bulkJobEnd();
     recordAudit('ERP_Import', 'IMPORT', bulkMaster.fileName, `Excel upload ${bulkMaster.fileName}: ${n.new} new, ${n.update} updated, ${n.link} linked, ${n.erp} ERP list, ${n.broker} brokers`, null, null);
     saveState();
     bulkResult = `✓ <b>${escapeHtml(bulkMaster.fileName)}</b>: ${n.new} new parties, ${n.update} updated, ${n.link} linked to existing parties, ${n.erp} kept in the ERP list, ${n.broker} brokers.${isCloud() ? ' Sending to Cloud server in the background — keep the app open until the sync count is 0.' : ''}`;
@@ -12245,6 +12408,7 @@ function commitAllotUpload() {
   confirmAction('Save allotments?', `${groups.size} parties will get their salespersons from the file (${mode === 'replace' ? 'replacing the current ones' : 'added to the current ones'}).${bad ? `<br><span class="text-amber-300">${bad} rows with problems are left out.</span>` : ''}`, async () => {
     try { await createSnapshotCore('Before allotment upload ' + bulkAllot.fileName); } catch (e) { /* optional */ }
     let changed = 0;
+    await bulkJobStart({ type: 'allot', title: 'Allotment', fileName: bulkAllot.fileName, mode, total: groups.size }, bulkAllot.rows || []);
     await bulkEach('Saving allotments', Array.from(groups.values()), ({ p, names }) => {
       const list = mode === 'replace' ? names : allottedList(p).concat(names);
       const before = p.allottedTo;
@@ -12253,6 +12417,7 @@ function commitAllotUpload() {
     { const gl = Array.from(groups.values()); const errBy = new Map(); gl.forEach(g => { if (g.__err) errBy.set(g.p.id, g.__err); });
       bulkAllot.plan.forEach(x => { if (x.action === 'ok' && x.party && errBy.has(x.party.id)) x.__err = errBy.get(x.party.id); });
       bulkLogSave('Allotment', bulkAllot.fileName, bulkAllot.plan, BULK_COLS_ALLOT, new Set(bulkAllot.plan.filter(x => x.action === 'ok'))); }
+    await bulkJobEnd();
     recordAudit('Party_Allotments', 'IMPORT', bulkAllot.fileName, `Allotment upload ${bulkAllot.fileName}: ${changed} parties changed (${mode})`, null, null);
     saveState();
     bulkResult = `✓ <b>${escapeHtml(bulkAllot.fileName)}</b>: ${changed} parties changed, ${groups.size - changed} already the same${bad ? `, ${bad} rows with problems left out` : ''}.`;

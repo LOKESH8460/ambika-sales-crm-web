@@ -1,1 +1,1 @@
-{"date":"2026-12-15","version":"11.29.0","notes":"New Home page with user, date, version, connection, cloud and GPS status; bulk upload tabs (Success / Failed / Skip / Other) with pages and a log; phone-storage-full fix; permissions follow the ticks; update notification for every user"}
+{"date":"2026-12-15","version":"11.30.0","notes":"Bulk upload no longer gets stuck and continues where it stopped; progress card with done, left, speed, start and end time, internet upload and download speed"}
