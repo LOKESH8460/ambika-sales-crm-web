@@ -1261,6 +1261,154 @@ html { -webkit-text-size-adjust: 100%; }
 .lg-grid { position: absolute; inset: -100px 0 0 0; background-image: linear-gradient(color-mix(in srgb, var(--lg-a) 22%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--lg-a) 22%, transparent) 1px, transparent 1px);
   background-size: 48px 48px; transform: perspective(500px) rotateX(55deg); transform-origin: bottom; -webkit-mask: linear-gradient(transparent, #000 60%); mask: linear-gradient(transparent, #000 60%); animation: lgGrid 3s linear infinite; }
 @keyframes lgGrid { to { background-position: 0 48px; } }
+/* v11.34: login colours follow Day / Night mode (text was dark on the dark login background in Day mode) */
+#login-screen.lg-screen { --lt: #f1f5f9; --lt2: #cbd5e1; --lt3: #94a3b8; --lin: rgba(255,255,255,.06); --lline: rgba(255,255,255,.16); --lwarn: #fcd34d; --lok: #6ee7b7;
+  --llink: color-mix(in srgb, var(--lg-a) 65%, #fff); --lbox: rgba(255,255,255,.05); --lcard: color-mix(in srgb, var(--lg-bg) 62%, transparent); color: var(--lt); color-scheme: dark; }
+html[data-theme="light"] #login-screen.lg-screen { --lt: #0f172a; --lt2: #334155; --lt3: #64748b; --lin: rgba(255,255,255,.88); --lline: rgba(15,23,42,.16); --lwarn: #b45309; --lok: #047857;
+  --llink: color-mix(in srgb, var(--lg-b) 70%, #000); --lbox: rgba(255,255,255,.7); --lcard: rgba(255,255,255,.72); color-scheme: light;
+  background: radial-gradient(circle at 15% 10%, color-mix(in srgb, var(--lg-a) 22%, transparent), transparent 55%), radial-gradient(circle at 85% 90%, color-mix(in srgb, var(--lg-b) 20%, transparent), transparent 55%), color-mix(in srgb, var(--lg-a) 6%, #f8fafc) !important; }
+#login-screen.lg-screen > .glass-card { background: var(--lcard) !important; color: var(--lt); }
+html[data-theme="light"] #login-screen.lg-screen > .glass-card { box-shadow: 0 30px 70px -25px color-mix(in srgb, var(--lg-b) 45%, transparent), inset 0 1px 0 #fff !important; }
+#login-screen.lg-screen .text-white, #login-screen.lg-screen h2 { color: var(--lt) !important; }
+#login-screen.lg-screen .text-slate-200, #login-screen.lg-screen .text-slate-300, #login-screen.lg-screen label { color: var(--lt2) !important; }
+#login-screen.lg-screen .text-slate-400, #login-screen.lg-screen .text-slate-500 { color: var(--lt3) !important; }
+#login-screen.lg-screen .text-amber-300, #login-screen.lg-screen .text-amber-200, #login-screen.lg-screen .text-amber-100 { color: var(--lwarn) !important; }
+#login-screen.lg-screen .text-emerald-300 { color: var(--lok) !important; }
+#login-screen.lg-screen .text-cyan-300, #login-screen.lg-screen .text-cyan-200 { color: var(--llink) !important; }
+#login-screen.lg-screen .input-dark { background: var(--lin) !important; border-color: var(--lline) !important; color: var(--lt) !important; }
+#login-screen.lg-screen .input-dark::placeholder { color: var(--lt3) !important; opacity: .8; }
+#login-screen.lg-screen #login-msg, #login-screen.lg-screen #device-approval-banner { background: color-mix(in srgb, #f59e0b 14%, transparent) !important; border-color: color-mix(in srgb, #f59e0b 45%, transparent) !important; color: var(--lwarn) !important; }
+#login-screen.lg-screen #device-connect-box, #login-screen.lg-screen #login-setup-box, #login-screen.lg-screen #login-bio-btn, #login-screen.lg-screen #bio-status-box, #login-screen.lg-screen .ios-card { background: var(--lbox) !important; border-color: var(--lline) !important; color: var(--lt2) !important; }
+html[data-theme="light"] #login-screen.lg-screen #login-app-name { background-image: linear-gradient(90deg, var(--lt), color-mix(in srgb, var(--lg-b) 80%, #000), var(--lt)); }
+html[data-theme="light"] #login-screen .lg-blob { mix-blend-mode: multiply; opacity: .28; }
+html[data-theme="light"] #login-screen .lg-stars { filter: invert(1) brightness(.6); opacity: .35; }
+html[data-theme="light"] #login-screen .lg-grid { opacity: .55; }
+html[data-theme="light"] #login-screen.lg-screen #login-submit { box-shadow: 0 12px 26px -12px var(--lg-b) !important; }
+/* v11.34: more effects — greeting, tilt + light, ripple, PIN pulse, shake, zoom-out, rising bubbles */
+.lg-greet { font-size: 12px; font-weight: 700; color: var(--lt2); animation: lgUp .6s .35s ease-out both; }
+.lg-greet-sub { font-weight: 500; color: var(--lt3); }
+.lg-wave { display: inline-block; transform-origin: 70% 70%; animation: lgWaveHand 2.6s ease-in-out .8s infinite; }
+@keyframes lgWaveHand { 0%, 60%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(16deg); } 20%, 40% { transform: rotate(-10deg); } 50% { transform: rotate(8deg); } }
+#login-screen.lg-screen { perspective: 1200px; }
+#login-screen.lg-screen > .glass-card { transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .25s ease-out; transform-style: preserve-3d; }
+#login-screen.lg-screen > .glass-card::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--lg-a) 18%, transparent), transparent 60%); }
+#login-screen.lg-screen > .glass-card.lg-lit::after { opacity: 1; }
+/* the entry animation must not hold the card still afterwards (tilt needs transform) */
+#login-screen.lg-screen:not(.lg-out) > .glass-card:not(.lg-shake) { animation-fill-mode: backwards !important; }
+/* once it has come in, the card stays (a shake must not replay the entry) */
+#login-screen.lg-screen:not(.lg-out) > .glass-card.lg-in:not(.lg-shake) { animation: none !important; }
+#login-screen.lg-screen > .glass-card.lg-shake { animation: lgShake .55s cubic-bezier(.36,.07,.19,.97) both !important; }
+@keyframes lgShake { 10%, 90% { transform: translateX(-2px); } 20%, 80% { transform: translateX(5px); } 30%, 50%, 70% { transform: translateX(-9px); } 40%, 60% { transform: translateX(9px); } }
+#login-screen.lg-screen.lg-out > .glass-card { animation: lgOutCard .42s cubic-bezier(.5,0,.75,0) both !important; }
+#login-screen.lg-screen.lg-out { animation: lgOutBg .42s ease-in both; }
+@keyframes lgOutCard { to { opacity: 0; transform: scale(1.08) translateY(-10px); filter: blur(8px); } }
+@keyframes lgOutBg { to { opacity: 0; } }
+#login-submit .lg-ripple { position: absolute; border-radius: 50%; background: rgba(255,255,255,.45); transform: scale(0); animation: lgRipple .65s ease-out forwards; pointer-events: none; }
+@keyframes lgRipple { to { transform: scale(1); opacity: 0; } }
+#login-screen.lg-screen #login-pin.lg-tick { animation: lgTick .22s ease-out; }
+@keyframes lgTick { 50% { transform: scale(1.025); box-shadow: 0 0 0 6px color-mix(in srgb, var(--lg-a) 18%, transparent); } }
+.lga-bubbles .lg-bubbles, .lga-bubbles .lg-blob.b1, .lga-bubbles .lg-blob.b2 { display: block; }
+.lg-bubbles { position: absolute; inset: 0; }
+.lg-bubbles i { position: absolute; bottom: -40px; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), color-mix(in srgb, var(--lg-a) 55%, transparent) 45%, transparent 70%);
+  border: 1px solid color-mix(in srgb, var(--lg-a) 45%, transparent); opacity: 0; animation: lgBubble var(--d) linear var(--w) infinite; }
+html[data-theme="light"] .lg-bubbles i { background: radial-gradient(circle at 30% 30%, #fff, color-mix(in srgb, var(--lg-a) 45%, transparent) 50%, transparent 72%); }
+@keyframes lgBubble { 0% { transform: translate(0, 0) scale(.6); opacity: 0; } 10% { opacity: .85; } 50% { transform: translate(18px, -55vh) scale(1); } 90% { opacity: .6; } 100% { transform: translate(-12px, -112vh) scale(1.15); opacity: 0; } }
+/* ===== v11.35: login card style "Spotlight" (dark glass card in a soft glow, icon tile left, solid glowing button) ===== */
+#login-screen.lgs-spotlight { --lcard: color-mix(in srgb, var(--lg-bg) 70%, rgba(18,18,20,.86)); }
+html[data-theme="light"] #login-screen.lgs-spotlight { --lcard: rgba(255,255,255,.9); }
+#login-screen.lgs-spotlight > .glass-card { border-radius: 22px !important; padding: 26px !important;
+  border: 1px solid color-mix(in srgb, var(--lg-a) 24%, rgba(255,255,255,.07)) !important;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.02), 0 40px 120px -30px color-mix(in srgb, var(--lg-a) 60%, transparent), inset 0 1px 0 rgba(255,255,255,.07) !important; }
+html[data-theme="light"] #login-screen.lgs-spotlight > .glass-card { border-color: color-mix(in srgb, var(--lg-a) 30%, #e5e7eb) !important; box-shadow: 0 30px 90px -30px color-mix(in srgb, var(--lg-a) 55%, transparent), inset 0 1px 0 #fff !important; }
+#login-screen.lgs-spotlight > .glass-card::before { display: none; }
+#login-screen.lgs-spotlight .lg-bg::before { content: ''; position: absolute; left: 50%; top: 42%; width: 130vmax; height: 90vmax; transform: translate(-50%, -50%);
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--lg-a) 42%, transparent), color-mix(in srgb, var(--lg-b) 14%, transparent) 42%, transparent 72%);
+  animation: lgBreath 7s ease-in-out infinite; }
+html[data-theme="light"] #login-screen.lgs-spotlight .lg-bg::before { background: radial-gradient(closest-side, color-mix(in srgb, var(--lg-a) 30%, transparent), color-mix(in srgb, var(--lg-b) 10%, transparent) 45%, transparent 72%); }
+@keyframes lgBreath { 0%, 100% { opacity: .75; transform: translate(-50%, -50%) scale(1); } 50% { opacity: 1; transform: translate(-50%, -52%) scale(1.08); } }
+#login-screen.lgs-spotlight > .glass-card > .text-center:first-child { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; row-gap: 1px; text-align: left; align-items: center; }
+#login-screen.lgs-spotlight > .glass-card > .text-center:first-child > * { margin: 0 !important; }
+#login-screen.lgs-spotlight #login-logo { grid-row: 1 / span 2; width: 48px; height: 48px; border-radius: 14px; font-size: 17px; background: var(--lg-a) !important; color: var(--lg-on) !important;
+  animation: lgFloat 4s ease-in-out infinite; box-shadow: 0 10px 26px -8px var(--lg-a), inset 0 1px 0 rgba(255,255,255,.35) !important; }
+#login-screen.lgs-spotlight #login-logo::after { border-radius: 18px; }
+#login-screen.lgs-spotlight #login-app-name { font-size: 19px; background: none !important; color: var(--lt) !important; -webkit-text-fill-color: currentColor; animation: none; align-self: end; }
+#login-screen.lgs-spotlight #login-greet { align-self: start; font-weight: 600; }
+#login-screen.lgs-spotlight #login-mode-box, #login-screen.lgs-spotlight #login-version { grid-column: 1 / -1; }
+#login-screen.lgs-spotlight #login-mode-box { margin-top: 12px !important; }
+#login-screen.lgs-spotlight label { font-size: 12px !important; font-weight: 600 !important; color: var(--lt2) !important; }
+#login-screen.lgs-spotlight .input-dark { background: rgba(0,0,0,.32) !important; border-radius: 12px !important; min-height: 46px; }
+html[data-theme="light"] #login-screen.lgs-spotlight .input-dark { background: #fff !important; }
+#login-screen.lgs-spotlight .input-dark:focus { border-color: var(--lg-a) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-a) 28%, transparent), 0 0 26px -6px var(--lg-a) !important; }
+#login-screen.lgs-spotlight #login-submit { background: var(--lg-a) !important; animation: none; color: var(--lg-on) !important; text-shadow: none; border-radius: 12px; min-height: 46px;
+  box-shadow: 0 12px 32px -10px var(--lg-a), inset 0 1px 0 rgba(255,255,255,.35) !important; }
+#login-screen.lgs-spotlight #login-submit:hover { filter: brightness(1.08); box-shadow: 0 16px 40px -10px var(--lg-a), inset 0 1px 0 rgba(255,255,255,.4) !important; }
+/* "Minimal": flat card, no moving ring, quiet background */
+#login-screen.lgs-minimal > .glass-card { border-radius: 18px !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+  background: color-mix(in srgb, var(--lg-bg) 90%, #1f2937) !important; border: 1px solid var(--lline) !important; box-shadow: 0 20px 50px -25px rgba(0,0,0,.6) !important; }
+html[data-theme="light"] #login-screen.lgs-minimal > .glass-card { background: #fff !important; box-shadow: 0 20px 50px -28px rgba(15,23,42,.35) !important; }
+#login-screen.lgs-minimal > .glass-card::before { display: none; }
+#login-screen.lgs-minimal .lg-blob { opacity: .18; }
+#login-screen.lgs-minimal #login-app-name { background: none !important; color: var(--lt) !important; -webkit-text-fill-color: currentColor; animation: none; }
+#login-screen.lgs-minimal #login-logo { animation: none; } #login-screen.lgs-minimal #login-logo::after { display: none; }
+#login-screen.lgs-minimal #login-submit { background: var(--lg-a) !important; animation: none; color: var(--lg-on) !important; text-shadow: none; }
+#login-screen.lgs-minimal #login-submit::after { display: none; }
+
+/* v11.35: recent sign-ins (chips under Username) */
+.lg-recent:empty { display: none; }
+.lg-recent { margin-top: 8px; }
+.lg-recent-h { font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--lt3, #94a3b8); margin-bottom: 5px; }
+.lg-recent-l { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.lg-recent-l::-webkit-scrollbar { display: none; }
+.lg-rc { flex: none; display: flex; align-items: center; gap: 7px; padding: 5px 6px 5px 5px; border-radius: 999px; max-width: 190px;
+  background: var(--lbox, rgba(255,255,255,.06)); border: 1px solid var(--lline, rgba(255,255,255,.14)); color: var(--lt, #f1f5f9);
+  animation: lgUp .4s ease-out both; transition: border-color .2s, transform .15s, box-shadow .2s; }
+.lg-rc:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--lg-a, #3b82f6) 60%, transparent); }
+.lg-rc.on { border-color: var(--lg-a, #3b82f6); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-a, #3b82f6) 22%, transparent); }
+.lg-rc-av { width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; font-size: 10px; font-weight: 800; flex: none;
+  background: linear-gradient(135deg, var(--lg-a, #3b82f6), var(--lg-b, #8b5cf6)); color: var(--lg-on, #fff); }
+.lg-rc-t { display: flex; flex-direction: column; line-height: 1.1; text-align: left; min-width: 0; }
+.lg-rc-t b { font-size: 11px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-rc-t small { font-size: 10px; color: var(--lt3, #94a3b8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lg-rc-x { width: 18px; height: 18px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; line-height: 1; color: var(--lt3, #94a3b8); flex: none; }
+.lg-rc-x:hover { background: rgba(244,63,94,.18); color: #f43f5e; }
+
+/* ===== v11.35: menu themes (side menu + bottom bar). Colours follow Day / Night mode. ===== */
+html.nvt-on body aside#sidebar {
+  --text: #f1f5f9; --text-2: #d6dde6; --muted: color-mix(in srgb, var(--nv-a) 30%, #94a3b8);
+  --surface: rgba(255,255,255,.05); --surface-2: rgba(255,255,255,.08); --surface-3: rgba(255,255,255,.12);
+  --line: rgba(255,255,255,.09); --line-2: rgba(255,255,255,.16);
+  --accent: var(--nv-a); --accent-soft: color-mix(in srgb, var(--nv-a) 22%, transparent); --accent-text: color-mix(in srgb, var(--nv-a) 55%, #fff);
+  background: radial-gradient(120% 50% at 0% 0%, color-mix(in srgb, var(--nv-a) 30%, transparent), transparent 70%),
+    radial-gradient(120% 45% at 100% 100%, color-mix(in srgb, var(--nv-b) 24%, transparent), transparent 70%), var(--nv-bg) !important;
+  border-right: 1px solid color-mix(in srgb, var(--nv-a) 25%, transparent) !important; color: var(--text); }
+html[data-theme="light"].nvt-on body aside#sidebar {
+  --text: #0f172a; --text-2: #334155; --muted: color-mix(in srgb, var(--nv-a) 45%, #64748b);
+  --surface: rgba(255,255,255,.7); --surface-2: color-mix(in srgb, var(--nv-a) 9%, transparent); --surface-3: color-mix(in srgb, var(--nv-a) 15%, transparent);
+  --line: color-mix(in srgb, var(--nv-a) 16%, #e5e7eb); --line-2: color-mix(in srgb, var(--nv-a) 26%, #d1d5db);
+  --accent-soft: color-mix(in srgb, var(--nv-a) 15%, transparent); --accent-text: color-mix(in srgb, var(--nv-a) 72%, #000);
+  background: radial-gradient(120% 50% at 0% 0%, color-mix(in srgb, var(--nv-a) 20%, transparent), transparent 70%),
+    radial-gradient(120% 45% at 100% 100%, color-mix(in srgb, var(--nv-b) 14%, transparent), transparent 70%), color-mix(in srgb, var(--nv-a) 4%, #fff) !important; }
+html.nvt-on #sidebar .text-white, html.nvt-on #sidebar .text-slate-100, html.nvt-on #sidebar .text-slate-200 { color: var(--text) !important; }
+html.nvt-on #sidebar .text-slate-300, html.nvt-on #sidebar .text-slate-400 { color: var(--text-2) !important; }
+html.nvt-on #sidebar .text-slate-500, html.nvt-on #sidebar .text-slate-600 { color: var(--muted) !important; }
+html.nvt-on #sidebar .nav-item { transition: background .2s, color .2s, transform .2s, box-shadow .2s; }
+html.nvt-on #sidebar .nav-item:hover { transform: translateX(3px); }
+html.nvt-on #sidebar .nav-item.active { background: linear-gradient(90deg, color-mix(in srgb, var(--nv-a) 32%, transparent), color-mix(in srgb, var(--nv-b) 8%, transparent)) !important;
+  color: var(--accent-text) !important; font-weight: 600; box-shadow: inset 3px 0 0 var(--nv-a), 0 6px 18px -12px var(--nv-a); }
+html.nvt-on #sidebar .nav-item.active svg { color: var(--nv-a); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--nv-a) 60%, transparent)); }
+html.nvt-on #sidebar input { background: var(--surface-2) !important; border-color: var(--line) !important; color: var(--text) !important; }
+html.nvt-on body nav#mobile-nav {
+  --muted: color-mix(in srgb, var(--nv-a) 30%, #9aa4b2); --accent-text: color-mix(in srgb, var(--nv-a) 55%, #fff);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--nv-bg) 82%, var(--nv-a)), var(--nv-bg)) !important;
+  border-color: color-mix(in srgb, var(--nv-a) 30%, transparent) !important; box-shadow: 0 -10px 30px -18px var(--nv-a), 0 10px 30px -10px rgba(0,0,0,.5) !important; }
+html[data-theme="light"].nvt-on body nav#mobile-nav { --muted: color-mix(in srgb, var(--nv-a) 40%, #64748b); --accent-text: color-mix(in srgb, var(--nv-a) 72%, #000);
+  background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--nv-a) 7%, #fff)) !important; box-shadow: 0 -8px 26px -18px var(--nv-a), 0 8px 24px -12px rgba(15,23,42,.25) !important; }
+html.nvt-on #mobile-nav .mnav-btn.mnav-active { color: var(--nv-on) !important; background: linear-gradient(135deg, var(--nv-a), var(--nv-b)) !important; box-shadow: 0 8px 18px -8px var(--nv-a); }
+html.nvt-on #mobile-nav .mnav-btn.mnav-active::after { background: var(--nv-on); opacity: .7; }
+html.nvt-on #mobile-nav .mnav-plus button { background: linear-gradient(135deg, var(--nv-a), var(--nv-b)) !important; color: var(--nv-on) !important; box-shadow: 0 10px 24px -8px var(--nv-a) !important; }
+
 @media (prefers-reduced-motion: reduce) { #login-screen.lg-screen *, #login-screen.lg-screen *::before, #login-screen.lg-screen *::after { animation: none !important; } }
 /* v11.23: WhatsApp chat themes, wallpapers, bubbles, text size */
 .wa-shell.wat-classic { --wa-bg:#111b21; --wa-panel:#202c33; --wa-chat:#0b141a; --wa-in:#202c33; --wa-out:#005c4b; --wa-t1:#e9edef; --wa-t2:#8696a0; --wa-tout:#e9edef; --wa-line:#222e35; --wa-acc:#00a884; --wa-input:#2a3942; --wa-hover:#2a3942; --wa-chipact:#0a332c; }
@@ -1452,6 +1600,7 @@ html[data-theme="light"] body.glass-menu-on .glass-card, html[data-theme="light"
       <div class="text-center space-y-2">
         <div id="login-logo" class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-pink-500 via-fuchsia-600 to-indigo-600 flex items-center justify-center font-extrabold text-white text-xl shadow-lg shadow-fuchsia-500/30">AO</div>
         <h2 id="login-app-name" class="text-xl font-extrabold text-white tracking-tight">Ambika Sales CRM</h2>
+        <p id="login-greet" class="lg-greet"></p>
         <p id="login-mode-box" class="text-[11px]"></p>
         <p id="login-version" class="text-[11px] text-slate-400"></p>
       </div>
@@ -1461,7 +1610,9 @@ html[data-theme="light"] body.glass-menu-on .glass-card, html[data-theme="light"
       <form id="login-form" onsubmit="handleCredentialLogin(event)" class="space-y-3" autocomplete="on">
         <div>
           <label for="login-username" class="block text-[11px] font-bold text-slate-400 mb-1">Username</label>
-          <input id="login-username" autocomplete="username" autocapitalize="none" spellcheck="false" class="input-dark font-semibold" placeholder="e.g. rahul_m" required />
+          <input id="login-username" list="login-recent-list" autocomplete="username" autocapitalize="none" spellcheck="false" class="input-dark font-semibold" placeholder="e.g. rahul_m" required />
+          <datalist id="login-recent-list"></datalist>
+          <div id="login-recent" class="lg-recent"></div>
         </div>
         <div>
           <label for="login-pin" class="block text-[11px] font-bold text-slate-400 mb-1">PIN (4–6 digits)</label>
@@ -2190,7 +2341,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.33.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.35.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -3250,6 +3401,7 @@ function applyTheme(themeName) {
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.setAttribute('content', t === 'light' ? '#ffffff' : t === 'amoled' ? '#000000' : '#0d1117');
   if (window.paintAmbikaTheme) window.paintAmbikaTheme();
+  if (typeof applyLoginLook === 'function') applyLoginLook();
   saveState();
 }
 function toggleTheme() { applyTheme(state.theme === 'light' ? 'dark' : 'light'); if (state.session) renderCurrentModule(); }
@@ -3316,16 +3468,79 @@ function openLoginScreen(isLock = false, message = '') {
   const switchBtn = document.getElementById('login-switch-user');
   if (switchBtn) switchBtn.classList.toggle('hidden', !state.session);
   document.getElementById('login-setup-box')?.classList.add('hidden');
+  clearTimeout(_loginOutT); scr.classList.remove('lg-out');
+  renderRecentLogins();
+  scr.querySelector(':scope > .glass-card')?.classList.remove('lg-in');   // play the entry again
+  loginCardIn();
+  loginGreet();
   scr.classList.remove('hidden');
   scr.classList.add('flex');
   if (window.lucide) lucide.createIcons();
   setTimeout(() => (uname && !uname.value ? uname : pin)?.focus(), 50);
 }
 
+let _loginOutT = null;
 function closeLoginScreen() {
   const scr = document.getElementById('login-screen');
-  scr.classList.add('hidden');
-  scr.classList.remove('flex');
+  const hide = () => { scr.classList.add('hidden'); scr.classList.remove('flex', 'lg-out'); };
+  // v11.34: signed in → the card zooms away (instant when animations are off or the screen is already hidden).
+  const quiet = scr.classList.contains('hidden') || !scr.classList.contains('lg-screen') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (quiet) { hide(); return; }
+  scr.classList.add('lg-out');
+  clearTimeout(_loginOutT);
+  _loginOutT = setTimeout(hide, 420);
+}
+// The entry animation lasts .7 s; after it the card is marked "in" (also when the page was in the background).
+let _loginInT = null;
+function loginCardIn() {
+  clearTimeout(_loginInT);
+  _loginInT = setTimeout(() => document.querySelector('#login-screen > .glass-card')?.classList.add('lg-in'), 900);
+}
+// Wrong PIN / failed sign-in: the card shakes (and the phone buzzes).
+function loginShake() {
+  const card = document.querySelector('#login-screen > .glass-card'); if (!card) return;
+  card.classList.remove('lg-shake'); void card.offsetWidth; card.classList.add('lg-shake');
+  setTimeout(() => card.classList.remove('lg-shake'), 650);
+  try { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); } catch (_) { /* no vibration */ }
+  const pin = document.getElementById('login-pin'); if (pin) { pin.value = ''; pin.focus(); }
+}
+function loginGreetText() {
+  const h = Number(new Date().toLocaleString('en-US', { timeZone: typeof APP_TZ !== 'undefined' ? APP_TZ : undefined, hour: 'numeric', hour12: false })) % 24;
+  return h < 5 ? ['Good night', '🌙'] : h < 12 ? ['Good morning', '☀️'] : h < 17 ? ['Good afternoon', '🌤️'] : h < 21 ? ['Good evening', '🌆'] : ['Good night', '🌙'];
+}
+function loginGreet() {
+  const el = document.getElementById('login-greet'); if (!el) return;
+  const [g, ic] = loginGreetText();
+  el.innerHTML = `${g} <span class="lg-wave">${ic}</span> <span class="lg-greet-sub">— sign in to continue</span>`;
+}
+// Card follows the mouse (tilt + light), ripple on Sign In, a small pulse for every PIN digit.
+function loginFxInit(s) {
+  if (s._lgFx) return; s._lgFx = true;
+  const card = s.querySelector(':scope > .glass-card');
+  if (card) card.addEventListener('animationend', e => { if (e.target === card && e.animationName === 'lgCard') card.classList.add('lg-in'); });
+  loginCardIn();
+  const still = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  s.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || !card || still()) return;
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    card.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+    const inside = x >= -0.2 && x <= 1.2 && y >= -0.2 && y <= 1.2;
+    card.style.setProperty('--rx', inside ? ((0.5 - y) * 5).toFixed(2) + 'deg' : '0deg');
+    card.style.setProperty('--ry', inside ? ((x - 0.5) * 6).toFixed(2) + 'deg' : '0deg');
+    card.classList.toggle('lg-lit', inside);
+  });
+  s.addEventListener('pointerleave', () => { if (card) { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); card.classList.remove('lg-lit'); } });
+  const btn = s.querySelector('#login-submit');
+  if (btn) btn.addEventListener('pointerdown', e => {
+    if (still()) return;
+    const r = btn.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+    const w = document.createElement('span'); w.className = 'lg-ripple';
+    w.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+    btn.appendChild(w); setTimeout(() => w.remove(), 650);
+  });
+  const pin = s.querySelector('#login-pin');
+  if (pin) pin.addEventListener('input', () => { pin.classList.remove('lg-tick'); void pin.offsetWidth; pin.classList.add('lg-tick'); });
 }
 
 async function handleCredentialLogin(e) {
@@ -3338,6 +3553,7 @@ async function handleCredentialLogin(e) {
   if (state.session && state.locked && !state.session.expired && state.session.user.username === uname && state.session.pinVerifier) {
     const v = state.session.pinVerifier;
     if (sha256Hex(v.salt + ':' + pin) === v.hash) { unlockApp('PIN'); return; }
+    loginShake();
     showToast('Wrong PIN.', 'error');
     return;
   }
@@ -3355,6 +3571,7 @@ async function handleCredentialLogin(e) {
         showToast('No users on the server yet — create the first Admin below.', 'info');
         return;
       }
+      loginShake();
       showToast(res.error || 'Login failed.', 'error');
     } catch (err) {
       showToast('Cannot reach the server. Check internet and try again.', 'error');
@@ -3368,6 +3585,7 @@ async function handleCredentialLogin(e) {
   const user = state.salespersons.find(s => s.username.toLowerCase() === uname);
   const usedTempPin = !!(user && user.tempPin && String(user.tempPin) === pin);
   if (!user || (!usedTempPin && String(user.pin || '') !== pin)) {
+    loginShake();
     showToast('Wrong username or PIN. (Demo users: lokesh_t, rahul_m, priya_crm, vikram_j — PIN 1234)', 'error');
     return;
   }
@@ -3524,7 +3742,47 @@ async function triggerBiometricLogin() {
   }
 }
 
+// ---- v11.35: recent sign-ins on this device (username list on the login screen) ----
+const RECENT_LOGIN_KEY = 'ambika_recent_logins';
+function recentLogins() {
+  try { const l = JSON.parse(localStorage.getItem(RECENT_LOGIN_KEY) || '[]'); return Array.isArray(l) ? l.filter(x => x && x.u) : []; } catch (_) { return []; }
+}
+function recentLoginAdd(user) {
+  if (!user || !user.username) return;
+  const u = String(user.username).toLowerCase();
+  const l = recentLogins().filter(x => x.u !== u);
+  l.unshift({ u, n: user.fullName || '', at: Date.now() });
+  try { localStorage.setItem(RECENT_LOGIN_KEY, JSON.stringify(l.slice(0, 6))); } catch (_) { /* storage full */ }
+}
+function recentLoginRemove(u, ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  try { localStorage.setItem(RECENT_LOGIN_KEY, JSON.stringify(recentLogins().filter(x => x.u !== u))); } catch (_) {}
+  renderRecentLogins();
+}
+function recentLoginPick(u) {
+  const un = document.getElementById('login-username'), pin = document.getElementById('login-pin');
+  if (!un || un.readOnly) return;
+  un.value = u;
+  document.querySelectorAll('#login-recent .lg-rc').forEach(b => b.classList.toggle('on', b.dataset.u === u));
+  if (pin) { pin.value = ''; pin.focus(); }
+}
+function renderRecentLogins() {
+  const box = document.getElementById('login-recent'), dl = document.getElementById('login-recent-list'), un = document.getElementById('login-username');
+  if (!box) return;
+  const list = recentLogins();
+  if (dl) dl.innerHTML = list.map(x => `<option value="${escapeHtml(x.u)}">${escapeHtml(x.n || '')}</option>`).join('');
+  // Lock screen of a running session: the username is fixed, so no list.
+  if (!list.length || (un && un.readOnly)) { box.innerHTML = ''; return; }
+  const cur = un ? un.value.trim().toLowerCase() : '';
+  const ini = n => (String(n || '').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2) || '?').toUpperCase();
+  const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  box.innerHTML = `<div class="lg-recent-h">Recent sign-ins on this device</div><div class="lg-recent-l">${list.map((x, i) => `<button type="button" class="lg-rc ${x.u === cur ? 'on' : ''}" data-u="${escapeHtml(x.u)}" style="animation-delay:${0.05 * i + 0.2}s" onclick="recentLoginPick(${jsArg(x.u)})" title="${escapeHtml((x.n || x.u) + ' · ' + ago(x.at || 0))}">
+      <span class="lg-rc-av">${escapeHtml(ini(x.n || x.u))}</span><span class="lg-rc-t"><b>${escapeHtml(x.n || x.u)}</b><small>@${escapeHtml(x.u)}</small></span>
+      <span class="lg-rc-x" role="button" aria-label="Remove ${escapeHtml(x.u)}" onclick="recentLoginRemove(${jsArg(x.u)}, event)">×</span></button>`).join('')}</div>`;
+}
+
 async function completeLogin(user, token, pin, method) {
+  recentLoginAdd(user);
   const salt = uid('S');
   state.session = { token, user: { username: user.username, fullName: user.fullName, role: user.role }, loginAt: nowIso(), pinVerifier: { salt, hash: sha256Hex(salt + ':' + pin) } };
   state.activeUser = user.fullName;
@@ -5572,11 +5830,31 @@ function renderMobileNav() {
   bar.innerHTML = ids.slice(0, half).map(btn).join('') + plus + ids.slice(half).map(btn).join('')
     + `<button type="button" onclick="toggleMobileDrawer(true)" class="mnav-btn"><i data-lucide="layout-grid"></i><span>Menu</span></button>`;
   bar.style.gridTemplateColumns = `repeat(${ids.length + 1 + (plus ? 1 : 0)}, minmax(0, 1fr))`;
+  applyNavTheme();
 }
 // ============================================================================
 // v11.23 — Bottom bar & animation settings (Settings → Bottom Bar & Animation). Saved on this device.
 // ============================================================================
-const NAV_LOOK_DEFAULT = { plus: false, anim: 'pop', style: 'float', labels: true, pageAnim: 'fade' };
+const NAV_LOOK_DEFAULT = { plus: false, anim: 'pop', style: 'float', labels: true, pageAnim: 'fade', theme: '' };
+// v11.35: colour theme for the side menu and the bottom bar (same palettes as the login screen).
+function applyNavTheme() {
+  const k = navLook().theme, h = document.documentElement;
+  const c = k && k !== 'app' && LOGIN_THEMES[k] ? LOGIN_THEMES[k] : null;
+  h.classList.toggle('nvt-on', !!c);
+  if (!c) return;
+  h.style.setProperty('--nv-a', c[1]); h.style.setProperty('--nv-b', c[2]); h.style.setProperty('--nv-c', c[3]); h.style.setProperty('--nv-bg', c[4]);
+  h.style.setProperty('--nv-on', onColor(c[1]));
+}
+function navThemeHtml() {
+  const cur = navLook().theme || '';
+  const keys = Object.keys(LOGIN_THEMES).filter(k => k !== 'app');
+  const sw = (k, name, a, b, bg) => `<button type="button" onclick="setNavLook('theme','${k}')" class="rounded-xl p-1.5 text-left border ${cur === k ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-700'}">
+      <div class="h-12 rounded-lg mb-1 flex overflow-hidden" style="background:${bg}"><div style="width:38%;background:linear-gradient(180deg, ${a}55, ${bg} 70%);border-right:1px solid ${a}55" class="flex flex-col gap-1 p-1"><span style="height:5px;border-radius:3px;background:${a}"></span><span style="height:4px;border-radius:3px;background:#ffffff40"></span><span style="height:4px;border-radius:3px;background:#ffffff30"></span></div><div class="flex-1 flex items-end justify-center pb-1"><span style="width:60%;height:8px;border-radius:6px;background:linear-gradient(90deg, ${a}, ${b})"></span></div></div>
+      <div class="text-[11px] font-bold text-white truncate">${name}${cur === k ? ' ✓' : ''}</div></button>`;
+  return `<div class="glass-card rounded-2xl p-4 space-y-2"><div><div class="text-xs font-bold text-slate-300">Menu theme <span class="text-slate-500 font-normal">(side menu + bottom bar · ${keys.length} themes)</span></div>
+      <div class="text-[11px] text-slate-500">Light colours in Day mode, deep colours in Night mode. "Same as app" uses the app theme.</div></div>
+    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">${sw('', 'Same as app', 'var(--accent)', 'var(--accent)', 'var(--surface-2)')}${keys.map(k => { const c = LOGIN_THEMES[k]; return sw(k, c[0], c[1], c[2], c[4]); }).join('')}</div></div>`;
+}
 function navLook() {
   if (!state.navLook) { try { state.navLook = Object.assign({}, NAV_LOOK_DEFAULT, JSON.parse(localStorage.getItem('ambika_navlook') || '{}')); } catch (e) { state.navLook = Object.assign({}, NAV_LOOK_DEFAULT); } }
   return Object.assign({}, NAV_LOOK_DEFAULT, state.navLook);
@@ -5618,6 +5896,7 @@ function renderNavLookTab(panel) {
       <label class="flex items-center gap-2 text-xs mt-2"><input type="checkbox" class="accent-cyan-400" ${n.labels ? 'checked' : ''} onchange="setNavLook('labels', this.checked)" /> Show names under icons</label></div>
     <div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-xs font-bold text-slate-300">Page change animation</div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${opt('pageAnim', 'fade', 'Fade')}${opt('pageAnim', 'slide', 'Slide up')}${opt('pageAnim', 'zoom', 'Zoom')}${opt('pageAnim', 'none', 'Off')}</div></div>
+    ${navThemeHtml()}
     ${loginLookHtml()}
   </div>`;
 }
@@ -5625,6 +5904,7 @@ function renderNavLookTab(panel) {
 // v11.24: Login screen look — theme + background animation, per device (Settings → Bottom Bar, Login & Animation,
 // or the colour dots on the login card).
 const LOGIN_THEMES = {
+  app: ['Same as app', '', '', '', ''],   // v11.34: colours of the app theme (filled in by loginThemeColors)
   aurora: ['Aurora', '#06b6d4', '#8b5cf6', '#ec4899', '#050811'],
   ocean: ['Ocean', '#0ea5e9', '#2563eb', '#14b8a6', '#03111f'],
   sunset: ['Sunset', '#f97316', '#ef4444', '#eab308', '#1a0805'],
@@ -5634,12 +5914,48 @@ const LOGIN_THEMES = {
   rosegold: ['Rose gold', '#fb7185', '#f59e0b', '#e879f9', '#1a0a10'],
   galaxy: ['Galaxy', '#818cf8', '#c084fc', '#38bdf8', '#02030a'],
   crimson: ['Crimson', '#e11d48', '#be123c', '#fb923c', '#140306'],
-  mono: ['Graphite', '#e5e7eb', '#94a3b8', '#64748b', '#0a0a0b']
+  mono: ['Graphite', '#e5e7eb', '#94a3b8', '#64748b', '#0a0a0b'],
+  // v11.35: 16 more (the first one is the orange "spotlight" look)
+  ember: ['Ember', '#f97316', '#fb923c', '#f59e0b', '#0a0705'],
+  amber: ['Amber', '#f59e0b', '#fbbf24', '#f97316', '#0d0903'],
+  gold: ['Gold', '#eab308', '#ca8a04', '#fde047', '#0c0a02'],
+  lime: ['Lime', '#84cc16', '#a3e635', '#22c55e', '#060b02'],
+  mint: ['Mint', '#34d399', '#6ee7b7', '#2dd4bf', '#03100b'],
+  teal: ['Teal', '#14b8a6', '#2dd4bf', '#0ea5e9', '#021110'],
+  sky: ['Sky', '#38bdf8', '#7dd3fc', '#818cf8', '#020c14'],
+  ice: ['Ice', '#a5f3fc', '#67e8f9', '#c7d2fe', '#04090d'],
+  indigo: ['Indigo', '#6366f1', '#818cf8', '#22d3ee', '#05051a'],
+  violet: ['Violet', '#8b5cf6', '#a78bfa', '#f472b6', '#08041a'],
+  lavender: ['Lavender', '#c4b5fd', '#a5b4fc', '#f0abfc', '#0b0814'],
+  fuchsia: ['Fuchsia', '#d946ef', '#e879f9', '#8b5cf6', '#12031a'],
+  cherry: ['Cherry', '#f43f5e', '#fb7185', '#e11d48', '#140308'],
+  coral: ['Coral', '#fb7185', '#fda4af', '#fb923c', '#140709'],
+  copper: ['Copper', '#c2410c', '#ea580c', '#d97706', '#0f0603'],
+  cyber: ['Cyber', '#22d3ee', '#e879f9', '#facc15', '#05020c']
 };
-const LOGIN_ANIMS = [['blobs', 'Floating lights'], ['stars', 'Stars'], ['waves', 'Waves'], ['grid', 'Moving grid'], ['none', 'Off']];
+// v11.35: login card styles. "Spotlight": dark glass card in a soft glow, icon tile on the left, solid glowing button.
+const LOGIN_STYLES = [['spotlight', 'Spotlight', 'Glow behind the card, icon on the left'], ['classic', 'Classic', 'Centred, moving colour ring'], ['minimal', 'Minimal', 'Flat and calm']];
+const LOGIN_ANIMS = [['blobs', 'Floating lights'], ['stars', 'Stars'], ['waves', 'Waves'], ['grid', 'Moving grid'], ['bubbles', 'Rising bubbles'], ['none', 'Off']];
+// Colours of a login theme: [name, a, b, c, dark background]. "Same as app" follows the app's accent colour.
+// Text colour that reads on a coloured button (dark on light colours like orange / lime, white on deep ones).
+function onColor(hex) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(hex || '').trim());
+  if (!m) return '#ffffff';
+  const n = parseInt(m[1], 16), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); };
+  const L = .2126 * f(n >> 16 & 255) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255);
+  return (L + .05) / .05 > 1.05 / (L + .05) ? '#0b0b0c' : '#ffffff';   // whichever reads better
+}
+function loginThemeColors(k) {
+  const c = LOGIN_THEMES[k] || LOGIN_THEMES.aurora;
+  if (k !== 'app') return c;
+  let acc = '';
+  try { acc = getComputedStyle(document.body || document.documentElement).getPropertyValue('--accent').trim(); } catch (_) { /* not ready */ }
+  if (!/^#|^rgb/.test(acc)) acc = '#3b82f6';
+  return [c[0], acc, `color-mix(in srgb, ${acc} 60%, #8b5cf6)`, `color-mix(in srgb, ${acc} 55%, #06b6d4)`, `color-mix(in srgb, ${acc} 10%, #05070d)`];
+}
 function loginLook() {
   let l = {}; try { l = JSON.parse(localStorage.getItem('ambika_login_look') || '{}') || {}; } catch (_) {}
-  return { theme: LOGIN_THEMES[l.theme] ? l.theme : 'aurora', anim: LOGIN_ANIMS.some(a => a[0] === l.anim) ? l.anim : 'blobs' };
+  return { style: LOGIN_STYLES.some(x => x[0] === l.style) ? l.style : 'spotlight', theme: LOGIN_THEMES[l.theme] ? l.theme : 'app', anim: LOGIN_ANIMS.some(a => a[0] === l.anim) ? l.anim : 'blobs' };
 }
 function setLoginLook(k, v) {
   if (!lookAdminOnly()) return;
@@ -5650,8 +5966,9 @@ function setLoginLook(k, v) {
 }
 function applyLoginLook() {
   const s = document.getElementById('login-screen'); if (!s) return;
-  const l = loginLook(), c = LOGIN_THEMES[l.theme];
-  s.className = s.className.replace(/\s*\blg[ta]-\S+/g, '') + ' lg-screen lgt-' + l.theme + ' lga-' + l.anim;
+  const l = loginLook(), c = loginThemeColors(l.theme);
+  s.className = s.className.replace(/\s*\blg[tas]-\S+/g, '') + ' lg-screen lgt-' + l.theme + ' lga-' + l.anim + ' lgs-' + l.style;
+  s.style.setProperty('--lg-on', onColor(c[1]));
   s.style.setProperty('--lg-a', c[1]); s.style.setProperty('--lg-b', c[2]); s.style.setProperty('--lg-c', c[3]); s.style.setProperty('--lg-bg', c[4]);
   if (!s.querySelector(':scope > .lg-bg')) {
     const b = document.createElement('div');
@@ -5659,15 +5976,24 @@ function applyLoginLook() {
     b.innerHTML = '<span class="lg-blob b1"></span><span class="lg-blob b2"></span><span class="lg-blob b3"></span>'
       + '<span class="lg-stars"></span><span class="lg-stars s2"></span><span class="lg-grid"></span>'
       + '<svg class="lg-waves" viewBox="0 0 1440 320" preserveAspectRatio="none"><path class="w1" d="M0,192 C240,128 480,256 720,192 C960,128 1200,256 1440,192 L1440,320 L0,320 Z"/><path class="w2" d="M0,224 C240,288 480,160 720,224 C960,288 1200,160 1440,224 L1440,320 L0,320 Z"/><path class="w3" d="M0,256 C360,208 720,304 1080,256 C1260,232 1350,256 1440,264 L1440,320 L0,320 Z"/></svg>';
+    // v11.34: rising bubbles
+    let bub = '<span class="lg-bubbles">';
+    for (let i = 0; i < 16; i++) bub += `<i style="--x:${(i * 6.3 + (i % 3) * 7) % 100}%;--s:${8 + (i * 7) % 22}px;--d:${9 + (i * 5) % 11}s;--w:${(i % 5) * 1.1}s"></i>`;
+    b.insertAdjacentHTML('beforeend', bub + '</span>');
     s.prepend(b);
   }
+  loginFxInit(s);
+  loginGreet();
   // v11.26: no theme dots on the login card — only Admin sets the login theme (Settings).
   const oldDots = s.querySelector('.lg-dots'); if (oldDots) oldDots.remove();
 }
 function loginLookHtml() {
   const l = loginLook();
   return `<div class="glass-card rounded-2xl p-4 space-y-3"><div><div class="text-xs font-bold text-slate-300">Login screen theme</div><div class="text-[11px] text-slate-500">Every phone and computer gets this login screen after it has synced once.</div></div>
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${Object.keys(LOGIN_THEMES).map(k => { const c = LOGIN_THEMES[k]; return `<button type="button" onclick="setLoginLook('theme','${k}')" class="rounded-xl p-2 text-left border ${l.theme === k ? 'border-cyan-400' : 'border-slate-700'}" style="background:${c[4]}">
+    <div class="text-xs font-bold text-slate-300">Login card style</div>
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${LOGIN_STYLES.map(x => `<button type="button" onclick="setLoginLook('style','${x[0]}')" class="text-left p-3 rounded-xl border ${l.style === x[0] ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-700'}"><div class="text-xs font-bold text-white">${x[1]}${l.style === x[0] ? ' ✓' : ''}</div><div class="text-[11px] text-slate-400">${x[2]}</div></button>`).join('')}</div>
+    <div class="text-xs font-bold text-slate-300 pt-1">Login colour theme <span class="text-slate-500 font-normal">(${Object.keys(LOGIN_THEMES).length} themes — light in Day mode, dark in Night mode)</span></div>
+    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">${Object.keys(LOGIN_THEMES).map(k => { const c = loginThemeColors(k); return `<button type="button" onclick="setLoginLook('theme','${k}')" class="rounded-xl p-2 text-left border ${l.theme === k ? 'border-cyan-400' : 'border-slate-700'}" style="background:${c[4]}">
       <div class="h-10 rounded-lg mb-1.5" style="background:radial-gradient(circle at 25% 35%, ${c[1]}, transparent 60%), radial-gradient(circle at 75% 65%, ${c[2]}, transparent 60%), radial-gradient(circle at 60% 20%, ${c[3]}99, transparent 55%)"></div>
       <div class="text-[11px] font-bold text-white">${c[0]}${l.theme === k ? ' ✓' : ''}</div></button>`; }).join('')}</div>
     <div class="text-xs font-bold text-slate-300 pt-1">Login background animation</div>
