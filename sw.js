@@ -3,7 +3,7 @@
 // - Libraries (Tailwind, Chart.js, Lucide) and icons: cache first.
 // - Map tiles: cached as they are viewed (max ~400).
 // - Google Apps Script calls are never cached (they are POST requests).
-const VERSION = 'ambika-v11.30.0';
+const VERSION = 'ambika-v11.31.0';
 const APP_CACHE = VERSION + '-app';
 const LIB_CACHE = 'ambika-libs-v1';
 const TILE_CACHE = 'ambika-tiles-v1';
@@ -84,5 +84,18 @@ self.addEventListener('fetch', e => {
     } catch (err) {
       return Response.error();
     }
+  })());
+});
+
+// v11.31: tapping a notification opens the app (iPhone installed web app, Android Chrome, desktop).
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const mod = (e.notification.data && e.notification.data.moduleId) || 'home';
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of list) {
+      try { await c.focus(); c.postMessage({ ambikaOpen: mod }); return; } catch (_) { /* try the next */ }
+    }
+    if (self.clients.openWindow) await self.clients.openWindow('./index.html');
   })());
 });
