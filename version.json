@@ -1,1 +1,1 @@
-{"date":"2026-12-15","version":"11.31.0","notes":"iPhone / iPad: install guide (Add to Home Screen), notifications on the installed iPhone app, header clear of the notch, data kept safe (persistent storage). Notifications fixed in Chrome on Android."}
+{"date":"2026-12-15","version":"11.32.0","notes":"Every form field starts blank: drop-downs show Select until chosen, Call Time and Priority start empty, required fields must be filled. Edited records keep their values."}

@@ -2190,7 +2190,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.31.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.32.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -2522,24 +2522,24 @@ function confirmAction(title, message, onYes, yesLabel = 'Yes, continue', danger
 function getDefaultFieldSchemas() {
   return {
     'in-visit': [
-      { id: 'f_in_1', colName: 'VISIT_TYPE', displayName: 'Visit Purpose', description: 'Routine vs New Lead vs Collection', type: 'Enum', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: 'Routine Trip, New Sampling, Payment Follow-up, Complaint', initialValue: 'Routine Trip', validIf: '', invalidMsg: '', minVal: '', maxVal: '', stepVal: '1', appFormula: '', sheetFormula: '' }
+      { id: 'f_in_1', colName: 'VISIT_TYPE', displayName: 'Visit Purpose', description: 'Routine vs New Lead vs Collection', type: 'Enum', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: 'Routine Trip, New Sampling, Payment Follow-up, Complaint', initialValue: '', validIf: '', invalidMsg: '', minVal: '', maxVal: '', stepVal: '1', appFormula: '', sheetFormula: '' }
     ],
     'out-visit': [
       { id: 'f_out_1', colName: 'NEXT_VISIT_DATE', displayName: 'Next Expected Visit', description: 'Follow-up date for next visit', type: 'Date', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '', validIf: '', invalidMsg: '', minVal: '', maxVal: '', stepVal: '1', appFormula: '', sheetFormula: '' },
-      { id: 'f_out_2', colName: 'EST_ORDER_VALUE', displayName: 'Est. Order Value (₹)', description: 'Approximate order value in INR', type: 'Price', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '0', validIf: 'min:0', invalidMsg: 'Order value must be 0 or higher', minVal: '0', maxVal: '10000000', stepVal: '500', appFormula: '', sheetFormula: '' }
+      { id: 'f_out_2', colName: 'EST_ORDER_VALUE', displayName: 'Est. Order Value (₹)', description: 'Approximate order value in INR', type: 'Price', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '', validIf: 'min:0', invalidMsg: 'Order value must be 0 or higher', minVal: '0', maxVal: '10000000', stepVal: '500', appFormula: '', sheetFormula: '' }
     ],
     'customer-calling': [
-      { id: 'f_cc_1', colName: 'CATALOG_SENT', displayName: 'WhatsApp Catalog Sent?', description: 'Did salesperson send catalog on WhatsApp', type: 'Yes/No', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: 'YES', validIf: '', invalidMsg: '', minVal: '', maxVal: '', stepVal: '1', appFormula: '', sheetFormula: '' }
+      { id: 'f_cc_1', colName: 'CATALOG_SENT', displayName: 'WhatsApp Catalog Sent?', description: 'Did salesperson send catalog on WhatsApp', type: 'Yes/No', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '', validIf: '', invalidMsg: '', minVal: '', maxVal: '', stepVal: '1', appFormula: '', sheetFormula: '' }
     ],
     'crm-calling': [
-      { id: 'f_crm_1', colName: 'PAYMENT_PROMISE_AMT', displayName: 'Payment Promise (₹)', description: 'Committed payment amount if any', type: 'Price', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '0', validIf: 'min:0', invalidMsg: 'Amount cannot be negative', minVal: '0', maxVal: '5000000', stepVal: '1000', appFormula: '', sheetFormula: '' }
+      { id: 'f_crm_1', colName: 'PAYMENT_PROMISE_AMT', displayName: 'Payment Promise (₹)', description: 'Committed payment amount if any', type: 'Price', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '', validIf: 'min:0', invalidMsg: 'Amount cannot be negative', minVal: '0', maxVal: '5000000', stepVal: '1000', appFormula: '', sheetFormula: '' }
     ],
     'master-book': [
-      { id: 'f_m_1', colName: 'CREDIT_DAYS', displayName: 'Credit Days', description: 'Standard payment terms in days', type: 'Number', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '45', validIf: 'min:0,max:180', invalidMsg: 'Credit days must be between 0 and 180', minVal: '0', maxVal: '180', stepVal: '5', appFormula: '', sheetFormula: '' },
+      { id: 'f_m_1', colName: 'CREDIT_DAYS', displayName: 'Credit Days', description: 'Standard payment terms in days', type: 'Number', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '', validIf: 'min:0,max:180', invalidMsg: 'Credit days must be between 0 and 180', minVal: '0', maxVal: '180', stepVal: '5', appFormula: '', sheetFormula: '' },
       { id: 'f_m_2', colName: 'WHATSAPP_NO', displayName: 'WhatsApp Number', description: '10-digit WhatsApp mobile number', type: 'Phone', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '', validIf: 'regex:^[0-9]{10}$', invalidMsg: 'Enter valid 10-digit WhatsApp number', minVal: '', maxVal: '', stepVal: '1', appFormula: '', sheetFormula: '' }
     ],
     'broker-book': [
-      { id: 'f_b_1', colName: 'COMMISSION_PCT', displayName: 'Commission (%)', description: 'Brokerage percentage', type: 'Percent', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '2', validIf: 'min:0,max:15', invalidMsg: 'Commission must be 0% to 15%', minVal: '0', maxVal: '15', stepVal: '0.5', appFormula: '', sheetFormula: '' }
+      { id: 'f_b_1', colName: 'COMMISSION_PCT', displayName: 'Commission (%)', description: 'Brokerage percentage', type: 'Percent', show: true, required: false, editable: true, isKey: false, resetOnEdit: false, options: '', initialValue: '', validIf: 'min:0,max:15', invalidMsg: 'Commission must be 0% to 15%', minVal: '0', maxVal: '15', stepVal: '0.5', appFormula: '', sheetFormula: '' }
     ]
   };
 }
@@ -4398,6 +4398,14 @@ function fieldRoleCan(f, what) {
 function dynVisibleFields(formId) {
   return fieldsSorted(formId).filter(f => f.show !== false && fieldRoleCan(f, 'view'));
 }
+// v11.32: new forms start blank. The sample defaults that older versions put in the built-in custom fields
+// (Visit Purpose "Routine Trip", Catalog Sent "YES", Credit Days 45 …) are ignored; a default that the admin
+// typed in Settings → Forms → Default value still applies.
+const OLD_SEED_INITIAL = { f_in_1: 'Routine Trip', f_out_2: '0', f_cc_1: 'YES', f_crm_1: '0', f_m_1: '45', f_b_1: '2' };
+function dynInitialValue(f) {
+  const v = f.initialValue == null ? '' : String(f.initialValue);
+  return OLD_SEED_INITIAL[f.id] !== undefined && OLD_SEED_INITIAL[f.id] === v ? '' : v;
+}
 function dynFieldControlHtml(formId, f, val) {
   const reqStar = f.required ? ' <span class="text-rose-400">*</span>' : '';
   const ro = f.editable === false || !fieldRoleCan(f, 'edit');
@@ -4446,7 +4454,7 @@ function renderDynamicFieldsHtml(formId, existingCustom = {}) {
   if (!fields.length) return '';
   setTimeout(() => applyFieldConditions(formId), 0);
   return `<div class="dyn-fields space-y-3" data-dyn-form="${escapeHtml(formId)}">
-    ${fields.map(f => dynFieldControlHtml(formId, f, existingCustom[f.colName] !== undefined ? existingCustom[f.colName] : (f.initialValue || ''))).join('')}
+    ${fields.map(f => dynFieldControlHtml(formId, f, existingCustom[f.colName] !== undefined ? existingCustom[f.colName] : dynInitialValue(f))).join('')}
   </div>`;
 }
 // "Show when": a field appears only when another field (by key) has the given value.
@@ -6663,6 +6671,59 @@ new MutationObserver(muts => {
   _ssT = setTimeout(() => { enhanceLongSelects(document); ssRefreshAll(); }, 60);
 }).observe(document.documentElement, { childList: true, subtree: true });
 
+// ---- v11.32: every form field starts blank. A <select> without a blank option makes the browser pick the
+// first option (Distributor, ETHNIC DYED …) although the user chose nothing. In every <form>, a select whose
+// value nobody set — no `selected` in its markup and no `sel.value = …` from code (edit / autofill) — gets a
+// blank "— Select —" option and shows it. Fields marked * stay required, so they cannot be saved blank.
+(function () {
+  const P = HTMLSelectElement.prototype;
+  ['value', 'selectedIndex'].forEach(k => {
+    const d = Object.getOwnPropertyDescriptor(P, k);
+    if (!d || !d.set) return;
+    Object.defineProperty(P, k, { configurable: true, enumerable: d.enumerable, get: d.get, set(v) { this._ambSet = true; d.set.call(this, v); } });
+  });
+  // Users of code that reads an option's `selected` flag for a value set by code: mark that too.
+  const od = Object.getOwnPropertyDescriptor(HTMLOptionElement.prototype, 'selected');
+  if (od && od.set) Object.defineProperty(HTMLOptionElement.prototype, 'selected', { configurable: true, enumerable: od.enumerable, get: od.get, set(v) { const s = this.parentElement && this.parentElement.closest('select'); if (s) s._ambSet = true; od.set.call(this, v); } });
+})();
+function fieldLabelText(sel) {
+  const box = sel.closest('div, label');
+  const lab = (sel.id && document.querySelector(`label[for="${CSS.escape(sel.id)}"]`)) || (box && box.querySelector('label, .field-label'));
+  return lab ? lab.textContent || '' : '';
+}
+function formBlankSelect(sel) {
+  if (sel._ambBlankDone || sel.multiple || sel.dataset.keepDefault !== undefined) return;
+  const form = sel.closest('form');
+  if (!form || form.id === 'login-form' || sel.closest('.ss-panel')) return;
+  sel._ambBlankDone = true;
+  if (!sel.options.length || sel._ambSet) return;
+  if ([...sel.options].some(o => o.value === '' || o.defaultSelected)) return;   // already has a blank, or a chosen value
+  if (sel.selectedIndex > 0) return;
+  const starred = /\*\s*$/.test(fieldLabelText(sel).trim());
+  if (starred && !sel.required) sel.required = true;
+  const shown = sel.getClientRects().length || (sel._ssBox && sel._ssBox.getClientRects().length);
+  if (sel.required && !shown) { sel._ambBlankDone = false; _blankWait.add(sel); return; }  // hidden now (a blank required field there would block Save): try again when shown
+  _blankWait.delete(sel);
+  const o = document.createElement('option');
+  o.value = ''; o.textContent = '— Select —';
+  sel.insertBefore(o, sel.firstChild);
+  sel.selectedIndex = 0;
+  sel._ambSet = false;
+  // Linked lists (State → City → Party) follow the blank choice.
+  const oc = sel.getAttribute('onchange') || '';
+  if (/cascade/i.test(oc)) sel.dispatchEvent(new Event('change', { bubbles: true }));
+  if (sel._ssBox) ssRefresh(sel);
+}
+const _blankWait = new Set();
+function formBlankAll(root) {
+  (root || document).querySelectorAll('form select').forEach(s => { try { formBlankSelect(s); } catch (e) { /* skip this one */ } });
+}
+new MutationObserver(muts => {
+  // Microtask: runs right after the page code that drew the form (and set any edit values) has finished.
+  if (muts.some(m => m.type === 'childList' && [...m.addedNodes].some(n => n.nodeType === 1 && (n.tagName === 'SELECT' || n.tagName === 'FORM' || (n.querySelector && n.querySelector('select')))))) formBlankAll(document);
+  else if (_blankWait.size && muts.some(m => m.type === 'attributes')) [..._blankWait].forEach(s => { if (!s.isConnected) _blankWait.delete(s); else formBlankSelect(s); });
+}).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+
 // Popups made with <details> (Columns, filters, menus): open up or down, whichever has room, stay inside
 // the screen and scroll when the list is long. Absolute (not fixed): glass cards would move a fixed panel.
 function ssPlaceDetails(d) {
@@ -8252,7 +8313,7 @@ function setToggle(hiddenId, val, btn) {
 
 function stepInput(id, delta) {
   const el = document.getElementById(id);
-  if (el) el.value = Math.max(0, (parseInt(el.value, 10) || 0) + delta);
+  if (el) el.value = Math.max(el.min !== '' ? Number(el.min) || 0 : 0, (parseInt(el.value, 10) || 0) + delta);
 }
 
 function autofillOutFromIn() {
@@ -8421,7 +8482,7 @@ function renderCustomerCalling(el) {
               <label class="block text-[11px] font-bold text-slate-400 mb-1">Call Time (m) *</label>
               <div class="flex items-center gap-1">
                 <button type="button" onclick="stepInput('cc-time', -1)" class="px-2.5 py-2 rounded-lg bg-slate-800 text-white font-bold">-</button>
-                <input type="number" id="cc-time" class="input-dark text-center font-bold" value="8" min="1" required />
+                <input type="number" id="cc-time" class="input-dark text-center font-bold" min="1" placeholder="min" required />
                 <button type="button" onclick="stepInput('cc-time', 1)" class="px-2.5 py-2 rounded-lg bg-slate-800 text-white font-bold">+</button>
               </div>
             </div>
@@ -8656,7 +8717,7 @@ function renderCrmCalling(el) {
 
           <div class="grid grid-cols-2 gap-3">
             <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Next Follow-Up Date *</label><input type="date" id="crm-date" class="input-dark" value="${getTodayISO(1)}" min="${today}" required /></div>
-            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Priority</label><select id="crm-priority" class="input-dark"><option value="High">High</option><option value="Medium" selected>Medium</option><option value="Low">Low</option></select></div>
+            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Priority</label><select id="crm-priority" class="input-dark"><option value="High">High</option><option value="Medium">Medium</option><option value="Low">Low</option></select></div>
           </div>
 
           <div><label class="block text-[11px] font-bold text-slate-400 mb-1">CRM Remarks *</label><textarea id="crm-remarks" rows="2" class="input-dark" required></textarea></div>
