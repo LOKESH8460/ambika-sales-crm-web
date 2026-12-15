@@ -2134,7 +2134,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.27.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.28.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   if (window.AndroidBridge || /AmbikaCRM-Android/.test(navigator.userAgent)) return 'android';
   if (location.hostname === '127.0.0.1' && location.port === '47811') return 'windows';
@@ -6334,6 +6334,8 @@ function idStripHtml(partyId, spName) {
   return chip('Party', p.partyId, p.erpLedgerCode) + (pg ? chip('Party group', pg.groupId, pg.erpGroupId) : '') + (b ? chip('Broker', b.brokerId, b.erpBrokerId) : '') + chip('Sales person', sp.username, sp.erpSalesmanCode);
 }
 function attachIdStrips(root) {
+  // v11.28: the ID strip (party / broker / sales person IDs) is for Admin only.
+  if (!isAdmin()) { (root || document).querySelectorAll('.ids-strip').forEach(s => { if (!s.closest('#main-content [data-admin-ids]')) s.remove(); }); return; }
   (root || document).querySelectorAll('select').forEach(sel => {
     if (!/(^|-)party$/.test(sel.id) || sel._idStrip) return;
     const strip = document.createElement('div');
@@ -11105,7 +11107,7 @@ function renderPartyProfile(el) {
             <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800"><div class="text-lg font-extrabold text-emerald-300">${totalQty}</div><div class="text-[10px] text-slate-400">Order Qty</div></div>
           </div>
           <div class="grid grid-cols-2 gap-2 text-[11px]">${ppLastDates(pIns, pOuts, pCalls, pCrm).map(x => `<div class="p-2 rounded-lg bg-slate-900 border border-slate-800"><div class="text-slate-500">${x[0]}</div><div class="font-bold text-white">${escapeHtml(x[1])}</div></div>`).join('')}</div>
-          <div class="ids-strip">${idStripHtml(p.partyId, allottedList(p)[0])}</div>
+          ${isAdmin() ? `<div class="ids-strip">${idStripHtml(p.partyId, allottedList(p)[0])}</div>` : ''}
           ${ppBizBox(p)}
           <div class="space-y-2 text-xs">
             <div class="flex justify-between py-1.5 border-b border-slate-800"><span class="text-slate-400">Broker</span><span class="font-semibold text-white">${escapeHtml(p.brokerName)}</span></div>
