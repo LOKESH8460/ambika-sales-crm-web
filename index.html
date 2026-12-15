@@ -271,6 +271,8 @@
     .td-table tfoot td { border-left: 0 !important; }
     .td-cell { display: block; width: 100%; background: transparent; border: 0; outline: 0; padding: 8px; font-size: 12px; color: inherit; border-radius: 0; min-height: 34px; }
     .td-cell:focus { background: rgba(34, 211, 238, .08); }
+    input[type="date"].td-cell { font-size: 10.5px; padding: 6px 3px 6px 5px; letter-spacing: -.02em; min-width: 0; }
+    input[type="date"].td-cell::-webkit-calendar-picker-indicator { margin-left: 1px; padding: 0; width: 12px; height: 12px; }
     select.td-cell { appearance: none; -webkit-appearance: none; cursor: pointer; }
     select.td-cell option { color: #0f172a; background: #fff; }
     .td-sum { list-style: none; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 18px; }
@@ -1404,8 +1406,7 @@ html[data-theme="light"] body.glass-menu-on .glass-card, html[data-theme="light"
       <form id="login-form" onsubmit="handleCredentialLogin(event)" class="space-y-3" autocomplete="on">
         <div>
           <label for="login-username" class="block text-[11px] font-bold text-slate-400 mb-1">Username</label>
-          <input id="login-username" list="login-user-list" autocomplete="username" autocapitalize="none" spellcheck="false" class="input-dark font-semibold" placeholder="e.g. rahul_m" required />
-          <datalist id="login-user-list"></datalist>
+          <input id="login-username" autocomplete="username" autocapitalize="none" spellcheck="false" class="input-dark font-semibold" placeholder="e.g. rahul_m" required />
         </div>
         <div>
           <label for="login-pin" class="block text-[11px] font-bold text-slate-400 mb-1">PIN (4–6 digits)</label>
@@ -1585,7 +1586,7 @@ const SETTINGS_PAGES = [
   ['forms', 'Form Settings', 'file-cog', 'Rules for all forms'],
   ['inout', 'IN / OUT Conditions', 'map-pin-check', 'Tick / untick the IN and OUT conditions'],
   ['whatsapp', 'WhatsApp Templates', 'message-circle', 'Text of the WhatsApp share messages'],
-  ['bottombar', 'Bottom Bar & Animation', 'panel-bottom', 'Phone tab bar, + button, animations'],
+  ['bottombar', 'Bottom Bar, Login & Animation', 'panel-bottom', 'Phone tab bar, + button, animations'],
   ['users', 'Userwise Permissions', 'shield-check', 'What each role and user may do'],
   ['devices', 'Device & Lock', 'fingerprint', 'Allowed devices and app lock'],
   ['cleanup', 'Clean Data & Numbering', 'eraser', 'Clear old data, restart ID numbers'],
@@ -2133,7 +2134,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.24.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.27.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   if (window.AndroidBridge || /AmbikaCRM-Android/.test(navigator.userAgent)) return 'android';
   if (location.hostname === '127.0.0.1' && location.port === '47811') return 'windows';
@@ -2868,7 +2869,8 @@ function canAccess(moduleId, action = 'view') {
   if (isAdminRole(user.role)) return true;
   // Report pages use the permission of their form (IN Visit Report = IN Visit view).
   if (REPORT_OF[moduleId]) return canAccess(REPORT_OF[moduleId], action === 'view' ? 'view' : action);
-  if (String(moduleId).startsWith('set-')) return canAccess('settings', action);
+  // v11.26: every Settings page (themes, look, setup) is Admin only — Userwise permissions cannot open it.
+  if (String(moduleId).startsWith('set-') || moduleId === 'settings') return false;
   if (action === 'edit' && editLocked(moduleId)) return false;
   // A permission given to this user (Settings → Userwise) always wins.
   const uOver = userOverride(user.username, moduleId);
@@ -2946,14 +2948,15 @@ function formMetaBar(id) {
 }
 function shortTs(t) { return String(t).replace(/^(\d{2}\/\d{2})\/\d{4},?\s*(\d{1,2}:\d{2}):\d{2}/, '$1 $2'); }
 function tickLiveTs() { const t = getNowFormatted(); const narrow = window.innerWidth <= 480; document.querySelectorAll('.live-ts').forEach(el => { el.textContent = el.dataset.short && narrow ? shortTs(t) : t; }); }
-// Recording file name: <unique ID>_<party name>_<YYYYMMDD_HHMMSS>.<ext>
-function recordingFileName(uniqueId, partyName, original) {
+// Recording file name: <unique ID>_<party name>_<user>_<YYYYMMDD_HHMMSS>.<ext> (user part only when given)
+function recordingFileName(uniqueId, partyName, original, user) {
   const ext = (String(original || '').match(/\.([a-z0-9]{1,5})$/i) || [, 'mp3'])[1].toLowerCase();
   const party = String(partyName || 'PARTY').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 40) || 'PARTY';
   const d = new Date();
   const p2 = n => String(n).padStart(2, '0');
   const ts = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}_${p2(d.getHours())}${p2(d.getMinutes())}${p2(d.getSeconds())}`;
-  return `${uniqueId}_${party}_${ts}.${ext}`;
+  const who = user ? String(user).toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) : '';
+  return `${uniqueId}_${party}_${who ? who + '_' : ''}${ts}.${ext}`;
 }
 function generateUniqueBrokerId() { return takeId('broker'); }
 function generateUniqueAllotmentId() { return takeId('allotment'); }
@@ -3003,9 +3006,7 @@ async function apiCall(action, payload = {}, timeoutMs = 45000) {
 function openLoginScreen(isLock = false, message = '') {
   if (isLock && state.session) { state.locked = true; saveState(); }
   const scr = document.getElementById('login-screen');
-  const known = (state.salespersons || []).map(s => `<option value="${escapeHtml(s.username)}">${escapeHtml(s.fullName)}</option>`).join('');
-  const dl = document.getElementById('login-user-list');
-  if (dl) dl.innerHTML = known;
+  // v11.25: no list of other users on the login screen.
   const uname = document.getElementById('login-username');
   const sessUser = state.session?.user?.username || '';
   if (uname) {
@@ -4247,8 +4248,18 @@ function collectAndValidateDynamicFields(formId) {
 // ============================================================================
 // 5. ADMIN NOTIFICATIONS & QUEUE
 // ============================================================================
+// v11.25: each user sees only the notifications meant for them. Admin / Developer: the Admin alerts
+// (no "toUser") and their own. Everybody else: only notes addressed to them (toUser = their username).
+function myNotifs() {
+  const me = getCurrentUserObj() || {};
+  const u = String(me.username || '').toLowerCase();
+  return (state.notifications || []).filter(n => {
+    const to = String(n.toUser || '').toLowerCase();
+    return isAdminRole(me.role) ? (!to || to === u) : (!!to && to === u);
+  });
+}
 function updateNotificationBadge() {
-  const unread = (state.notifications || []).filter(n => !n.read).length;
+  const unread = myNotifs().filter(n => !n.read).length;
   const badge = document.getElementById('notif-badge');
   if (!badge) return;
   if (unread > 0) {
@@ -4262,8 +4273,8 @@ function updateNotificationBadge() {
 }
 
 function openNotificationsModal() {
-  const notifs = state.notifications || [];
-  openModal(`Admin Notifications (${notifs.filter(n => !n.read).length} Unread)`, `
+  const notifs = myNotifs();
+  openModal(`${isAdmin() ? 'Admin Notifications' : 'My Notifications'} (${notifs.filter(n => !n.read).length} Unread)`, `
     <div class="space-y-3">
       <div class="flex justify-between items-center">
         <span class="text-xs text-slate-400">Alerts when field users add new parties needing ERP Ledger &amp; User Mapping</span>
@@ -4280,9 +4291,9 @@ function openNotificationsModal() {
             <div class="text-xs text-slate-300 mt-1">${escapeHtml(n.message)}</div>
             <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(n.timestamp)} • Added by ${escapeHtml(n.createdBy)}</div>
           </div>
-          <button type="button" onclick="jumpToLedgerMap(${jsArg(n.partyId)},${jsArg(n.id)})" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs">
+          ${isAdmin() && /PENDING_MAP/.test(n.type || '') ? `<button type="button" onclick="jumpToLedgerMap(${jsArg(n.partyId)},${jsArg(n.id)})" class="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs">
             Map Ledger &amp; User &rarr;
-          </button>
+          </button>` : `${!n.read ? `<button type="button" onclick="(function(){ const x = state.notifications.find(z => z.id === ${jsArg(n.id)}); if (x) { x.read = true; enqueueSync('Admin_Notifications', { id: x.id, read: true }); saveState(); updateNotificationBadge(); openNotificationsModal(); } })()" class="btn !h-8 text-xs">Mark read</button>` : ''}`}
         </div>
       `).join('') : `<div class="text-xs text-slate-400 py-6 text-center">No notifications yet.</div>`}
     </div>
@@ -4290,7 +4301,7 @@ function openNotificationsModal() {
 }
 
 function markAllNotifsRead() {
-  state.notifications.forEach(n => { if (!n.read) { n.read = true; enqueueSync('Admin_Notifications', { id: n.id, read: true }); } });
+  myNotifs().forEach(n => { if (!n.read) { n.read = true; enqueueSync('Admin_Notifications', { id: n.id, read: true }); } });
   saveState();
   openNotificationsModal();
 }
@@ -4744,6 +4755,7 @@ let _pullBusy = false;
 async function pullFromServer(silent = true) {
   if (!isCloud() || !state.session || state.session.expired || !navigator.onLine || _pullBusy) return false;
   _pullBusy = true;
+  const pullStarted = Date.now();
   try {
     const res = await apiCall('pull', {}, 90000);
     if (!res.ok) { if (!silent) showToast(res.error || 'Could not load data from Cloud server.', 'error'); return false; }
@@ -4757,14 +4769,21 @@ async function pullFromServer(silent = true) {
     (state.salespersons || []).forEach(x => { x.role = normRole(x.role); });
     if (d.allotments) delete state.allotments;
     const st = d.settings || {};
-    if (st.permissions) state.permissions = migratePerms(st.permissions);
-    if (st.userPermissions) state.userPermissions = st.userPermissions;
-    if (st.formSettings) state.formSettings = Object.assign(state.formSettings, st.formSettings);
-    if (st.menuConfig) state.menuConfig = Object.assign(getDefaultState().menuConfig, st.menuConfig);
+    // v11.27: keep this device's own newer settings (still in the queue, or changed since / just before this pull).
+    const pendSet = new Set(), pendForm = new Set();
+    state.offlineQueue.forEach(q => { if (!q.record) return; if (q.sheet === 'Settings_Permissions') pendSet.add(q.record.key); if (q.sheet === 'Field_Schemas') pendForm.add(q.record.formId); });
+    const fresh = k => settingEditedAt(k) >= Math.min(pullStarted, Date.now() - 120000);
+    // An open Form & Field Settings draft (not saved yet) must not be overwritten either.
+    const draft = typeof fdHolding === 'function' && fdHolding();
+    const keep = k => pendSet.has(k) || fresh(k) || (draft && k === 'formSettings');
+    if (st.permissions && !keep('permissions')) state.permissions = migratePerms(st.permissions);
+    if (st.userPermissions && !keep('userPermissions')) state.userPermissions = st.userPermissions;
+    if (st.formSettings && !keep('formSettings')) state.formSettings = Object.assign(state.formSettings, st.formSettings);
+    if (st.menuConfig && !keep('menuConfig')) state.menuConfig = Object.assign(getDefaultState().menuConfig, st.menuConfig);
     if (Array.isArray(st.appReleases)) state.appReleases = st.appReleases;
-    if (st.branding && typeof st.branding === 'object') { state.branding = st.branding; applyBranding(); }
-    if (st.uiLook && typeof st.uiLook === 'object') { state.uiLook = st.uiLook; applyUiLook(); }
-    if (d.fieldSchemas && Object.keys(d.fieldSchemas).length) state.fieldSchemas = Object.assign(state.fieldSchemas, d.fieldSchemas);
+    if (st.branding && typeof st.branding === 'object' && !keep('branding')) { state.branding = st.branding; applyBranding(); }
+    if (st.uiLook && typeof st.uiLook === 'object' && !keep('uiLook')) { state.uiLook = st.uiLook; applyUiLook(); }
+    if (d.fieldSchemas && !draft) Object.keys(d.fieldSchemas).forEach(f => { if (!pendForm.has(f) && !fresh('fs:' + f)) state.fieldSchemas[f] = d.fieldSchemas[f]; });
     if (res.user && state.session) { state.session.user.role = res.user.role; state.session.user.fullName = res.user.fullName; state.activeUser = res.user.fullName; }
     // Re-apply changes that are still waiting in the queue so nothing disappears from the screen.
     state.offlineQueue.forEach(q => {
@@ -4781,7 +4800,9 @@ async function pullFromServer(silent = true) {
     renderUserSwitcher();
     renderSidebar();
     const typing = document.activeElement && ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName);
-    if (!silent || (!MODULES_WITH_FORMS[state.currentModule] && !typing)) renderCurrentModule();
+    // Never redraw a Settings page under the Admin's hands (unsaved changes there would be lost).
+    const onSettings = String(state.currentModule || '').startsWith('set-') || state.currentModule === 'settings';
+    if (!silent || (!MODULES_WITH_FORMS[state.currentModule] && !typing && !onSettings)) renderCurrentModule();
     if (!silent) showToast('Latest data loaded from Cloud Server.', 'success');
     return true;
   } catch (err) {
@@ -4870,7 +4891,7 @@ function updateSyncFooter() {
     : ['Synced', 'ok', 'check'];
   const col = { ok: 'var(--ok)', warn: 'var(--warn)', bad: '#f43f5e', accent: 'var(--accent)' }[pill[1]];
   const up = state.session ? pendingUpdate() : null;
-  const sig = [pill[0], clock(last), cloud && online ? leftTxt : '', up ? up.version : '', state.theme].join('|');
+  const sig = [pill[0], clock(last), cloud && online ? leftTxt : '', up ? up.version : '', state.theme, isAdmin() ? 'A' : 'U'].join('|');
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.innerHTML = `
@@ -4879,7 +4900,7 @@ function updateSyncFooter() {
         <i data-lucide="${pill[2]}" class="w-3.5 h-3.5 shrink-0 ${busy && cloud && online ? 'animate-spin' : ''}"></i><span class="truncate">${escapeHtml(pill[0])}</span></span>
       <span id="offline-queue-badge" class="hidden"></span>
       <button type="button" onclick="manualSync()" class="btn !h-7 !px-2 ml-auto text-[11px]" title="Sync now"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>Sync</button>
-      <button type="button" onclick="toggleTheme(); updateSyncFooter();" class="icon-btn !w-7 !h-7" title="Light / dark" aria-label="Switch light or dark"><i data-lucide="${state.theme === 'light' ? 'moon' : 'sun'}" class="w-3.5 h-3.5"></i></button>
+${isAdmin() ? `<button type="button" onclick="toggleTheme(); updateSyncFooter();" class="icon-btn !w-7 !h-7" title="Light / dark" aria-label="Switch light or dark"><i data-lucide="${state.theme === 'light' ? 'moon' : 'sun'}" class="w-3.5 h-3.5"></i></button>` : ''}
     </div>
     <div class="text-[11px] text-slate-400 leading-snug">
       ${last ? `<span style="color:var(--ok)">✓</span> Last sync: <b class="text-slate-200">${day(last)} ${clock(last)}</b>` : 'Last sync: <b>never</b>'}
@@ -5096,7 +5117,12 @@ function navLook() {
   if (!state.navLook) { try { state.navLook = Object.assign({}, NAV_LOOK_DEFAULT, JSON.parse(localStorage.getItem('ambika_navlook') || '{}')); } catch (e) { state.navLook = Object.assign({}, NAV_LOOK_DEFAULT); } }
   return Object.assign({}, NAV_LOOK_DEFAULT, state.navLook);
 }
+function lookAdminOnly() {
+  if (state.session && !isAdmin()) { showToast('Only Admin can change the theme and look.', 'error'); return false; }
+  return true;
+}
 function setNavLook(k, v) {
+  if (!lookAdminOnly()) return;
   const n = navLook(); n[k] = v;
   state.navLook = n; localStorage.setItem('ambika_navlook', JSON.stringify(n)); saveState();
   renderMobileNav(); if (window.lucide) lucide.createIcons();
@@ -5152,6 +5178,7 @@ function loginLook() {
   return { theme: LOGIN_THEMES[l.theme] ? l.theme : 'aurora', anim: LOGIN_ANIMS.some(a => a[0] === l.anim) ? l.anim : 'blobs' };
 }
 function setLoginLook(k, v) {
+  if (!lookAdminOnly()) return;
   const l = loginLook(); l[k] = v;
   localStorage.setItem('ambika_login_look', JSON.stringify(l));
   applyLoginLook();
@@ -5170,16 +5197,12 @@ function applyLoginLook() {
       + '<svg class="lg-waves" viewBox="0 0 1440 320" preserveAspectRatio="none"><path class="w1" d="M0,192 C240,128 480,256 720,192 C960,128 1200,256 1440,192 L1440,320 L0,320 Z"/><path class="w2" d="M0,224 C240,288 480,160 720,224 C960,288 1200,160 1440,224 L1440,320 L0,320 Z"/><path class="w3" d="M0,256 C360,208 720,304 1080,256 C1260,232 1350,256 1440,264 L1440,320 L0,320 Z"/></svg>';
     s.prepend(b);
   }
-  const card = s.querySelector(':scope > .glass-card');
-  if (card) {
-    let dots = card.querySelector('.lg-dots');
-    if (!dots) { dots = document.createElement('div'); dots.className = 'lg-dots'; card.appendChild(dots); }
-    dots.innerHTML = Object.keys(LOGIN_THEMES).map(k => `<button type="button" title="${LOGIN_THEMES[k][0]}" aria-label="Login theme ${LOGIN_THEMES[k][0]}" class="${k === l.theme ? 'on' : ''}" style="background:linear-gradient(135deg,${LOGIN_THEMES[k][1]},${LOGIN_THEMES[k][2]})" onclick="setLoginLook('theme','${k}')"></button>`).join('');
-  }
+  // v11.26: no theme dots on the login card — only Admin sets the login theme (Settings).
+  const oldDots = s.querySelector('.lg-dots'); if (oldDots) oldDots.remove();
 }
 function loginLookHtml() {
   const l = loginLook();
-  return `<div class="glass-card rounded-2xl p-4 space-y-3"><div><div class="text-xs font-bold text-slate-300">Login screen theme</div><div class="text-[11px] text-slate-500">Also from the colour dots at the bottom of the login card.</div></div>
+  return `<div class="glass-card rounded-2xl p-4 space-y-3"><div><div class="text-xs font-bold text-slate-300">Login screen theme</div><div class="text-[11px] text-slate-500">Every phone and computer gets this login screen after it has synced once.</div></div>
     <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${Object.keys(LOGIN_THEMES).map(k => { const c = LOGIN_THEMES[k]; return `<button type="button" onclick="setLoginLook('theme','${k}')" class="rounded-xl p-2 text-left border ${l.theme === k ? 'border-cyan-400' : 'border-slate-700'}" style="background:${c[4]}">
       <div class="h-10 rounded-lg mb-1.5" style="background:radial-gradient(circle at 25% 35%, ${c[1]}, transparent 60%), radial-gradient(circle at 75% 65%, ${c[2]}, transparent 60%), radial-gradient(circle at 60% 20%, ${c[3]}99, transparent 55%)"></div>
       <div class="text-[11px] font-bold text-white">${c[0]}${l.theme === k ? ' ✓' : ''}</div></button>`; }).join('')}</div>
@@ -6452,10 +6475,11 @@ function grpFromBusinessProfile() {
   if (!requirePerm('party-groups', 'create', 'party groups')) return;
   const byErp = {};
   partyProfiles().forEach(r => {
-    if (!r.groupPartyId) return;
+    const gk = ppGroupOf(r);
+    if (!gk) return;
     const l = ppAppParty(r);
     if (!l.p) return;
-    (byErp[r.groupPartyId] = byErp[r.groupPartyId] || []).push(l.p);
+    (byErp[gk] = byErp[gk] || []).push(l.p);
   });
   let made = 0, added = 0;
   Object.entries(byErp).forEach(([erp, parties]) => {
@@ -6700,15 +6724,118 @@ function ppDate(v) {
 }
 function ppNum(v) { const n = Number(String(v === undefined ? '' : v).replace(/,/g, '')); return isNaN(n) ? 0 : n; }
 function partyProfiles() { return state.partyProfiles || (state.partyProfiles = []); }
+// v11.25: a user sees only the rows of his own / his team's parties (Admin, Accounts: all).
+function ppCanSee(r) {
+  if (!visiblePeople()) return true;
+  if (canSeePerson(r.personName)) return true;
+  const pid = r.partyId || (ppAppParty(r).p || {}).partyId;
+  return !!pid && reportParties().some(p => p.partyId === pid);
+}
 // Which app party a row belongs to.
+// v11.25: how a Business Profile row finds its app party, set by Admin (Party Business Profile → Relationship).
+// Rules are tried in order; the first that finds a party wins. A rule compares one profile field with one
+// Party Master field, and can add a second pair ("and"): with two pairs, a single hit on the first pair also counts.
+const PP_PARTY_TARGETS = [['erpLedgerCode', 'ERP Ledger Code'], ['partyId', 'App Party ID'], ['erpLedgerName', 'ERP Ledger Name'], ['partyName', 'Party Name'],
+  ['brandName', 'Brand Name'], ['city', 'City'], ['state', 'State'], ['mobile', 'Mobile'], ['gstin', 'GSTIN'], ['allotmentId', 'Allotment ID'], ['erpAllotmentId', 'ERP Allotment ID'],
+  ['brokerName', 'Broker Name'], ['erpBrokerId', 'ERP Broker ID'], ['erpGroupId', 'Group ERP ID'], ['groupId', 'Group App ID']];
+const PP_LINK_DEFAULT = { rules: [{ a: 'erpPartyId', b: 'erpLedgerCode', a2: '', b2: '' }, { a: 'partyName', b: 'partyName', a2: 'city', b2: 'city' }], group: 'groupPartyId' };
+function ppLinkCfg() {
+  const c = (state.formSettings || {}).ppLinks;
+  if (c && Array.isArray(c.rules)) return { rules: c.rules.filter(r => r && r.a && r.b), group: c.group || 'groupPartyId' };
+  return JSON.parse(JSON.stringify(PP_LINK_DEFAULT));
+}
+function ppTargetLabel(k) { const t = PP_PARTY_TARGETS.find(x => x[0] === k); return t ? t[1] : k; }
+function ppFieldLabel(k) { const f = ppFields().find(x => x.key === k); return f ? f.label : k; }
+function ppRuleText(r) { return `${ppFieldLabel(r.a)} ↔ ${ppTargetLabel(r.b)}${r.a2 && r.b2 ? ` + ${ppFieldLabel(r.a2)} ↔ ${ppTargetLabel(r.b2)}` : ''}`; }
+function ppGroupOf(r) { return String((r || {})[ppLinkCfg().group] || '').trim(); }
 function ppAppParty(r) {
   const ps = state.parties || [];
   if (r.appPartyId) { const p = ps.find(x => x.partyId === r.appPartyId); if (p) return { p, how: 'Set by Admin' }; }
-  if (r.erpPartyId) { const p = ps.find(x => x.erpLedgerCode && String(x.erpLedgerCode) === String(r.erpPartyId)); if (p) return { p, how: 'ERP ID' }; }
-  const n = normStrict(r.partyName), c = normStrict(r.city);
-  const byName = ps.filter(x => normStrict(x.partyName) === n);
-  const p = byName.find(x => !c || normStrict(x.city) === c) || (byName.length === 1 ? byName[0] : null);
-  return p ? { p, how: 'Name + City' } : { p: null, how: '' };
+  const eq = (a, b) => { const x = normStrict(a); return !!x && x === normStrict(b); };
+  for (const rule of ppLinkCfg().rules) {
+    const v = r[rule.a];
+    if (v === undefined || v === null || String(v).trim() === '') continue;
+    const hits = ps.filter(p => eq(v, p[rule.b]));
+    if (!hits.length) continue;
+    let p = null;
+    if (rule.a2 && rule.b2) {
+      const v2 = r[rule.a2];
+      const both = String(v2 || '').trim() ? hits.filter(x => eq(v2, x[rule.b2])) : [];
+      p = both[0] || (hits.length === 1 ? hits[0] : null);
+    } else p = hits.length === 1 ? hits[0] : hits[0];
+    if (p) return { p, how: ppRuleText(rule) };
+  }
+  return { p: null, how: '' };
+}
+let _ppLinkEdit = null;
+function ppLinkEditStart() { _ppLinkEdit = ppLinkCfg(); renderCurrentModule(); }
+function ppLinkSet(i, k, v) {
+  if (!_ppLinkEdit) return;
+  if (i === 'group') _ppLinkEdit.group = v;
+  else if (k === 'up' && i > 0) [_ppLinkEdit.rules[i - 1], _ppLinkEdit.rules[i]] = [_ppLinkEdit.rules[i], _ppLinkEdit.rules[i - 1]];
+  else if (k === 'down' && i < _ppLinkEdit.rules.length - 1) [_ppLinkEdit.rules[i + 1], _ppLinkEdit.rules[i]] = [_ppLinkEdit.rules[i], _ppLinkEdit.rules[i + 1]];
+  else if (k === 'del') _ppLinkEdit.rules.splice(i, 1);
+  else if (k === 'add') _ppLinkEdit.rules.push({ a: 'erpPartyId', b: 'erpLedgerCode', a2: '', b2: '' });
+  else if (_ppLinkEdit.rules[i]) { _ppLinkEdit.rules[i][k] = v; if (k === 'a2' && !v) _ppLinkEdit.rules[i].b2 = ''; if (k === 'a2' && v && !_ppLinkEdit.rules[i].b2) _ppLinkEdit.rules[i].b2 = 'city'; }
+  renderCurrentModule();
+}
+function ppLinkSave() {
+  if (!_ppLinkEdit) return;
+  if (!_ppLinkEdit.rules.length) { showToast('Keep at least one rule.', 'error'); return; }
+  state.formSettings.ppLinks = _ppLinkEdit; _ppLinkEdit = null;
+  saveState();
+  if (isCloud() && isAdmin() && typeof pushSettingsToServer === 'function') pushSettingsToServer();
+  const n = ppRelinkAll(true);
+  showToast(`Relationship saved. ${n} row(s) got a new app party.`, 'success', 6000);
+  renderCurrentModule();
+}
+function ppLinkReset() { _ppLinkEdit = JSON.parse(JSON.stringify(PP_LINK_DEFAULT)); renderCurrentModule(); }
+// Apply the rules again to every stored row (rows linked by hand keep their party).
+function ppRelinkAll(quiet) {
+  const m = idMastersLocal(); let n = 0;
+  partyProfiles().forEach(r => {
+    const l = ppAppParty(r);
+    const pid = l.p ? l.p.partyId : '', how = l.p ? l.how : 'Not linked';
+    if (pid !== (r.partyId || '') || how !== (r.linkHow || '')) {
+      r.partyId = pid; r.linkHow = how; idFill(r, false, m); n++;
+      enqueueSync('Party_Profile', { id: r.id, partyId: pid, linkHow: how, erpPartyId: r.erpPartyId || '' });
+    }
+  });
+  if (n) saveState();
+  if (!quiet) { showToast(`${n} row(s) changed.`, 'success'); renderCurrentModule(); }
+  return n;
+}
+function ppLinkCardHtml(all, links) {
+  const cfg = ppLinkCfg(), admin = isAdmin();
+  const ex = all[0] || {}, exP = (all[0] && links.get(all[0].id).p) || {};
+  if (!_ppLinkEdit) {
+    return `<div class="glass-card rounded-2xl p-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div class="text-[11px] font-bold text-slate-400 uppercase">Relationship — how the IDs link</div>
+        ${admin ? `<div class="flex gap-2"><button type="button" class="btn !h-8 text-xs" onclick="ppRelinkAll()">Re-link all rows</button><button type="button" class="btn !h-8 text-xs" onclick="ppLinkEditStart()"><i data-lucide="link-2" class="w-3.5 h-3.5"></i>Change</button></div>` : ''}</div>
+      <div class="space-y-1.5 text-xs">${cfg.rules.map((r, i) => `<div class="flex flex-wrap items-center gap-2"><span class="text-slate-500 w-5">${i + 1}.</span>
+        <span class="ids-chip"><small>Profile</small><b>${escapeHtml(ppFieldLabel(r.a))}</b></span><span class="text-slate-500">↔</span><span class="ids-chip"><small>Party Master</small><b>${escapeHtml(ppTargetLabel(r.b))}</b></span>
+        ${r.a2 && r.b2 ? `<span class="text-slate-500">and</span><span class="ids-chip"><small>Profile</small><b>${escapeHtml(ppFieldLabel(r.a2))}</b></span><span class="text-slate-500">↔</span><span class="ids-chip"><small>Party Master</small><b>${escapeHtml(ppTargetLabel(r.b2))}</b></span>` : ''}</div>`).join('')}
+        <div class="flex flex-wrap items-center gap-2 pt-1"><span class="text-slate-500">→</span><span class="ids-chip"><small>App Party ID</small><b>${escapeHtml(exP.partyId || 'PTY-…')}</b></span><span class="text-slate-500">→ owner group by</span>
+          <span class="ids-chip"><small>Group field</small><b>${escapeHtml(ppFieldLabel(cfg.group))}${ppGroupOf(ex) ? ' = ' + escapeHtml(ppGroupOf(ex)) : ''}</b></span></div></div>
+      <p class="text-[11px] text-slate-400 mt-2">Rules are tried from top to bottom; the first one that finds a party wins. Rows with the same group value are one owner: the Group view adds up their sales. Not linked rows: pick the app party in the last column (Admin).</p>
+    </div>`;
+  }
+  const fl = ppFields();
+  const fOpt = (sel, blank) => (blank ? `<option value="">— none —</option>` : '') + fl.map(f => `<option value="${escapeHtml(f.key)}" ${sel === f.key ? 'selected' : ''}>${escapeHtml(f.label)}</option>`).join('');
+  const tOpt = sel => PP_PARTY_TARGETS.map(t => `<option value="${t[0]}" ${sel === t[0] ? 'selected' : ''}>${t[1]}</option>`).join('');
+  const s = (i, k, inner) => `<select class="input-dark !h-8 !w-44 text-[11px]" data-no-search onchange="ppLinkSet(${typeof i === 'number' ? i : `'${i}'`}, '${k}', this.value)">${inner}</select>`;
+  return `<div class="glass-card rounded-2xl p-4 border border-cyan-500/40 space-y-3">
+    <div><div class="text-sm font-extrabold text-white">Relationship — which ID connects to which</div>
+      <div class="text-[11px] text-slate-400">Each rule: a Business Profile field ↔ a Party Master field. Add a second pair for "and" (for example Party Name + City).</div></div>
+    ${_ppLinkEdit.rules.map((r, i) => `<div class="flex flex-wrap items-center gap-2 p-2 rounded-xl border border-slate-800">
+      <span class="text-xs text-slate-500 w-5">${i + 1}.</span>${s(i, 'a', fOpt(r.a))}<span class="text-slate-500">↔</span>${s(i, 'b', tOpt(r.b))}
+      <span class="text-[11px] text-slate-500">and</span>${s(i, 'a2', fOpt(r.a2, true))}${r.a2 ? `<span class="text-slate-500">↔</span>${s(i, 'b2', tOpt(r.b2))}` : ''}
+      <span class="ml-auto flex gap-1"><button type="button" class="btn !h-7 !px-2" onclick="ppLinkSet(${i}, 'up')">↑</button><button type="button" class="btn !h-7 !px-2" onclick="ppLinkSet(${i}, 'down')">↓</button><button type="button" class="btn !h-7 !px-2 text-rose-300" onclick="ppLinkSet(${i}, 'del')">✕</button></span></div>`).join('')}
+    <button type="button" class="btn !h-8 text-xs" onclick="ppLinkSet(0, 'add')">＋ Add rule</button>
+    <div class="flex flex-wrap items-center gap-2 text-xs"><span class="text-slate-300 font-bold">Owner group comes from profile field</span>${s('group', 'group', fOpt(_ppLinkEdit.group))}<span class="text-slate-500">(rows with the same value are one owner)</span></div>
+    <div class="flex flex-wrap gap-2"><button type="button" class="btn-primary h-10 px-4 rounded-xl text-xs font-bold" onclick="ppLinkSave()">Save and re-link</button>
+      <button type="button" class="btn h-10" onclick="_ppLinkEdit=null; renderCurrentModule()">Cancel</button><button type="button" class="btn h-10" onclick="ppLinkReset()">Default rules</button></div>
+  </div>`;
 }
 let _ppImp = null;
 // v11.24: the fields of Party Business Profile are set by Admin (Fields & columns): built-in + custom.
@@ -6960,7 +7087,7 @@ function ppCharts(rows) {
   mk('pp-c-sp', 'bar', top.map(x => x[0]), top.map(x => Math.round(x[1])), { indexAxis: 'y' });
 }
 function renderPartyBiz(el) {
-  const all = partyProfiles();
+  const all = partyProfiles().filter(ppCanSee);
   const canImp = canAccess('party-biz', 'create');
   const f = _ppF;
   const q = normStrict(f.q);
@@ -6979,7 +7106,7 @@ function renderPartyBiz(el) {
   const linked = rows.filter(r => links.get(r.id).p).length;
   const connected = rows.filter(r => /^CONN/i.test(String(r.status || ''))).length;
   const groupsMap = {};
-  rows.forEach(r => { const g = r.groupPartyId || ('(no group) ' + r.id); (groupsMap[g] = groupsMap[g] || []).push(r); });
+  rows.forEach(r => { const g = ppGroupOf(r) || ('(no group) ' + r.id); (groupsMap[g] = groupsMap[g] || []).push(r); });
   const groupList = Object.entries(groupsMap).sort((a, b) => b[1].reduce((s, r) => s + ppNum(r.totalSales), 0) - a[1].reduce((s, r) => s + ppNum(r.totalSales), 0));
   const fyHead = (all.find(r => r.fyLabel) || {}).fyLabel || 'F.Y. sales';
   const sel = (id, label, opts, cur) => `<select class="input-dark !w-auto !h-9 text-xs" onchange="_ppF.${id}=this.value; renderCurrentModule()"><option value="">${label}</option>${opts.map(o => `<option ${o === cur ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>`;
@@ -6989,7 +7116,7 @@ function renderPartyBiz(el) {
       <td class="py-2 pr-3"><div class="font-bold text-white">${escapeHtml(r.partyName)}</div><div class="text-[10px] text-slate-400">${escapeHtml(r.city || '')} · ${escapeHtml(r.brokerName || '')}</div></td>
       <td class="py-2 pr-3 font-mono text-[11px]"><div class="text-emerald-300">${escapeHtml(r.erpPartyId || '—')}</div>
         <div>${l.p ? `<button type="button" class="text-cyan-300 underline" onclick="state.selectedPartyId=${jsArg(l.p.id)}; navigate('party-profile')">${escapeHtml(l.p.partyId)}</button> <span class="text-[9px] text-slate-500">${escapeHtml(l.how)}</span>` : '<span class="text-amber-300">Not linked</span>'}</div>
-        <div class="text-violet-300">${escapeHtml(r.groupPartyId || '—')}</div></td>
+        <div class="text-violet-300">${escapeHtml(ppGroupOf(r) || '—')}</div></td>
       <td class="py-2 pr-3 text-[11px]">${escapeHtml(r.personName || '')}<div class="font-mono text-[10px] text-slate-500">${escapeHtml(r.spUserId || '')}${r.erpSpCode ? ' · ' + escapeHtml(r.erpSpCode) : ''}</div></td>
       <td class="py-2 pr-3 text-right font-bold">${fmtAmt(r.totalSales)}</td>
       <td class="py-2 pr-3 text-right">${fmtAmt(r.fySales)}</td>
@@ -7015,15 +7142,7 @@ function renderPartyBiz(el) {
     </div>
     ${ppFieldsPanelHtml()}
     ${ppImportPanelHtml()}
-    <div class="glass-card rounded-2xl p-4">
-      <div class="text-[11px] font-bold text-slate-400 uppercase mb-2">How the IDs link</div>
-      <div class="flex flex-wrap items-center gap-2 text-xs">
-        <span class="ids-chip"><small>ERP Party ID</small><b>${escapeHtml((all[0] || {}).erpPartyId || 'SR CODE')}</b></span><span class="text-slate-500">→ matched with Party Master ERP ledger (or name + city) →</span>
-        <span class="ids-chip"><small>App Party ID</small><b>${escapeHtml(((all[0] && links.get(all[0].id).p) || {}).partyId || 'PTY-…')}</b></span><span class="text-slate-500">→ owner group →</span>
-        <span class="ids-chip"><small>Group Party ID</small><b>${escapeHtml((all[0] || {}).groupPartyId || 'MERGER_PARTY_MST_ID')}</b></span>
-      </div>
-      <p class="text-[11px] text-slate-400 mt-2">Several ERP parties with the same Group Party ID are one owner: the Group view adds up their sales. Not linked rows: pick the app party in the last column (Admin).</p>
-    </div>
+    ${ppLinkCardHtml(all, links)}
     ${all.length ? `
     <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
       ${[['Parties', rows.length, 'text-white'], ['Total sales', fmtAmt(sum('totalSales')), 'text-cyan-300'], [fyHead, fmtAmt(sum('fySales')), 'text-emerald-300'],
@@ -7099,10 +7218,10 @@ function ppBizBox(p) {
   const rs = partyProfiles().filter(r => { const l = ppAppParty(r); return l.p && l.p.partyId === p.partyId; });
   if (!rs.length) return '';
   const r = rs[0];
-  const grp = r.groupPartyId ? partyProfiles().filter(x => x.groupPartyId === r.groupPartyId) : [r];
+  const grp = ppGroupOf(r) ? partyProfiles().filter(x => ppGroupOf(x) === ppGroupOf(r)) : [r];
   return `<div class="p-3 rounded-xl border border-violet-500/30 bg-violet-500/5 space-y-1.5 text-xs">
     <div class="font-extrabold text-violet-300 flex items-center gap-1.5"><i data-lucide="bar-chart-3" class="w-4 h-4"></i>Business profile (ERP)</div>
-    <div class="flex flex-wrap gap-1.5"><span class="ids-chip"><small>ERP</small><b>${escapeHtml(r.erpPartyId || '—')}</b></span><span class="ids-chip"><small>App</small><b>${escapeHtml(p.partyId)}</b></span><span class="ids-chip"><small>Group</small><b>${escapeHtml(r.groupPartyId || '—')}</b>${grp.length > 1 ? `<i>${grp.length} parties</i>` : ''}</span></div>
+    <div class="flex flex-wrap gap-1.5"><span class="ids-chip"><small>ERP</small><b>${escapeHtml(r.erpPartyId || '—')}</b></span><span class="ids-chip"><small>App</small><b>${escapeHtml(p.partyId)}</b></span><span class="ids-chip"><small>Group</small><b>${escapeHtml(ppGroupOf(r) || '—')}</b>${grp.length > 1 ? `<i>${grp.length} parties</i>` : ''}</span></div>
     <div class="grid grid-cols-2 gap-x-3 gap-y-1">
       <div><span class="text-slate-500">Total sales</span> <b class="text-white">${fmtAmt(r.totalSales)}</b></div><div><span class="text-slate-500">F.Y.</span> <b class="text-white">${fmtAmt(r.fySales)}</b></div>
       <div><span class="text-slate-500">Last bill</span> ${escapeHtml(r.lastTransaction || '—')}</div><div><span class="text-slate-500">Payment</span> ${escapeHtml(r.paymentRange || '—')}</div>
@@ -7889,8 +8008,9 @@ function renderCustomerCalling(el) {
           </div>
 
           <div id="cc-rec-upload-box" class="hidden p-3 rounded-xl bg-slate-900 border border-dashed border-indigo-500/50">
-            <label class="block text-[11px] font-bold text-indigo-300 mb-1">Upload Call Recording (Cloud Drive /Call_Recordings)</label>
-            <input type="file" id="cc-rec-file" accept="audio/*" class="text-xs text-slate-300 w-full" />
+            <label class="block text-[11px] font-bold text-indigo-300 mb-1">🎙️ Audio attachment (call recording)</label>
+            <input type="file" id="cc-rec-file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.amr,.3gp" class="text-xs text-slate-300 w-full" onchange="audioPicked(this, 'ccNo', 'cc-party', 'cc-person', 'cc-rec-name')" />
+            <div id="cc-rec-name" class="text-[11px] text-slate-400 mt-1"></div>
           </div>
 
           ${renderDynamicFieldsHtml('customer-calling')}
@@ -7929,7 +8049,7 @@ function renderCustomerCalling(el) {
                   <td class="py-2.5 pr-3 text-slate-200">${escapeHtml(c.workingSegment)}<div class="text-[10px] text-indigo-300">${escapeHtml(c.makingType)}</div></td>
                   <td class="py-2.5 pr-3 font-bold text-cyan-300">${escapeHtml(c.callTime)}m</td>
                   <td class="py-2.5 pr-3 text-slate-300 max-w-[200px]"><div class="truncate">Cust: ${escapeHtml(c.customerComments)}</div><div class="text-[10px] text-slate-400 truncate">SP: ${escapeHtml(c.salesPersonComments)}</div></td>
-                  <td class="py-2.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${c.salesTrip === 'YES' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">Trip: ${escapeHtml(c.salesTrip)}</span>${waBtn('cc', c.id)}${c.recordingUrl ? `<div class="mt-0.5"><a href="${escapeHtml(c.recordingUrl)}" target="_blank" rel="noopener" class="text-[10px] text-cyan-400 underline">▶ Recording</a></div>` : c.addRecording === 'YES' ? `<div class="text-[10px] text-amber-300 mt-0.5">Audio (uploading)</div>` : ''}</td>
+                  <td class="py-2.5"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${c.salesTrip === 'YES' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">Trip: ${escapeHtml(c.salesTrip)}</span>${waBtn('cc', c.id)}${audioPlayerHtml(c)}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -7969,6 +8089,23 @@ function autofillCcParty() {
   if (p.conceptType) { const cs = document.getElementById('cc-concept'); cs.innerHTML = conceptOptionsHtml(String(p.conceptType).trim()); conceptPicked(cs, 'cc-making-type'); }
 }
 
+// v11.27: audio attachment — only audio files; shows the name the file will get.
+const AUDIO_EXT = /\.(mp3|m4a|aac|wav|ogg|oga|opus|amr|3gp|3gpp|webm|wma|flac|mp4)$/i;
+function isAudioFile(f) { return !!f && (/^audio\//.test(f.type || '') || AUDIO_EXT.test(f.name || '')); }
+function audioPicked(input, idKey, partySel, personSel, outId) {
+  const f = input.files && input.files[0];
+  const out = document.getElementById(outId);
+  if (!f) { if (out) out.textContent = ''; return; }
+  if (!isAudioFile(f)) { showToast('Pick an audio file (mp3, m4a, aac, wav, ogg, opus, amr …). Photos and documents are not allowed here.', 'error', 6000); input.value = ''; if (out) out.textContent = ''; return; }
+  if (f.size > 25 * 1024 * 1024) { showToast('Audio is larger than 25 MB. Please trim or compress it.', 'error'); input.value = ''; return; }
+  const p = (state.parties || []).find(x => x.partyId === ((document.getElementById(partySel) || {}).value || ''));
+  const who = (document.getElementById(personSel) || {}).value || getCurrentUserObj().fullName;
+  if (out) out.innerHTML = `Will be saved as <b class="font-mono break-all">${escapeHtml(recordingFileName(peekId(idKey), p ? p.partyName : 'PARTY', f.name, who))}</b> <span class="text-slate-500">(time = when you save)</span>`;
+}
+function audioPlayerHtml(r) {
+  if (r.recordingUrl) return `<div class="mt-0.5"><a href="${escapeHtml(r.recordingUrl)}" target="_blank" rel="noopener" class="text-[10px] text-cyan-400 underline" title="${escapeHtml(r.recordingName || '')}">▶ Audio</a></div>`;
+  return r.addRecording === 'YES' ? `<div class="text-[10px] text-amber-300 mt-0.5" title="${escapeHtml(r.recordingName || '')}">Audio (uploading)</div>` : '';
+}
 async function submitCustomerCall(e) {
   e.preventDefault();
   if (!requirePerm('customer-calling', 'create', 'Customer Calling')) return;
@@ -7980,6 +8117,7 @@ async function submitCustomerCall(e) {
   if (state.formSettings.requireCallRecording && !file) { showToast('Call recording is required — choose ADD CALL RECORDING = YES and pick the audio file.', 'error', 6000); return; }
   if (wantsRec && !file) { showToast('Pick the recording file, or set ADD CALL RECORDING to NO.', 'warn'); return; }
   if (file && file.size > 25 * 1024 * 1024) { showToast('Recording is larger than 25 MB. Please trim or compress it.', 'error'); return; }
+  if (file && !isAudioFile(file)) { showToast('The attachment must be an audio file.', 'error'); return; }
   const pid = document.getElementById('cc-party').value;
   const party = state.parties.find(p => p.partyId === pid);
   if (!party) { showToast('Select a party.', 'warn'); return; }
@@ -8010,7 +8148,7 @@ async function submitCustomerCall(e) {
     recordingUrl: '',
     customFields
   };
-  if (file) rec.recordingName = recordingFileName(rec.callNo, party.partyName, file.name);
+  if (file) rec.recordingName = recordingFileName(rec.callNo, party.partyName, file.name, rec.personName);
   let media = null;
   if (file) {
     const dataUrl = await readFileAsDataUrl(file);
@@ -8079,6 +8217,12 @@ function renderCrmCalling(el) {
 
           <div><label class="block text-[11px] font-bold text-slate-400 mb-1">CRM Remarks *</label><textarea id="crm-remarks" rows="2" class="input-dark" required></textarea></div>
 
+          <div class="p-3 rounded-xl bg-slate-900 border border-dashed border-pink-500/50">
+            <label class="block text-[11px] font-bold text-pink-300 mb-1">🎙️ Audio attachment (call recording) ${state.formSettings.requireCrmRecording ? '* <span class="text-rose-300">(required)</span>' : '<span class="font-normal text-slate-500">(optional)</span>'}</label>
+            <input type="file" id="crm-rec-file" accept="audio/*,.mp3,.m4a,.aac,.wav,.ogg,.opus,.amr,.3gp" class="text-xs text-slate-300 w-full" onchange="audioPicked(this, 'crmNo', 'crm-party', 'crm-person', 'crm-rec-name')" />
+            <div id="crm-rec-name" class="text-[11px] text-slate-400 mt-1"></div>
+          </div>
+
           ${renderDynamicFieldsHtml('crm-calling')}
 
           <button type="submit" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-pink-500 to-rose-600 text-white font-extrabold text-sm shadow-lg transition">Save CRM Entry</button>
@@ -8115,7 +8259,7 @@ function renderCrmCalling(el) {
                   <div class="text-[10px] text-slate-500 mt-0.5">${escapeHtml(c.personName)} • ${escapeHtml(c.city)} • ${escapeHtml(c.mobile)} • Outcome: ${escapeHtml(c.outcome)}</div>
                 </div>
                 <div class="flex items-center gap-1.5">
-                  ${waBtn('crm', c.id)}
+                  ${waBtn('crm', c.id)}${audioPlayerHtml(c)}
                   ${c.status === 'Pending' ? `<button type="button" onclick="markCrmDone(${jsArg(c.id)})" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">Mark Done</button>` : `<span class="px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-400 text-[11px] font-bold">Completed</span>`}
                 </div>
               </div>
@@ -8136,11 +8280,16 @@ function autofillCrmParty() {
   document.getElementById('crm-mobile').value = p.mobile || '';
 }
 
-function submitCrmCall(e) {
+async function submitCrmCall(e) {
   e.preventDefault();
   if (!requirePerm('crm-calling', 'create', 'CRM Calling')) return;
   const customFields = collectAndValidateDynamicFields('crm-calling');
   if (customFields === null) return;
+  const crmFileIn = document.getElementById('crm-rec-file');
+  const file = crmFileIn && crmFileIn.files && crmFileIn.files[0];
+  if (state.formSettings.requireCrmRecording && !file) { showToast('Audio attachment is required for CRM Calling.', 'error'); return; }
+  if (file && !isAudioFile(file)) { showToast('The attachment must be an audio file.', 'error'); return; }
+  if (file && file.size > 25 * 1024 * 1024) { showToast('Audio is larger than 25 MB. Please trim or compress it.', 'error'); return; }
   const pid = document.getElementById('crm-party').value;
   const party = state.parties.find(p => p.partyId === pid);
   if (!party) { showToast('Select a party.', 'warn'); return; }
@@ -8162,16 +8311,25 @@ function submitCrmCall(e) {
     priority: document.getElementById('crm-priority').value,
     status: 'Pending',
     remarks: document.getElementById('crm-remarks').value,
+    addRecording: file ? 'YES' : 'NO',
+    recordingName: '',
+    recordingUrl: '',
     customFields
   };
+  let media = null;
+  if (file) {
+    rec.recordingName = recordingFileName(rec.crmNo, party.partyName, file.name, rec.personName);
+    const dataUrl = await readFileAsDataUrl(file);
+    if (isCloud()) { media = await stashMedia(dataUrl, rec.recordingName, 'call_recordings', 'recordingUrl'); if (!media) return; }
+  }
   applyStdCols('CRM_Calling', rec);
   state.crmCalls.unshift(rec);
   Object.assign(rec, deviceStamp());
-  enqueueSync('CRM_Calling', rec);
+  enqueueSync('CRM_Calling', rec, media);
   setTimeout(scheduleNativeReminders, 500);
   recordAudit('CRM_Calling', 'CREATE', rec.id, `CRM Call (${rec.purpose}) for ${rec.partyName}, next ${rec.nextFollowUpDate}`, null, rec);
   saveState();
-  showToast(`CRM Follow-up saved for ${rec.partyName}!`, 'success');
+  showToast(file ? `CRM Follow-up ${rec.crmNo} + audio (${rec.recordingName}) saved!` : `CRM Follow-up saved for ${rec.partyName}!`, 'success');
   renderSidebar();
   renderCurrentModule();
 }
@@ -10159,6 +10317,9 @@ function userFormHtml(ed) {
             <div><label class="field-label">Segment</label><select id="sp-seg" class="input-dark" onchange="masterListPick(this, 'segments')"><option value="">—</option>${(state.formSettings.segments || []).concat(ed?.segment && !(state.formSettings.segments || []).includes(ed.segment) ? [ed.segment] : []).map(d => `<option ${ed?.segment === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}<option value="__add">＋ Add new segment…</option></select></div>
           <div><label class="field-label">Reports to (Sales Leader / HOD)</label><select id="sp-reports" class="input-dark"><option value="">— nobody —</option>${state.salespersons.filter(x => ['Sales Leader', 'HOD', 'Admin'].includes(normRole(x.role)) && (!ed || x.id !== ed.id)).map(x => `<option value="${escapeHtml(x.username)}" ${ed?.reportsTo === x.username ? 'selected' : ''}>${escapeHtml(x.fullName)} (${escapeHtml(normRole(x.role))})</option>`).join('')}</select></div>
           <div><label class="field-label">Email</label><input type="text" inputmode="email" id="sp-email" class="input-dark" placeholder="name@company.com (optional)" value="${escapeHtml(ed?.email || '')}" /></div>
+          <div class="sm:col-span-2 p-3 rounded-xl border border-amber-500/30 bg-amber-500/5"><div class="text-[11px] font-bold text-amber-200 mb-1">🔑 OTP (forgot PIN)</div>
+            <label class="field-label">Send this user's OTP to WhatsApp number <span class="font-normal text-slate-500">(blank = default ${escapeHtml(otpNumberFor({}))})</span></label>
+            <input type="tel" id="sp-otp" inputmode="numeric" maxlength="10" class="input-dark font-mono" placeholder="${escapeHtml(otpNumberFor({}))}" value="${escapeHtml(ed?.otpMobile || '')}" /></div>
           ${ed ? '' : `<div><label class="field-label">Copy permissions from <span class="font-normal text-slate-500">(optional — same permissions as this user)</span></label>${copyPermPickerHtml('', 'sp-copy-from', true)}</div>`}
           <button type="submit" class="btn-primary h-10 px-5 rounded-xl text-sm font-bold">${ed ? 'Update User' : 'Add User'}</button>
           ${isCloud() ? '' : '<p class="text-[10px] text-amber-300">Demo mode: users added here are only on this device.</p>'}
@@ -10337,8 +10498,10 @@ function submitSalesperson(e) {
     email: document.getElementById('sp-email').value.trim(),
     department: document.getElementById('sp-dept').value,
     segment: document.getElementById('sp-seg').value,
-    reportsTo: document.getElementById('sp-reports').value
+    reportsTo: document.getElementById('sp-reports').value,
+    otpMobile: String((document.getElementById('sp-otp') || {}).value || '').replace(/\D/g, '').slice(-10)
   };
+  if (rec.otpMobile && rec.otpMobile.length !== 10) { showToast('OTP number must be a 10-digit mobile number (or blank for the default).', 'error'); return; }
   const dupErr = checkDuplicateEntry('salesperson', { name: rec.fullName, id: rec.username, ignoreInternalId: ed ? ed.id : '' });
   if (dupErr) { showToast(dupErr, 'error'); return; }
   const before = ed ? { ...ed } : null;
@@ -13304,6 +13467,7 @@ function legacyFormSettingsHtml() {
         ${settingToggle('autoFillFromMaster', 'Auto-Fill Broker, Brand & Area from Master', fs.autoFillFromMaster)}
         ${settingToggle('requireVisitingCard', 'Require Visiting Card Photo on Add Master / Broker', fs.requireVisitingCard)}
         ${settingToggle('requireCallRecording', 'Require Call Recording on Customer Call', fs.requireCallRecording)}
+        ${settingToggle('requireCrmRecording', 'Require Audio attachment on CRM Calling', fs.requireCrmRecording)}
         ${settingToggle('followupReminders', 'CRM follow-up reminders (phone / PC notification)', state.formSettings.followupReminders !== false)}
         ${settingToggle('expenseBillRequired', 'Bill photo is required for expense claims', !!state.formSettings.expenseBillRequired)}
         <div class="p-3.5 rounded-xl bg-slate-900 border border-slate-800 grid grid-cols-2 gap-2">
@@ -13866,8 +14030,21 @@ function disconnectCloud() {
 }
 
 // Sends permissions / form settings / menu to Cloud server (Settings_Permissions file) so every phone gets them.
+// v11.27: when each setting was last changed on this device. A pull does not overwrite a setting that
+// is still waiting in the queue or was changed in the last 2 minutes (the server may not have it yet).
+function markSettingEdited(keys) {
+  const m = window.__setEditAt || (window.__setEditAt = {});
+  const now = Date.now();
+  keys.forEach(k => { m[k] = now; });
+  try { localStorage.setItem('ambika_set_edit_at', JSON.stringify(m)); } catch (_) {}
+}
+function settingEditedAt(k) {
+  if (!window.__setEditAt) { try { window.__setEditAt = JSON.parse(localStorage.getItem('ambika_set_edit_at') || '{}') || {}; } catch (_) { window.__setEditAt = {}; } }
+  return Number(window.__setEditAt[k] || 0);
+}
 function pushSettingsToServer() {
   if (!isCloud() || !isAdmin()) return;
+  markSettingEdited(['permissions', 'userPermissions', 'formSettings', 'menuConfig', 'branding', 'uiLook']);
   const now = nowIso();
   enqueueSync('Settings_Permissions', { key: 'permissions', jsonValue: JSON.stringify(state.permissions), updatedAt: now });
   enqueueSync('Settings_Permissions', { key: 'userPermissions', jsonValue: JSON.stringify(state.userPermissions || {}), updatedAt: now });
@@ -13878,6 +14055,7 @@ function pushSettingsToServer() {
 }
 function pushFieldSchema(formId) {
   if (!isCloud() || !isAdmin()) return;
+  markSettingEdited(['fs:' + formId]);
   enqueueSync('Field_Schemas', { formId, jsonSchema: JSON.stringify(state.fieldSchemas[formId] || []), updatedAt: nowIso() });
 }
 
@@ -14504,8 +14682,10 @@ function tadaHeads() { const h = state.formSettings.tadaHeads; return Array.isAr
 function tadaSigns() { const h = state.formSettings.tadaSignBoxes; return Array.isArray(h) && h.length ? h : TADA_SIGN_DEFAULT; }
 function tadaPeople() {
   const me = myName();
-  const list = (state.salespersons || []).filter(s => String(s.status || 'Active') !== 'Inactive').map(s => s.fullName).filter(Boolean);
-  return [me].concat(list.filter(n => normStrict(n) !== normStrict(me)).sort((a, b) => a.localeCompare(b)));
+  // v11.25: only the people ticked in "Name (submitted by)".
+  const picked = [...document.querySelectorAll('.td-ppl-cb:checked')].map(x => x.value);
+  if (picked.length) return [me].concat(picked.filter(n => normStrict(n) !== normStrict(me)));
+  return [me]; // form not drawn yet: only the person filling it
 }
 function tadaLines(x) {
   if (Array.isArray(x.lines)) return x.lines;
@@ -14649,10 +14829,23 @@ function tadaRecalc() {
   const ppl = new Set(); lines.forEach(l => l.persons.forEach(p => ppl.add(normStrict(p))));
   set('td-count', lines.length ? `${lines.length} line · ${ppl.size} person` : '');
 }
+// Rows: the name list follows "Name (submitted by)"; a name taken off there leaves every row.
+function tadaSyncRowPeople() {
+  const ppl = tadaPeople(), me = myName();
+  document.querySelectorAll('#td-rows [data-td-pick]').forEach(d => {
+    const cur = [...d.querySelectorAll('[data-td-sp]:checked')].map(c => c.value).filter(n => ppl.some(p => normStrict(p) === normStrict(n)));
+    const sel = cur.length ? cur : [me];
+    const pop = d.querySelector('.td-pop');
+    if (pop) pop.innerHTML = ppl.map(n => `<label class="flex items-center gap-2 text-xs py-1 cursor-pointer"><input type="checkbox" data-td-sp value="${escapeHtml(n)}" ${sel.some(s => normStrict(s) === normStrict(n)) ? 'checked' : ''} onchange="tadaPickChanged(this)" /> ${escapeHtml(n)}</label>`).join('');
+    const sum = d.querySelector('[data-td-sum]'); if (sum) sum.textContent = sel.join(', ');
+  });
+  if (typeof tadaRecalc === 'function') tadaRecalc();
+}
 function tadaPplCount() {
   const names = [...document.querySelectorAll('.td-ppl-cb:checked')].map(x => x.value);
   const sum = document.getElementById('td-ppl-sum');
-  if (sum) sum.textContent = names.length ? `${names.length} person${names.length > 1 ? 's' : ''}: ${names.join(', ')}` : 'Nobody picked';
+  if (sum) sum.textContent = names.length > 1 ? `${names.length} persons: ${names.join(', ')}` : (names[0] || myName());
+  tadaSyncRowPeople();
   return names;
 }
 function tadaFormHtml() {
@@ -14666,7 +14859,8 @@ function tadaFormHtml() {
       ${formMetaBar(peekId('expNo'))}
       <div class="td-rows space-y-2">
         <div class="td-pair3">
-          <div>${lbl('Name (submitted by)')}<input type="text" class="input-dark" value="${escapeHtml(me.fullName)}" readonly /></div>
+          <div>${lbl('Name (submitted by) — tick more for a group bill')}<details class="td-ppl"><summary class="input-dark flex items-center justify-between cursor-pointer"><span id="td-ppl-sum" class="truncate">${escapeHtml(me.fullName)}</span><span class="text-slate-500">▾</span></summary>
+            <div class="mt-1 p-2 rounded-xl border border-slate-700 bg-slate-900 max-h-56 overflow-y-auto space-y-1">${(state.salespersons || []).filter(x => x.status !== 'Inactive').sort((a, b) => (normStrict(b.fullName) === normStrict(me.fullName)) - (normStrict(a.fullName) === normStrict(me.fullName)) || String(a.fullName).localeCompare(b.fullName)).map(x => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" class="td-ppl-cb accent-cyan-400" value="${escapeHtml(x.fullName)}" ${normStrict(x.fullName) === normStrict(me.fullName) ? 'checked disabled' : ''} onchange="tadaPplCount()" /> ${escapeHtml(x.fullName)}</label>`).join('')}</div></details></div>
           <div>${lbl('Department')}<select id="td-dept" class="input-dark"><option value="">—</option>${depts.concat(me.department && !depts.includes(me.department) ? [me.department] : []).map(d => `<option ${d === me.department ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}</select></div>
           <div>${lbl('Segment')}<select id="td-seg" class="input-dark"><option value="">—</option>${(state.formSettings.segments || []).map(x => `<option>${escapeHtml(x)}</option>`).join('')}</select></div>
         </div>
@@ -14688,8 +14882,6 @@ function tadaFormHtml() {
         </div>
         <div class="td-pair">
           ${myTours.length ? `<div>${lbl('Tour (optional)')}<select id="td-tour" class="input-dark"><option value="">—</option>${myTours.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(fmtDateIN(t.startDate) + ' ' + (t.cities || '') + ', ' + (t.state || ''))}</option>`).join('')}</select></div>` : ''}
-          <div>${lbl('Sales persons on this tour')}<details class="td-ppl"><summary class="input-dark flex items-center justify-between cursor-pointer"><span id="td-ppl-sum">Only me (1)</span><span class="text-slate-500">▾</span></summary>
-            <div class="mt-1 p-2 rounded-xl border border-slate-700 bg-slate-900 max-h-56 overflow-y-auto space-y-1">${(state.salespersons || []).filter(x => x.status !== 'Inactive').map(x => `<label class="flex items-center gap-2 text-xs"><input type="checkbox" class="td-ppl-cb accent-cyan-400" value="${escapeHtml(x.fullName)}" ${normStrict(x.fullName) === normStrict(me.fullName) ? 'checked' : ''} onchange="tadaPplCount()" /> ${escapeHtml(x.fullName)}</label>`).join('')}</div></details></div>
         </div>
       </div>
       <div class="td-wrap">
@@ -16309,6 +16501,13 @@ function showDeviceWait(uname, pin, res) {
   }, 8000) };
 }
 
+// v11.25: the WhatsApp number a user's forgot-PIN OTP is sent to: the user's own "OTP number"
+// (Users → edit user), else the default in Settings → Device & Lock, else 9825977521.
+const OTP_DEFAULT_WA = '9825977521';
+function otpNumberFor(user) {
+  const n = x => String(x || '').replace(/\D/g, '').slice(-10);
+  return n(user && user.otpMobile) || n((state.formSettings || {}).otpWhatsApp) || OTP_DEFAULT_WA;
+}
 // Who gets the forgot-PIN OTP (Settings → Device & Lock). Same rule as the server.
 function otpApproverLocal(user) {
   const mode = String(state.formSettings.otpTo || 'leader');
@@ -16479,6 +16678,8 @@ function deviceRulesCardHtml() {
   const users = (state.salespersons || []).filter(s => s.status !== 'Inactive');
   return `<div class="glass-card rounded-2xl p-5 mb-4 space-y-3">
     <div class="section-title">Phone approval &amp; forgot PIN</div>
+    <div class="fs-row"><span class="flex-1">Default OTP WhatsApp number<span class="block text-[11px] text-slate-500">The forgot-PIN OTP is sent to this WhatsApp number. A user with an own "OTP number" (Users → edit user) gets it there instead.</span></span>
+      <input type="tel" inputmode="numeric" maxlength="10" class="input-dark !w-40 !h-9 font-mono text-[12px]" value="${escapeHtml(fs.otpWhatsApp || OTP_DEFAULT_WA)}" onchange="const v = this.value.replace(/\D/g, '').slice(-10); if (v && v.length !== 10) { showToast('Type a 10-digit mobile number.', 'error'); return; } state.formSettings.otpWhatsApp = v || OTP_DEFAULT_WA; this.value = state.formSettings.otpWhatsApp; saveState(); pushSettingsToServer(); showToast('Saved.', 'success');" /></div>
     <label class="fs-row cursor-pointer"><span class="flex-1">Admin must approve a new phone<span class="block text-[11px] text-slate-500">Each user works on one approved phone. A new or different phone waits for Admin (🔔 Requests). Admin / Developer never wait.</span></span>
       <input type="checkbox" class="sel-box" ${fs.deviceApproval !== false ? 'checked' : ''} onchange="state.formSettings.deviceApproval = this.checked; saveState(); pushSettingsToServer(); showToast('Saved.', 'success');" /></label>
     <div class="fs-row"><span class="flex-1">Forgot PIN OTP goes to<span class="block text-[11px] text-slate-500">That person sees the OTP under 🔔 Requests and sends it to the user on WhatsApp.</span></span>
@@ -16514,7 +16715,7 @@ function openForgotPinModal() {
       </div>
       <div>
         <label class="field-label">Send OTP to (WhatsApp number)</label>
-        <input id="fp-admin-wa" class="input-dark font-mono" value="${escapeHtml(((otpApproverLocal(state.salespersons.find(s => s.username.toLowerCase() === preUser) || {}) || {}).mobile) || getAdminWhatsApp())}" required />
+        <input id="fp-admin-wa" class="input-dark font-mono" value="${escapeHtml(otpNumberFor(state.salespersons.find(s => s.username.toLowerCase() === preUser)))}" required />
       </div>
       <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">📲 Generate Random Temp Password &amp; Send to Admin on WhatsApp</button>
     </form>
@@ -16533,18 +16734,18 @@ async function submitForgotPinOtp(e) {
       openModal('OTP asked', `<div class="space-y-3 text-sm">
         <p>The OTP went to <b>${escapeHtml(r.approverName)}</b> (${escapeHtml(r.approverRole || '')}). It is valid for 30 minutes.</p>
         <p class="text-xs text-slate-400">They see it in the app under 🔔 Requests. When you get it, type it in the PIN box and sign in — then set a new PIN.</p>
+        ${r.otpMobile ? `<p class="text-xs text-slate-300">The OTP will be sent on WhatsApp to <b class="font-mono">${escapeHtml(String(r.otpMobile).replace(/^(\d{2})\d{4}/, '$1xxxx'))}</b>.</p>` : ''}
         ${r.approverMobile ? `<button type="button" onclick="openExternalWa(${jsArg(buildWaUrl(r.approverMobile, ask))})" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">📲 Message ${escapeHtml(r.approverName)} on WhatsApp</button>` : ''}
         <button type="button" onclick="closeModal()" class="btn w-full">OK</button></div>`);
     } catch (err) { showToast('Cannot reach the server. Check internet.', 'error'); }
     return;
   }
-  const adminWa = (document.getElementById('fp-admin-wa')?.value || '').trim() || getAdminWhatsApp();
+  const adminWa = (document.getElementById('fp-admin-wa')?.value || '').trim() || otpNumberFor(state.salespersons.find(s => s.username.toLowerCase() === uname));
   const user = state.salespersons.find(s => s.username.toLowerCase() === uname);
   if (!user) { showToast(`Username "${uname}" not found!`, 'error'); return; }
   const otp = String(Math.floor(100000 + Math.random() * 900000));
   user.tempPin = otp;
   user.mustChangePin = true;
-  if (state.formSettings) state.formSettings.adminWhatsApp = adminWa;
   recordAudit('Auth', 'FORGOT_PIN_OTP', uname, `Generated random temp login OTP for ${user.fullName} (@${uname}) and sent to Admin WhatsApp`);
   saveState();
   const waMsg = `Ambika Sales CRM — Forgot Password OTP\nUser: ${user.fullName} (@${user.username})\nDevice: ${getMyDeviceId()}\nTemporary Login Password: ${otp}\n(User will be forced to change password immediately after login.)`;
@@ -18655,8 +18856,8 @@ enhanceAllFormsLayout = function(root, modId) {
   const phoneOf = p => String((p && (p.mobile || p.phone)) || '').replace(/\D/g, '');
   const waNum = ph => { const c = String(ph || '').replace(/\D/g, ''); return c.length === 10 ? '91' + c : c; };
 
-  window.waSetLook = function (k, v) { const l = waLook(); l[k] = v; localStorage.setItem('ambika_wa_look', JSON.stringify(l)); rerender(); };
-  window.waToggleLookPanel = function () { window._waLookOpen = !window._waLookOpen; rerender(); };
+  window.waSetLook = function (k, v) { if (!lookAdminOnly()) return; const l = waLook(); l[k] = v; localStorage.setItem('ambika_wa_look', JSON.stringify(l)); rerender(); };
+  window.waToggleLookPanel = function () { if (!lookAdminOnly()) return; window._waLookOpen = !window._waLookOpen; rerender(); };
   window.waTogglePin = function (id) {
     const pins = waJson('ambika_wa_pins', []);
     const i = pins.indexOf(id); if (i >= 0) pins.splice(i, 1); else pins.unshift(id);
@@ -18732,7 +18933,7 @@ enhanceAllFormsLayout = function(root, modId) {
       <div class="wa-sidebar">
         <div class="wa-header"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-full flex items-center justify-center text-white text-sm" style="background:#00a884;">👥</div>
           <div><div class="text-base wa-t1 leading-tight">Party groups</div><div class="text-[11px] wa-t2">Send one message to a whole group</div></div></div>
-          <button type="button" class="wa-icon-btn" title="Chat look" onclick="waToggleLookPanel()">🎨</button></div>
+          ${isAdmin() ? '<button type="button" class="wa-icon-btn" title="Chat look" onclick="waToggleLookPanel()">🎨</button>' : ''}</div>
         <div class="wa-search-wrap relative"><input type="text" class="wa-search-input" placeholder="Search group" value="${esc(window._waSearch)}" oninput="window._waSearch=this.value; clearTimeout(window._waT); window._waT=setTimeout(()=>renderWhatsAppChat(document.getElementById('main-content')),300)" /></div>
         ${chipBar()}
         <div class="wa-list">${list.length ? list.map(x => {
@@ -18821,7 +19022,7 @@ enhanceAllFormsLayout = function(root, modId) {
     }
     // Header: chat look, pin and party profile buttons.
     const head = shell.querySelector('.wa-sidebar .wa-header > div:last-child');
-    if (head) head.insertAdjacentHTML('afterbegin', `<button type="button" class="wa-icon-btn" title="Chat look" onclick="waToggleLookPanel()">🎨</button>`);
+    if (head && isAdmin()) head.insertAdjacentHTML('afterbegin', `<button type="button" class="wa-icon-btn" title="Chat look" onclick="waToggleLookPanel()">🎨</button>`);
     const act = window._waActiveId || '';
     const mh = shell.querySelector('.wa-main .wa-header > div:last-child');
     if (mh && act) {
@@ -18845,6 +19046,71 @@ enhanceAllFormsLayout = function(root, modId) {
     }
     el.insertAdjacentHTML('beforeend', lookPanel(look));
   };
+})();
+
+
+// ============================================================================
+// v11.26: THEME & LOOK ARE SET BY ADMIN ONLY — everybody gets Admin's choice
+// (app theme + mode + glass, bottom bar, login screen, WhatsApp chat look). Saved in
+// formSettings.appLook, which goes to the Cloud server with the other settings.
+// ============================================================================
+(function adminLookSync() {
+  function snap() {
+    return { theme: state.ambikaTheme || '', mode: state.theme || 'dark', glass: !!state.transparentGlassMenu,
+      nav: localStorage.getItem('ambika_navlook') || '', login: localStorage.getItem('ambika_login_look') || '', wa: localStorage.getItem('ambika_wa_look') || '' };
+  }
+  let pushT = null, applying = false;
+  function adminChanged() {
+    if (applying || !state.session || !isAdmin()) return;
+    const s = snap();
+    if (JSON.stringify(s) === JSON.stringify((state.formSettings || {}).appLook || {})) return;
+    state.formSettings.appLook = s;
+    saveState();
+    clearTimeout(pushT);
+    if (isCloud() && typeof pushSettingsToServer === 'function') pushT = setTimeout(() => pushSettingsToServer(), 1500);
+  }
+  window.applyAdminLook = function () {
+    if (!state.session || isAdmin()) return;
+    const s = (state.formSettings || {}).appLook;
+    if (!s) return;
+    const key = JSON.stringify(s);
+    if (window.__lookApplied === key) return;
+    window.__lookApplied = key;
+    applying = true;
+    try {
+      [['nav', 'ambika_navlook'], ['login', 'ambika_login_look'], ['wa', 'ambika_wa_look']].forEach(([k, ls]) => { if (s[k]) localStorage.setItem(ls, s[k]); else localStorage.removeItem(ls); });
+      try { state.navLook = s.nav ? JSON.parse(s.nav) : undefined; } catch (_) {}
+      if (s.mode && s.mode !== state.theme && typeof applyTheme === 'function') applyTheme(s.mode);
+      if (s.theme && typeof window.applyAmbikaTheme === 'function') window.applyAmbikaTheme(s.theme, s.glass);
+      else if (typeof window.toggleTransparentGlassMenu === 'function' && !!state.transparentGlassMenu !== !!s.glass) window.toggleTransparentGlassMenu(!!s.glass);
+      if (typeof applyLoginLook === 'function') applyLoginLook();
+      if (typeof renderMobileNav === 'function') renderMobileNav();
+    } finally { applying = false; }
+  };
+  function wrap(name) {
+    const f = window[name];
+    if (typeof f !== 'function' || f.__lookWrapped) return;
+    const w = function () {
+      if (!applying && state.session && !isAdmin()) { showToast('Only Admin can change the theme and look.', 'error'); return; }
+      const r = f.apply(this, arguments); adminChanged(); return r;
+    };
+    w.__lookWrapped = true;
+    window[name] = w;
+  }
+  function hook() {
+    ['applyAmbikaTheme', 'setAmbikaMode', 'toggleTransparentGlassMenu', 'toggleTheme'].forEach(wrap);
+    ['setNavLook', 'setLoginLook', 'waSetLook'].forEach(n => {
+      const f = window[n]; if (typeof f !== 'function' || f.__lookAfter) return;
+      const w = function () { const r = f.apply(this, arguments); adminChanged(); return r; };
+      w.__lookAfter = true; window[n] = w;
+    });
+    const rc = window.renderCurrentModule;
+    if (typeof rc === 'function' && !rc.__lookHook) {
+      const w = function () { try { window.applyAdminLook(); } catch (_) {} return rc.apply(this, arguments); };
+      w.__lookHook = true; window.renderCurrentModule = w;
+    }
+  }
+  if (document.readyState === 'complete') setTimeout(hook, 0); else window.addEventListener('load', () => setTimeout(hook, 0));
 })();
 
 
