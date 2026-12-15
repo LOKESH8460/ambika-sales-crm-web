@@ -2190,7 +2190,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.32.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.33.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -4814,7 +4814,8 @@ function progressOpen(title, total) {
       q('.bp-fill').classList.toggle('bp-busy', !tt);
       q('.bp-num').textContent = tt ? `${pct}%` : '';
       samples.push([now, done, NET.up, NET.down]);
-      while (samples.length > 2 && now - samples[0][0] > 15000) samples.shift();
+      // 60 s window: uploads finish in batches, so a short window jumps between 0 and very fast.
+      while (samples.length > 2 && now - samples[0][0] > 60000) samples.shift();
       const [st, sd, su, sdn] = samples[0];
       const usedUp = NET.up - net0.up, usedDown = NET.down - net0.down;
       const ns = Math.max(0.5, (now - st) / 1000);
@@ -4822,12 +4823,13 @@ function progressOpen(title, total) {
       q('.bp-down').textContent = usedDown ? `${rate((NET.down - sdn) / ns)} · ${size(usedDown)}` : '—';
       q('.bp-netw').textContent = netw();
       const secs = (now - st) / 1000;
-      const speed = secs > 0.5 ? (done - sd) / secs : 0;
+      const warm = done >= 20 || now - t0 > 90000;   // first batch still on its way: no guess yet
+      const speed = warm && secs > 0.5 ? (done - sd) / secs : 0;
       q('.bp-done').textContent = num(done) + (tt ? ' / ' + num(tt) : '');
       q('.bp-left').textContent = tt ? num(Math.max(0, tt - done)) : '—';
-      q('.bp-speed').textContent = speed > 0 ? (speed >= 10 ? `${num(Math.round(speed))} rows/sec` : speed >= 1 ? `${speed.toFixed(1)} rows/sec` : `${num(Math.round(speed * 60))} rows/min`) : '—';
+      q('.bp-speed').textContent = !warm ? 'calculating…' : speed > 0 ? (speed >= 10 ? `${num(Math.round(speed))} rows/sec` : speed >= 1 ? `${speed.toFixed(1)} rows/sec` : `${num(Math.round(speed * 60))} rows/min`) : '—';
       const leftSec = speed > 0 && tt ? (tt - done) / speed : null;
-      q('.bp-end').textContent = leftSec !== null ? `${clock(now + leftSec * 1000)} (${dur(leftSec)} left)` : '—';
+      q('.bp-end').textContent = leftSec !== null ? `${clock(now + leftSec * 1000)} (${dur(leftSec)} left)` : (!warm ? 'calculating…' : '—');
       q('.bp-took').textContent = dur((now - t0) / 1000);
       if (note !== undefined) q('.bp-note').textContent = note;
     },
@@ -5031,6 +5033,31 @@ function syncOfflineQueue(silent = false) {
   return _syncPromise;
 }
 
+// v11.33: the same row queued more than once (same sheet + key) is sent only once: later changes are merged
+// into the first copy. Rows being sent right now, deletes, backups and photos are left as they are.
+function compactQueue() {
+  const q = state.offlineQueue || [];
+  if (q.length < 2) return 0;
+  const first = new Map();
+  const drop = new Set();
+  for (const it of q) {
+    if (it.op !== 'upsert' || it.media || _inFlight.has(it.qid)) continue;
+    const k = it.sheet + '|' + it.key;
+    const f = first.get(k);
+    if (!f) { first.set(k, it); continue; }
+    f.record = Object.assign(f.record || {}, it.record || {});
+    f.queuedAt = it.queuedAt || f.queuedAt;
+    if (!it.failed) { f.failed = false; f.attempts = Math.min(f.attempts || 0, it.attempts || 0); f.lastError = it.failed ? f.lastError : (it.lastError || ''); }
+    if (!it.bulk) f.bulk = undefined;
+    drop.add(it.qid);
+  }
+  if (!drop.size) return 0;
+  state.offlineQueue = q.filter(it => !drop.has(it.qid));
+  _qIdx = null;   // rebuilt on next use
+  saveState();
+  return drop.size;
+}
+
 async function runSyncPass(silent) {
   if (!isCloud()) {
     if (!silent) showToast('Demo mode: nothing to sync. Connect Cloud Drive in Settings → Cloud Account.', 'info');
@@ -5039,6 +5066,8 @@ async function runSyncPass(silent) {
   if (!state.session || state.session.expired) { if (!silent) openLoginScreen(false, 'Please sign in to sync.'); return; }
   if (!navigator.onLine) { if (!silent) showToast(`Offline — ${state.offlineQueue.length} change(s) kept safely on this phone.`, 'warn'); return; }
   let synced = 0, failed = 0, stop = false, lastSave = Date.now();
+  const dupes = compactQueue();
+  if (dupes && !silent) showToast(`${dupes} duplicate change(s) removed from the queue (each row is sent once).`, 'info');
   const startCount = state.offlineQueue.filter(q => !q.failed).length;
   const spb = startCount > 25 ? progressOpen('Sending to Cloud server', startCount) : null;
   // The phone storage is written every few seconds, not after every batch (keeps the app quick with a big queue).
@@ -5058,7 +5087,7 @@ async function runSyncPass(silent) {
       }
       rounds++;
       // One media item per request (large), otherwise up to 25 rows (40 for bulk work).
-      const batch = ready[0].media ? [ready[0]] : ready.filter(q => !q.media).slice(0, isBulk ? 40 : 25);
+      const batch = ready[0].media ? [ready[0]] : ready.filter(q => !q.media).slice(0, isBulk ? 80 : 25);
       const items = [];
       for (const q of batch) {
         const item = { qid: q.qid, op: q.op, sheet: q.sheet, key: q.key, record: q.record };
@@ -16911,6 +16940,8 @@ window.addEventListener('DOMContentLoaded', () => {
   updateSyncFooter();
   setInterval(() => {
     const m = Math.max(1, Number(state.cloudConfig.pullMinutes || 5));
+    // A big queue is sending: skip the timed full download until it is done (it competes for the same line and server).
+    if (_syncPromise && (state.offlineQueue || []).length > 25) return;
     if (Date.now() - (state.cloudConfig.lastPullTs || 0) > m * 60000) pullFromServer(true);
   }, 30000);
   if (isCloud() && state.session && !state.session.expired) { syncOfflineQueue(true); pullFromServer(true); refillIdPool(); }

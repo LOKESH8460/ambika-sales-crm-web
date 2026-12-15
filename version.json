@@ -1,1 +1,1 @@
-{"date":"2026-12-15","version":"11.32.0","notes":"Every form field starts blank: drop-downs show Select until chosen, Call Time and Priority start empty, required fields must be filled. Edited records keep their values."}
+{"date":"2026-12-15","version":"11.33.0","notes":"Faster Cloud sync for big queues (server Code.gs 11.33.0 must be deployed again), duplicate queue rows merged, better speed and end-time estimate, no full download while a big queue is sending."}
