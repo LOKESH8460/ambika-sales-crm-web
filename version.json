@@ -1,1 +1,1 @@
-{"date":"2026-12-16","version":"11.41.0","notes":"Faster app: downloads and saves only what changed, long tables in pages. Forgot PIN on the login screen: OTP request to 9825977521, then OTP + new PIN before sign-in."}
+{"date":"2026-12-16","version":"11.42.0","notes":"Field rules in Form Settings: many conditions (AND / OR) and Excel-style IF formulas to show, hide, require or fill a field."}

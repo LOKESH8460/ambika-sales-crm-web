@@ -1448,6 +1448,21 @@ html[data-theme="light"] .dt-in { background: #fff; }
 @keyframes qrLine { 0%, 100% { top: 8%; } 50% { top: 90%; } }
 
 /* v11.36: controls like the videos */
+/* v11.42 field rules */
+.fr-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+.fr-table th { text-align: left; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid color-mix(in srgb, var(--muted) 25%, transparent); }
+.fr-table td { padding: 8px; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, var(--muted) 14%, transparent); }
+.fr-join { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+.fr-code { font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; }
+.fr-box { padding: 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--muted) 22%, transparent); }
+.fr-cond { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) auto; gap: 6px; }
+@media (max-width: 640px) { .fr-cond { grid-template-columns: 1fr 1fr; } }
+.fr-seg { display: inline-flex; border-radius: 999px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--muted) 30%, transparent); }
+.fr-seg button { padding: 5px 10px; font-size: 11px; font-weight: 800; color: var(--muted); }
+.fr-seg button.on { background: var(--accent); color: #fff; }
+.fr-ins { font-size: 11px; padding: 3px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.fr-req::after { content: ' *'; color: #f43f5e; }
+.fr-locked { opacity: .75; cursor: not-allowed; }
 /* v11.41 forgot PIN */
 .fp-steps { display: flex; gap: 6px; font-size: 11px; font-weight: 800; }
 .fp-steps span { flex: 1; text-align: center; padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
@@ -2547,7 +2562,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.41.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.42.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -6668,7 +6683,7 @@ function renderCurrentModule() {
   injectStdInputs(state.currentModule);
   enhanceAllFormsLayout(main, state.currentModule);
   try { fdRecord(main, state.currentModule); applyFieldRules(main, state.currentModule); applyFormLayout(main, state.currentModule); } catch (e) { console.warn('form layout', e); }
-  setTimeout(() => { try { linkApply(main, state.currentModule); } catch (e) { console.warn('field links', e); } }, 0);
+  setTimeout(() => { try { linkApply(main, state.currentModule); } catch (e) { console.warn('field links', e); } try { frApply(main, state.currentModule); } catch (e) { console.warn('field rules', e); } }, 0);
   try { enhanceLongSelects(main); ssRefreshAll(); attachIdStrips(main); navAnimPage(main); } catch (e) { console.warn('search lists', e); }
   try { ctlEnhance(main); fxInit(main); ctlDateChips(main); } catch (e) { console.warn('controls', e); }
   try { tablePages(main); } catch (e) { console.warn('table pages', e); }
@@ -10082,6 +10097,385 @@ function lkApply(root, mod) {
   });
 }
 const linkApply = lkApply;
+
+// ============================================================================
+// v11.42: FIELD RULES (IF conditions, Excel style). Settings → Form & field settings → Field rules.
+// Rule: { id, mod, field, conds: [{ f, op, v }], join: 'AND'|'OR', act: 'show'|'hide'|'require'|'set'|'formula',
+//         value, elseValue, formula, lock, on }.
+// A formula is read by a small parser (never eval): IF, IFS, AND, OR, NOT, ISBLANK, CONTAINS, UPPER, LOWER,
+// TRIM, LEN, LEFT, RIGHT, ROUND, SUM, MIN, MAX, ABS, VALUE, CONCAT, TODAY; = <> > < >= <=, + - * /, & ;
+// fields as {Field label}. Text compare ignores small/capital letters, like Excel.
+// ============================================================================
+const FR_OPS = [['eq', '='], ['ne', '≠ not'], ['any', 'is any of (comma)'], ['has', 'contains'], ['gt', '>'], ['lt', '<'], ['ge', '≥'], ['le', '≤'], ['empty', 'is empty'], ['filled', 'is filled']];
+const FR_ACTS = [['show', 'Show this field only when TRUE'], ['hide', 'Hide this field when TRUE'], ['require', 'Make this field required when TRUE'], ['set', 'Put a value in this field when TRUE'], ['formula', 'Value from IF formula (Excel style)']];
+function frRules(mod) { return ((state.formSettings || {}).fieldRules || []).filter(r => r.mod === mod && r.on !== false); }
+function frNum(v) { if (typeof v === 'number') return v; if (typeof v === 'boolean') return v ? 1 : 0; const s = String(v == null ? '' : v).replace(/,/g, '').trim(); if (s === '') return 0; const n = Number(s); return isFinite(n) ? n : 0; }
+function frIsNum(v) { if (typeof v === 'number') return isFinite(v); const s = String(v == null ? '' : v).replace(/,/g, '').trim(); return s !== '' && isFinite(Number(s)); }
+function frTrue(v) { if (typeof v === 'boolean') return v; if (typeof v === 'number') return v !== 0; const s = normStrict(v); return s !== '' && !['FALSE', 'NO', '0'].includes(s); }
+function frCmp(a, b) {   // -1 / 0 / 1; numbers as numbers, else text (no case)
+  if (frIsNum(a) && frIsNum(b)) { const x = frNum(a), y = frNum(b); return x < y ? -1 : x > y ? 1 : 0; }
+  const x = normStrict(a), y = normStrict(b); return x < y ? -1 : x > y ? 1 : 0;
+}
+function frText(v) { if (typeof v === 'boolean') return v ? 'TRUE' : 'FALSE'; if (typeof v === 'number') return String(Math.round(v * 1e6) / 1e6); return String(v == null ? '' : v); }
+// ---- formula parser → tree
+function frParse(src) {
+  let s = String(src || '').trim(); if (s.startsWith('=')) s = s.slice(1);
+  const toks = []; let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (/\s/.test(c)) { i++; continue; }
+    if (c === '"') {
+      let j = i + 1, out = '';
+      while (j < s.length) { if (s[j] === '"') { if (s[j + 1] === '"') { out += '"'; j += 2; continue; } break; } out += s[j++]; }
+      if (j >= s.length) throw new Error('A text in " " is not closed');
+      toks.push({ t: 'str', v: out }); i = j + 1; continue;
+    }
+    if (c === '{' || c === '[') {
+      const end = c === '{' ? '}' : ']'; const j = s.indexOf(end, i + 1);
+      if (j < 0) throw new Error('Field name ' + c + '…' + end + ' is not closed');
+      toks.push({ t: 'fld', v: s.slice(i + 1, j).trim() }); i = j + 1; continue;
+    }
+    const m2 = s.slice(i, i + 2); if (['<>', '<=', '>=', '!='].includes(m2)) { toks.push({ t: 'op', v: m2 === '!=' ? '<>' : m2 }); i += 2; continue; }
+    if ('=<>+-*/&'.includes(c)) { toks.push({ t: 'op', v: c }); i++; continue; }
+    if (c === ',' || c === ';') { toks.push({ t: ',', v: c }); i++; continue; }
+    if (c === '(' || c === ')') { toks.push({ t: c, v: c }); i++; continue; }
+    const num = /^\d+(\.\d+)?/.exec(s.slice(i)); if (num) { toks.push({ t: 'num', v: Number(num[0]) }); i += num[0].length; continue; }
+    const w = /^[A-Za-z_][A-Za-z0-9_.]*/.exec(s.slice(i)); if (w) { toks.push({ t: 'word', v: w[0].toUpperCase() }); i += w[0].length; continue; }
+    throw new Error('Cannot read "' + c + '"');
+  }
+  let p = 0;
+  const peek = () => toks[p], take = () => toks[p++];
+  const isOp = (...v) => peek() && peek().t === 'op' && v.includes(peek().v);
+  function cmp() { let a = cat(); while (isOp('=', '<>', '<', '>', '<=', '>=')) { const o = take().v; a = { k: 'bin', o, a, b: cat() }; } return a; }
+  function cat() { let a = add(); while (isOp('&')) { take(); a = { k: 'bin', o: '&', a, b: add() }; } return a; }
+  function add() { let a = mul(); while (isOp('+', '-')) { const o = take().v; a = { k: 'bin', o, a, b: mul() }; } return a; }
+  function mul() { let a = un(); while (isOp('*', '/')) { const o = take().v; a = { k: 'bin', o, a, b: un() }; } return a; }
+  function un() { if (isOp('-')) { take(); return { k: 'neg', a: un() }; } if (isOp('+')) { take(); return un(); } return prim(); }
+  function prim() {
+    const t = take(); if (!t) throw new Error('The formula ends too early');
+    if (t.t === 'num' || t.t === 'str') return { k: 'lit', v: t.v };
+    if (t.t === 'fld') return { k: 'fld', v: t.v };
+    if (t.t === '(') { const e = cmp(); const c = take(); if (!c || c.t !== ')') throw new Error('A ")" is missing'); return e; }
+    if (t.t === 'word') {
+      if ((t.v === 'TRUE' || t.v === 'FALSE') && !(peek() && peek().t === '(')) return { k: 'lit', v: t.v === 'TRUE' };
+      if (!peek() || peek().t !== '(') throw new Error('Unknown word ' + t.v + ' (put text in " ", fields in { })');
+      if (!FR_FN[t.v]) throw new Error('Unknown function ' + t.v);
+      take(); const args = [];
+      if (peek() && peek().t === ')') take();
+      else {
+        for (;;) {
+          args.push(cmp());
+          const n = take();
+          if (!n) throw new Error('A ")" is missing after ' + t.v);
+          if (n.t === ')') break;
+          if (n.t !== ',') throw new Error('Expected , or ) in ' + t.v);
+        }
+      }
+      return { k: 'fn', f: t.v, args };
+    }
+    throw new Error('Unexpected "' + t.v + '"');
+  }
+  if (!toks.length) throw new Error('The formula is empty');
+  const tree = cmp();
+  if (p < toks.length) throw new Error('Unexpected "' + toks[p].v + '"');
+  return tree;
+}
+const FR_FN = {
+  IF: (a, ev) => frTrue(ev(a[0])) ? (a.length > 1 ? ev(a[1]) : true) : (a.length > 2 ? ev(a[2]) : false),
+  IFS: (a, ev) => { for (let i = 0; i + 1 < a.length; i += 2) if (frTrue(ev(a[i]))) return ev(a[i + 1]); return ''; },
+  AND: (a, ev) => a.every(x => frTrue(ev(x))),
+  OR: (a, ev) => a.some(x => frTrue(ev(x))),
+  NOT: (a, ev) => !frTrue(ev(a[0])),
+  TRUE: () => true,
+  FALSE: () => false,
+  ISBLANK: (a, ev) => frText(ev(a[0])).trim() === '',
+  CONTAINS: (a, ev) => normStrict(ev(a[0])).includes(normStrict(ev(a[1]))),
+  UPPER: (a, ev) => frText(ev(a[0])).toUpperCase(),
+  LOWER: (a, ev) => frText(ev(a[0])).toLowerCase(),
+  TRIM: (a, ev) => frText(ev(a[0])).trim().replace(/\s+/g, ' '),
+  LEN: (a, ev) => frText(ev(a[0])).length,
+  LEFT: (a, ev) => frText(ev(a[0])).slice(0, a.length > 1 ? frNum(ev(a[1])) : 1),
+  RIGHT: (a, ev) => { const s = frText(ev(a[0])), n = a.length > 1 ? frNum(ev(a[1])) : 1; return n > 0 ? s.slice(-n) : ''; },
+  ROUND: (a, ev) => { const d = a.length > 1 ? frNum(ev(a[1])) : 0, f = Math.pow(10, d); return Math.round(frNum(ev(a[0])) * f) / f; },
+  SUM: (a, ev) => a.reduce((s, x) => s + frNum(ev(x)), 0),
+  MIN: (a, ev) => a.length ? Math.min(...a.map(x => frNum(ev(x)))) : 0,
+  MAX: (a, ev) => a.length ? Math.max(...a.map(x => frNum(ev(x)))) : 0,
+  ABS: (a, ev) => Math.abs(frNum(ev(a[0]))),
+  VALUE: (a, ev) => frNum(ev(a[0])),
+  CONCAT: (a, ev) => a.map(x => frText(ev(x))).join(''),
+  TODAY: () => new Date().toLocaleDateString('en-CA', { timeZone: APP_TZ })
+};
+function frEval(tree, get) {
+  const ev = n => {
+    if (n.k === 'lit') return n.v;
+    if (n.k === 'fld') return get(n.v);
+    if (n.k === 'neg') return -frNum(ev(n.a));
+    if (n.k === 'fn') return FR_FN[n.f](n.args, ev);
+    const a = ev(n.a), b = ev(n.b);
+    switch (n.o) {
+      case '&': return frText(a) + frText(b);
+      case '+': return frNum(a) + frNum(b);
+      case '-': return frNum(a) - frNum(b);
+      case '*': return frNum(a) * frNum(b);
+      case '/': return frNum(b) === 0 ? 0 : frNum(a) / frNum(b);
+      case '=': return frCmp(a, b) === 0;
+      case '<>': return frCmp(a, b) !== 0;
+      case '<': return frCmp(a, b) < 0;
+      case '>': return frCmp(a, b) > 0;
+      case '<=': return frCmp(a, b) <= 0;
+      case '>=': return frCmp(a, b) >= 0;
+    }
+    return '';
+  };
+  return ev(tree);
+}
+function frFieldRefs(tree, out = []) { if (!tree) return out; if (tree.k === 'fld') out.push(tree.v); ['a', 'b'].forEach(k => tree[k] && frFieldRefs(tree[k], out)); (tree.args || []).forEach(x => frFieldRefs(x, out)); return out; }
+// ---- field values on the form
+function frFieldsOf(mod) {
+  const out = [], seen = new Set();
+  ((state.formCatalog || {})[mod] || []).forEach(f => { if (!seen.has(f.id)) { seen.add(f.id); out.push({ id: f.id, label: f.label, type: f.type, opts: f.opts || [] }); } });
+  ((state.fieldSchemas || {})[mod] || []).forEach(f => {
+    const id = `dyn_${mod}_${String(f.colName).replace(/[^A-Za-z0-9_]/g, '_')}`;
+    if (seen.has(id)) return; seen.add(id);
+    const opts = f.type === 'Yes/No' ? ['YES', 'NO'] : String(f.options || '').split(',').map(x => x.trim()).filter(Boolean);
+    out.push({ id, label: (f.displayName || f.colName), type: f.type, opts });
+  });
+  return out;
+}
+function frFindId(mod, ref) {
+  const n = normStrict(ref), list = frFieldsOf(mod);
+  const f = list.find(x => x.id === ref) || list.find(x => normStrict(x.label) === n);
+  return f ? f.id : ref;
+}
+function frGet(form, id) {
+  const el = (form && form.querySelector ? form.querySelector('#' + CSS.escape(id)) : null) || document.getElementById(id);
+  if (!el) return '';
+  if (el.type === 'checkbox') return el.checked ? 'YES' : '';
+  if (el.tagName === 'SELECT' && el.multiple) return [...el.selectedOptions].map(o => o.value).join(', ');
+  return el.value == null ? '' : String(el.value);
+}
+function frCondOk(c, val) {
+  const v = c.v == null ? '' : String(c.v);
+  switch (c.op) {
+    case 'ne': return frCmp(val, v) !== 0;
+    case 'any': { const want = v.split(',').map(normStrict).filter(Boolean); const have = String(val).split(',').map(normStrict); return want.some(w => have.includes(w)); }
+    case 'has': return normStrict(val).includes(normStrict(v));
+    case 'gt': return frCmp(val, v) > 0;
+    case 'lt': return frCmp(val, v) < 0;
+    case 'ge': return frCmp(val, v) >= 0;
+    case 'le': return frCmp(val, v) <= 0;
+    case 'empty': return String(val).trim() === '';
+    case 'filled': return String(val).trim() !== '';
+    default: { const have = String(val).split(',').map(normStrict); return frCmp(val, v) === 0 || (have.length > 1 && have.includes(normStrict(v))); }
+  }
+}
+function frTest(r, form) {
+  const conds = (r.conds || []).filter(c => c.f);
+  if (!conds.length) return true;
+  const res = conds.map(c => frCondOk(c, frGet(form, frFindId(r.mod, c.f))));
+  return r.join === 'OR' ? res.some(Boolean) : res.every(Boolean);
+}
+function frSetVal(el, v) {
+  v = frText(v);
+  if (frGet(el.form || document, el.id) === v) return false;
+  const box = el.closest('[data-fx]');
+  if (box && box.dataset.fx !== 'gps') {
+    const k = box.dataset.fx;
+    if (k === 'multi') { const want = v.split(',').map(normStrict); box.querySelectorAll('.fx-chip').forEach(ch => ch.classList.toggle('on', want.includes(normStrict(ch.dataset.v)))); }
+    if (k === 'rating') { const n = parseInt(v, 10) || 0; box.querySelectorAll('.fx-star').forEach(s => s.classList.toggle('on', Number(s.dataset.v) <= n)); }
+    if (k === 'toggle') { const on = /^(yes|true|1|on)$/i.test(v); const b = box.querySelector('.fx-toggle'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-checked', on); } const tt = box.querySelector('.fx-tg-t'); if (tt) tt.textContent = v ? (on ? 'YES' : 'NO') : ''; }
+    fxSet(box, v); return true;
+  }
+  if (el.type === 'checkbox') el.checked = frTrue(v);
+  else if (el.tagName === 'SELECT') {
+    let o = [...el.options].find(x => normStrict(x.value) === normStrict(v));
+    if (!o && v !== '') { o = new Option(v, v); el.add(o); }
+    el.value = o ? o.value : '';
+    if (el._ssBox) ssRefresh(el);
+  } else el.value = v;
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
+}
+const _frTree = new Map();
+function frTree(src) { if (!_frTree.has(src)) { try { _frTree.set(src, frParse(src)); } catch (e) { _frTree.set(src, { err: e.message }); } } return _frTree.get(src); }
+let _frDepth = 0;
+// first = when the form opens: show/hide/required always; values only into empty fields (an edit keeps what was saved).
+function frRun(form, mod, first) {
+  if (_frDepth > 4) return;
+  _frDepth++;
+  try {
+    frRules(mod).forEach(r => {
+      const el = form.querySelector('#' + CSS.escape(r.field)); if (!el) return;
+      const cell = fdCellOf(el, form);
+      if (el.dataset.frReq === undefined) el.dataset.frReq = el.required ? '1' : '0';
+      if (r.act === 'show' || r.act === 'hide') {
+        const ok = frTest(r, form), vis = r.act === 'show' ? ok : !ok;
+        if (cell) cell.classList.toggle('hidden', !vis);
+        el.required = vis && el.dataset.frReq === '1';
+        return;
+      }
+      if (r.act === 'require') {
+        const ok = frTest(r, form);
+        el.required = ok || el.dataset.frReq === '1';
+        const lab = cell && cell.querySelector(':scope > label');
+        if (lab) lab.classList.toggle('fr-req', ok);
+        return;
+      }
+      if (r.lock) { el.readOnly = true; el.classList.add('fr-locked'); if (el.tagName === 'SELECT') { el.style.pointerEvents = 'none'; el.tabIndex = -1; } }
+      if (first && frGet(form, r.field) !== '') return;
+      if (r.act === 'set') {
+        if (frTest(r, form)) frSetVal(el, r.value || '');
+        else if (r.elseValue) frSetVal(el, r.elseValue);
+        return;
+      }
+      if (r.act === 'formula') {
+        if (!frTest(r, form)) return;
+        const t = frTree(r.formula || ''); if (t.err) return;
+        frSetVal(el, frEval(t, ref => frGet(form, frFindId(mod, ref))));
+      }
+    });
+  } catch (e) { console.warn('field rules', e); }
+  finally { _frDepth--; }
+}
+function frApply(root, mod) {
+  const rules = frRules(mod);
+  if (!rules.length) return;
+  (root || document).querySelectorAll('form').forEach(form => {
+    if (!rules.some(r => form.querySelector('#' + CSS.escape(r.field)))) return;
+    if (!form._fr) {
+      form._fr = 1;
+      let tm = null;
+      const go = ev => { if (_frDepth) return; clearTimeout(tm); tm = setTimeout(() => frRun(form, mod, false), ev.type === 'input' ? 120 : 0); };
+      form.addEventListener('change', go); form.addEventListener('input', go);
+      form.addEventListener('reset', () => setTimeout(() => frRun(form, mod, true), 0));
+    }
+    frRun(form, mod, true);
+  });
+}
+
+// ---- Settings card: Form | Field | When (depend field = value) | Then (this field)
+let frEdit = null;
+function frCardHtml() {
+  if (!isAdmin()) return '';
+  const rules = state.formSettings.fieldRules || [];
+  const mods = Object.keys(state.formCatalog || {}).filter(m => frFieldsOf(m).length >= 2);
+  const fl = (mod, id) => { const f = frFieldsOf(mod).find(x => x.id === id); return f ? f.label : id; };
+  const opL = op => (FR_OPS.find(x => x[0] === op) || ['', '='])[1];
+  const condTxt = r => (r.conds || []).filter(c => c.f).map(c => `<b>${escapeHtml(fl(r.mod, c.f))}</b> ${escapeHtml(opL(c.op))} ${['empty', 'filled'].includes(c.op) ? '' : '"' + escapeHtml(c.v || '') + '"'}`).join(` <span class="fr-join">${r.join === 'OR' ? 'OR' : 'AND'}</span> `) || '<i>always</i>';
+  const thenTxt = r => r.act === 'formula' ? `<code class="fr-code">${escapeHtml(r.formula || '')}</code>` : r.act === 'set' ? `= "${escapeHtml(r.value || '')}"${r.elseValue ? ` · else "${escapeHtml(r.elseValue)}"` : ''}` : escapeHtml((FR_ACTS.find(x => x[0] === r.act) || ['', ''])[1]);
+  return `<div id="fr-card" class="glass-card rounded-2xl p-5 space-y-4">
+    <div><h2 class="text-sm font-extrabold text-cyan-300 flex items-center gap-2"><i data-lucide="function-square" class="w-4 h-4"></i> Field rules — IF conditions (Excel style)</h2>
+      <p class="text-[11px] text-slate-400 mt-1">One or more conditions decide a field: show or hide it, make it required, put a value in it, or work out its value with an IF formula like Excel.</p></div>
+    ${rules.length ? `<div class="overflow-x-auto"><table class="fr-table" data-no-page><thead><tr><th>Form name</th><th>Field name</th><th>When (depend field = value)</th><th>Then (this field)</th><th></th></tr></thead><tbody>
+      ${rules.map(r => `<tr class="${r.on === false ? 'opacity-50' : ''}"><td>${escapeHtml(lkModLabel(r.mod))}</td><td><b>${escapeHtml(fl(r.mod, r.field))}</b></td><td>${condTxt(r)}</td><td>${thenTxt(r)}${r.lock ? ' 🔒' : ''}</td>
+        <td class="whitespace-nowrap"><button type="button" class="btn !h-8" onclick="frToggle('${r.id}')">${r.on === false ? 'Turn on' : 'Turn off'}</button>
+          <button type="button" class="btn !h-8" onclick="frOpen('${r.id}')">Edit</button><button type="button" class="btn !h-8 text-rose-300" onclick="frDelete('${r.id}')">Delete</button></td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="text-[11px] text-slate-500">No field rules yet.</div>'}
+    ${frEdit ? frEditorHtml(mods) : `<button type="button" class="btn-primary !h-9" onclick="frOpen()" ${mods.length ? '' : 'disabled'}>+ New field rule</button>
+      ${mods.length ? '' : '<div class="text-[11px] text-amber-300">Open a form once (IN Visit, CRM …) so its fields show up here.</div>'}`}
+  </div>`;
+}
+function frEditorHtml(mods) {
+  const e = frEdit, fields = e.mod ? frFieldsOf(e.mod) : [];
+  const opt = (list, cur) => list.map(x => `<option value="${escapeHtml(x[0])}" ${x[0] === cur ? 'selected' : ''}>${escapeHtml(x[1])}</option>`).join('');
+  const fOpts = cur => `<option value="">— field —</option>` + opt(fields.map(f => [f.id, f.label]), cur);
+  const conds = e.conds.length ? e.conds : [{ f: '', op: 'eq', v: '' }];
+  if (!e.conds.length) e.conds = conds;
+  const ex = fields.filter(f => f.id !== e.field).slice(0, 2).map(f => '{' + f.label + '}');
+  return `<div class="lk-ed space-y-3" id="fr-ed">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div><label class="field-label">Form name</label><select class="input-dark" onchange="frSet('mod', this.value)"><option value="">— choose form —</option>${opt(mods.map(m => [m, lkModLabel(m)]), e.mod)}</select></div>
+      <div><label class="field-label">Field name (this field)</label><select class="input-dark" onchange="frSet('field', this.value)" ${e.mod ? '' : 'disabled'}>${fOpts(e.field)}</select></div>
+    </div>
+    ${e.mod ? `<div class="fr-box space-y-2">
+      <div class="flex items-center justify-between gap-2 flex-wrap"><b class="text-xs text-slate-200">When — depend field and its value</b>
+        <span class="fr-seg"><button type="button" class="${e.join !== 'OR' ? 'on' : ''}" onclick="frSet('join', 'AND')">ALL must match (AND)</button><button type="button" class="${e.join === 'OR' ? 'on' : ''}" onclick="frSet('join', 'OR')">ANY one (OR)</button></span></div>
+      ${conds.map((c, i) => { const df = fields.find(f => f.id === c.f); return `<div class="fr-cond">
+        <select class="input-dark" onchange="frCond(${i}, 'f', this.value)">${fOpts(c.f)}</select>
+        <select class="input-dark" onchange="frCond(${i}, 'op', this.value)">${opt(FR_OPS, c.op || 'eq')}</select>
+        <input class="input-dark" ${['empty', 'filled'].includes(c.op) ? 'disabled' : ''} value="${escapeHtml(c.v || '')}" list="fr-dl-${i}" placeholder="value" oninput="frCond(${i}, 'v', this.value, true)" />
+        <datalist id="fr-dl-${i}">${((df && df.opts) || []).map(o => `<option value="${escapeHtml(o)}"></option>`).join('')}</datalist>
+        <button type="button" class="btn !h-9 text-rose-300" onclick="frCondDel(${i})" title="Remove">✕</button></div>`; }).join('')}
+      <button type="button" class="btn !h-8" onclick="frCondAdd()">+ Add condition</button>
+      <div class="text-[11px] text-slate-500">No condition = the rule always works (useful for a formula).</div>
+    </div>
+    <div class="fr-box space-y-2">
+      <label class="field-label">Then — this field</label>
+      <select class="input-dark" onchange="frSet('act', this.value)">${opt(FR_ACTS, e.act)}</select>
+      ${e.act === 'set' ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2"><div><label class="field-label">Value when TRUE</label><input class="input-dark" value="${escapeHtml(e.value || '')}" oninput="frEdit.value = this.value" /></div>
+        <div><label class="field-label">Value when FALSE (empty = leave it)</label><input class="input-dark" value="${escapeHtml(e.elseValue || '')}" oninput="frEdit.elseValue = this.value" /></div></div>` : ''}
+      ${e.act === 'formula' ? `<label class="field-label">IF formula</label>
+        <textarea id="fr-formula" rows="3" class="input-dark font-mono text-[12px]" placeholder="${escapeHtml(`=IF(AND(${ex[0] || '{Order Taken}'}="YES", ${ex[1] || '{Amount}'}>5000), "HOT", "NORMAL")`)}" oninput="frEdit.formula = this.value; frCheck()">${escapeHtml(e.formula || '')}</textarea>
+        <div class="flex flex-wrap gap-1">${fields.filter(f => f.id !== e.field).slice(0, 40).map(f => `<button type="button" class="fr-ins" onclick="frIns(${jsArg('{' + f.label + '}')})">{${escapeHtml(f.label)}}</button>`).join('')}</div>
+        <div id="fr-check" class="text-[11px]"></div>
+        <details class="text-[11px] text-slate-400"><summary class="cursor-pointer font-bold">Formula help (like Excel)</summary><div class="space-y-1 mt-1">
+          <div>Fields: <code>{Field name}</code> · Text: <code>"YES"</code> · Compare: <code>= &lt;&gt; &gt; &lt; &gt;= &lt;=</code> · Maths: <code>+ - * /</code> · Join text: <code>&amp;</code></div>
+          <div><code>IF(test, then, else)</code> · <code>IFS(test1, v1, test2, v2, …)</code> · <code>AND(…)</code> <code>OR(…)</code> <code>NOT(x)</code> · <code>ISBLANK(x)</code> · <code>CONTAINS(text, "part")</code></div>
+          <div><code>SUM MIN MAX ROUND(n, 2) ABS VALUE</code> · <code>UPPER LOWER TRIM LEN LEFT(t, n) RIGHT(t, n) CONCAT</code> · <code>TODAY()</code></div>
+          <div>Example: <code>=IF(AND({Visit Type}="NEW", {Order Taken}="YES"), "HOT", IF({Order Taken}="NO", "FOLLOW UP", ""))</code></div>
+          <div>Example: <code>=ROUND({Quantity} * {Rate}, 2)</code> · Text compare ignores small/capital letters.</div></div></details>` : ''}
+      ${['set', 'formula'].includes(e.act) ? `<label class="fs-row cursor-pointer"><span class="flex-1 text-[12px]">Lock this field (user cannot change it)</span><input type="checkbox" class="sel-box" ${e.lock ? 'checked' : ''} onchange="frEdit.lock = this.checked" /></label>` : ''}
+    </div>` : ''}
+    <div class="flex gap-2"><button type="button" class="btn-primary !h-9" onclick="frSave()" ${e.mod && e.field ? '' : 'disabled'}>Save rule</button><button type="button" class="btn !h-9" onclick="frEdit = null; frRedraw()">Cancel</button></div>
+  </div>`;
+}
+function frRedraw() { const c = document.getElementById('fr-card'); if (c) { c.outerHTML = frCardHtml(); if (window.lucide) lucide.createIcons(); } if (frEdit && frEdit.act === 'formula') frCheck(); }
+function frOpen(id) {
+  const r = id && (state.formSettings.fieldRules || []).find(x => x.id === id);
+  frEdit = r ? JSON.parse(JSON.stringify(r)) : { id: '', mod: '', field: '', conds: [{ f: '', op: 'eq', v: '' }], join: 'AND', act: 'show', value: '', elseValue: '', formula: '', lock: false };
+  frRedraw();
+}
+function frSet(k, v) {
+  frEdit[k] = v;
+  if (k === 'mod') { frEdit.field = ''; frEdit.conds = [{ f: '', op: 'eq', v: '' }]; }
+  frRedraw();
+}
+function frCond(i, k, v, quiet) { frEdit.conds[i] = frEdit.conds[i] || { f: '', op: 'eq', v: '' }; frEdit.conds[i][k] = v; if (!quiet) frRedraw(); }
+function frCondAdd() { frEdit.conds.push({ f: '', op: 'eq', v: '' }); frRedraw(); }
+function frCondDel(i) { frEdit.conds.splice(i, 1); frRedraw(); }
+function frIns(txt) {
+  const ta = document.getElementById('fr-formula'); if (!ta) return;
+  const a = ta.selectionStart == null ? ta.value.length : ta.selectionStart, b = ta.selectionEnd == null ? a : ta.selectionEnd;
+  ta.value = ta.value.slice(0, a) + txt + ta.value.slice(b); ta.focus(); ta.selectionStart = ta.selectionEnd = a + txt.length;
+  frEdit.formula = ta.value; frCheck();
+}
+function frCheck() {
+  const box = document.getElementById('fr-check');
+  const src = String((frEdit && frEdit.formula) || '').trim();
+  const say = h => { if (box) box.innerHTML = h; };
+  if (!src) { say(''); return false; }
+  try {
+    const t = frParse(src);
+    const names = frFieldsOf(frEdit.mod);
+    const bad = frFieldRefs(t).filter(n => !names.some(f => f.id === n || normStrict(f.label) === normStrict(n)));
+    if (bad.length) { say(`<span class="text-amber-300">⚠ Field not found in this form: ${bad.map(escapeHtml).join(', ')}</span>`); return false; }
+    say('<span class="text-emerald-400">✓ Formula is OK</span>'); return true;
+  } catch (err) { say(`<span class="text-rose-300">✗ ${escapeHtml(err.message)}</span>`); return false; }
+}
+function frStore(list) {
+  state.formSettings.fieldRules = list;
+  if (typeof markSettingEdited === 'function') markSettingEdited(['formSettings']);
+  saveState();
+  if (typeof pushSettingsToServer === 'function') pushSettingsToServer();
+}
+function frSave() {
+  const e = frEdit; if (!e || !e.mod || !e.field) return;
+  const conds = (e.conds || []).filter(c => c.f);
+  if (e.act === 'formula' && !frCheck()) { showToast('Fix the formula first.', 'error'); return; }
+  if (e.act === 'set' && !String(e.value || '').trim() && !String(e.elseValue || '').trim()) { showToast('Type the value to put in the field.', 'error'); return; }
+  if (conds.some(c => c.f === e.field)) { showToast('A field cannot depend on itself.', 'error'); return; }
+  if (['show', 'hide', 'require', 'set'].includes(e.act) && !conds.length) { showToast('Add at least one condition (depend field and value).', 'error'); return; }
+  const list = (state.formSettings.fieldRules || []).slice();
+  const rec = { id: e.id || ('fr-' + Date.now().toString(36)), mod: e.mod, field: e.field, conds, join: e.join === 'OR' ? 'OR' : 'AND', act: e.act, value: e.value || '', elseValue: e.elseValue || '', formula: e.formula || '', lock: !!e.lock, on: e.on !== false };
+  const i = list.findIndex(x => x.id === rec.id); if (i >= 0) list[i] = rec; else list.push(rec);
+  frStore(list); frEdit = null; _frTree.clear(); frRedraw();
+  showToast('Field rule saved.', 'success');
+}
+function frToggle(id) { frStore((state.formSettings.fieldRules || []).map(r => r.id === id ? Object.assign({}, r, { on: r.on === false }) : r)); frRedraw(); }
+function frDelete(id) {
+  confirmAction('Delete field rule?', 'This rule will stop working in the form.', () => { frStore((state.formSettings.fieldRules || []).filter(r => r.id !== id)); frRedraw(); showToast('Deleted.', 'success'); }, 'Delete');
+}
 
 // ---- Settings card
 let lkEdit = null;
@@ -16275,7 +16669,7 @@ function legacyFormSettingsHtml() {
     </div>
   `;
 }
-function renderFormSettingsTab(panel) { panel.innerHTML = `<div class="space-y-5">${lkCardHtml()}${legacyFormSettingsHtml()}</div>`; }
+function renderFormSettingsTab(panel) { panel.innerHTML = `<div class="space-y-5">${lkCardHtml()}${frCardHtml()}${legacyFormSettingsHtml()}</div>`; }
 
 // Editing after save, per form. 'locked' = once saved only Admin can change the entry.
 const EDIT_LOCK_FORMS = [['in-visit', 'IN Visit'], ['out-visit', 'OUT Visit'], ['customer-calling', 'Customer Call'], ['crm-calling', 'CRM Follow-up'], ['tour-plan', 'Tour Plan'], ['master-book', 'Party'], ['broker-book', 'Broker']];
@@ -20965,7 +21359,7 @@ enhanceAllFormsLayout = function(root, modId) {
             </div>
           </div>
 
-          ${typeof lkCardHtml === 'function' ? lkCardHtml() : ''}
+          ${typeof lkCardHtml === 'function' ? lkCardHtml() : ''}${typeof frCardHtml === 'function' ? frCardHtml() : ''}
           ${typeof localTourSettingsHtml === 'function' ? localTourSettingsHtml() : ''}
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
             <!-- 1. Layout & Display -->
