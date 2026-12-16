@@ -1,1 +1,1 @@
-{"date":"2026-12-16","version":"11.38.0","notes":"Linked fields: Making Type shows only its Making Concepts; link any two drop-downs in Form Settings. Daily Target edit fixed."}
+{"date":"2026-12-16","version":"11.39.0","notes":"Faster upload to the Cloud server: 200 rows per request, written to the Sheet in one go (deploy the new Code.gs)."}

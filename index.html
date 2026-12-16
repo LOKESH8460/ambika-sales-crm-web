@@ -2532,7 +2532,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.38.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.39.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -5661,7 +5661,8 @@ async function runSyncPass(silent) {
   const startCount = state.offlineQueue.filter(q => !q.failed).length;
   const spb = startCount > 25 ? progressOpen('Sending to Cloud server', startCount) : null;
   // The phone storage is written every few seconds, not after every batch (keeps the app quick with a big queue).
-  const saveSoon = () => { if (Date.now() - lastSave > 2500) { lastSave = Date.now(); saveState(); } };
+  // A very big queue makes each save slow, so it is saved less often then (the server keeps what it got anyway).
+  const saveSoon = () => { const gap = state.offlineQueue.length > 3000 ? 8000 : 2500; if (Date.now() - lastSave > gap) { lastSave = Date.now(); saveState(); } };
   // Two lanes run at the same time: entries typed by hand go first in their own lane,
   // so they never wait behind a big bulk upload (which uses the second lane).
   let bulkRunning = true;
@@ -5676,8 +5677,9 @@ async function runSyncPass(silent) {
         break;
       }
       rounds++;
-      // One media item per request (large), otherwise up to 25 rows (40 for bulk work).
-      const batch = ready[0].media ? [ready[0]] : ready.filter(q => !q.media).slice(0, isBulk ? 80 : 25);
+      // One media item per request (large), otherwise up to 25 rows; 200 for bulk work or a long queue
+      // (v11.39: the server now writes a whole batch in one go, so bigger batches are much faster).
+      const batch = ready[0].media ? [ready[0]] : ready.filter(q => !q.media).slice(0, isBulk || ready.length > 100 ? 200 : 25);
       const items = [];
       for (const q of batch) {
         const item = { qid: q.qid, op: q.op, sheet: q.sheet, key: q.key, record: q.record };
@@ -5712,8 +5714,10 @@ async function runSyncPass(silent) {
       }
       const done = new Set();
       let batchFailed = 0;
+      const byQid = new Map(batch.map(q => [q.qid, q])), inQueue = new Set(state.offlineQueue);
       for (const r of res.results || []) {
-        const q = state.offlineQueue.find(x => x.qid === r.qid);
+        const q = byQid.get(r.qid);
+        if (!q || !inQueue.has(q)) continue;
         if (!q) continue;
         if (r.ok) {
           synced++;
