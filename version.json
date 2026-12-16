@@ -1,1 +1,1 @@
-{"date":"2026-12-16","version":"11.42.0","notes":"Field rules in Form Settings: many conditions (AND / OR) and Excel-style IF formulas to show, hide, require or fill a field."}
+{"date":"2026-12-16","version":"11.50.0","notes":"Choices by IF rule (Field rules: Show only these choices when TRUE), multi-select shows choices of every chosen value, Making Concept menu removed, chips hide fix"}

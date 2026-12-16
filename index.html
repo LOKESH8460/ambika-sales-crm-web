@@ -1483,6 +1483,7 @@ html.side-loading body::before { content: ''; position: fixed; top: 0; left: 0; 
 .lk-ed { padding: 12px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .lk-map { padding: 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 .lk-map .fx-chip { padding: 5px 10px; font-size: 11px; }
+.fx-chip.hidden { display: none !important; }   /* v11.50: chips left out by IF rules really hide */
 /* v11.37 field types */
 .fx-multi { display: flex; flex-wrap: wrap; gap: 6px; }
 .fx-chip { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--line-2); background: var(--surface); color: var(--text-2); transition: all .18s cubic-bezier(.34,1.56,.64,1); }
@@ -1974,7 +1975,6 @@ const ALL_MODULES = [
   { id: 'party-groups', label: 'Party Groups', group: 'Master', icon: 'users-round' },
   { id: 'broker-groups', label: 'Broker Groups', group: 'Master', icon: 'network' },
   { id: 'location-book', label: 'Locations & Map', group: 'Master', icon: 'map' },
-  { id: 'making-concept', label: 'Making Concept', group: 'Master', icon: 'shirt' },
   { id: 'erp-import', label: 'Bulk Upload', group: 'Data', icon: 'upload' },
   { id: 'location-cache', label: 'Location Cache', group: 'Data', icon: 'map-pinned' },
   { id: 'ledger-mapping', label: 'ERP Mapping', group: 'Data', icon: 'git-merge' },
@@ -2562,7 +2562,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.42.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.50.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -4381,9 +4381,23 @@ function conceptOptionsHtml(selected) {
 }
 // Choosing a concept fills its making type.
 function conceptPicked(sel, typeId) {
-  const t = makingTypeOf(sel.value);
   const box = document.getElementById(typeId);
-  if (!box || !t) return;
+  if (!box) return;
+  // v11.44: multi-select concept and/or making type.
+  const names = makingConcepts().map(c => normStrict(c.conceptName));
+  const types = [...new Set(lkSplit(sel.value, names).map(makingTypeOf).filter(Boolean))];
+  const tBox = box.closest('[data-fx="multi"]');
+  if (tBox) {
+    const have = lkSplit(box.value, makingTypeList().map(normStrict));
+    const add = types.filter(x => !have.includes(normStrict(x)));
+    if (!add.length) return;
+    add.forEach(x => { const ch = [...tBox.querySelectorAll('.fx-chip')].find(c => normStrict(c.dataset.v) === normStrict(x)); if (ch) ch.classList.add('on'); });
+    fxSet(tBox, [...tBox.querySelectorAll('.fx-chip.on')].map(c => c.dataset.v).join(', '));
+    return;
+  }
+  if (types.length !== 1) return;   // concepts of different types: the person picks the type
+  const t = types[0];
+  if (normStrict(box.value) === normStrict(t)) return;
   if (box.tagName === 'SELECT' && !Array.from(box.options).some(o => o.value === t)) { const o = document.createElement('option'); o.value = t; o.textContent = t; box.appendChild(o); }
   box.value = t;
   box.dispatchEvent(new Event('change', { bubbles: true }));   // linked fields: concepts of this type only
@@ -4580,6 +4594,19 @@ function entryUploadCardHtml() {
       <div class="flex gap-2"><button type="button" onclick="commitEntryUpload()" class="btn-primary h-9 px-4 rounded-lg text-[12px] font-bold" ${cnt('new') ? '' : 'disabled'}>Add ${cnt('new')} entries</button>
         <button type="button" onclick="entryUp.plan=null; renderCurrentModule();" class="btn !h-9">Cancel</button></div>` : ''}
   </div>`;
+}
+
+// Splits "A, B (X,Y), C" at commas that are not inside ( ) or [ ].
+function relSplit(s) {
+  const out = []; let cur = '', depth = 0;
+  for (const ch of String(s || '')) {
+    if (ch === '(' || ch === '[') depth++;
+    if ((ch === ')' || ch === ']') && depth > 0) depth--;
+    if (ch === ',' && depth === 0) { out.push(cur); cur = ''; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
 }
 
 // ---- Making Concept page
@@ -10042,27 +10069,102 @@ function tablePages(root) {
 // (Making Type → Making Concept is built in; Admin adds more in Settings → Form Settings → Linked fields).
 // Rule: { id, mod, parent, child, map: { parentValue: [childValue, …] }, on }. A parent value with no ticks shows all.
 // ============================================================================
+// v11.46: "Linked choices" from Configure field: { choiceDep, choiceMap: "DYED = GARMENT, DRESS\nWESTERN = …" }.
+function lkParseChoices(txt) {
+  const map = {};
+  String(txt || '').split('\n').forEach(l => {
+    const m = /^([^=:]+)[=:](.*)$/.exec(l.trim()); if (!m) return;
+    const k = m[1].trim(); if (!k) return;
+    const vals = relSplit(m[2]);
+    map[k] = (map[k] || []).concat(vals.filter(v => !(map[k] || []).some(x => normStrict(x) === normStrict(v))));
+  });
+  return map;
+}
+function lkCfgRules(mod) {
+  const lay = (((state.formSettings || {}).formLayout || {})[mod]) || {};
+  const frOwn = new Set(frRules(mod).filter(r => r.act === 'choices').map(r => r.field));
+  return Object.keys(lay).filter(id => lay[id] && lay[id].choiceDep && lay[id].choiceMap && !frOwn.has(id)).map(id => {
+    const o = lay[id];
+    const r = { id: 'cfg-' + id, parent: o.choiceDep, child: id, strict: true, src: o.choiceMap };
+    r.map = lkParseChoices(o.choiceMap);
+    return r;
+  });
+}
 function lkRules(mod) {
   const fs = state.formSettings || {}, out = [];
-  if (fs.linkConceptByType !== false) {
+  const cfg = lkCfgRules(mod);
+  cfg.forEach(r => out.push(r));
+  const own = new Set(cfg.map(r => r.child));
+  // v11.46: the old automatic "Making Type → Making Concept from the concept sheet" is off unless turned on before.
+  if (fs.linkConceptByType === true) {
     const map = {};
     makingConcepts().forEach(c => { if (c.makingType) (map[c.makingType] = map[c.makingType] || []).push(c.conceptName); });
-    [['cc-making-type', 'cc-concept'], ['std-makingType', 'std-concept']].forEach(([a, b]) => out.push({ id: 'builtin-' + b, parent: a, child: b, map }));
+    // v11.43: CRM form's concept box is std-makingConcept (was missed); custom "Making Type" / "Making Concept" fields too.
+    const pairs = [['cc-making-type', 'cc-concept'], ['std-makingType', 'std-makingConcept'], ['std-makingType', 'std-concept']];
+    const dyn = (state.fieldSchemas[mod] || []).map(f => ({ id: `dyn_${mod}_${String(f.colName).replace(/[^A-Za-z0-9_]/g, '_')}`, n: normStrict((f.displayName || '') + ' ' + f.colName).replace(/[_-]/g, ' ') }));
+    const dType = dyn.find(f => /MAKING ?TYPE/.test(f.n)), dConc = dyn.find(f => /MAKING ?CONCEPT|CONCEPT ?NAME/.test(f.n));
+    if (dType && dConc) pairs.push([dType.id, dConc.id]);
+    if (dConc) pairs.push(['std-makingType', dConc.id]);
+    if (dType) pairs.push([dType.id, 'std-makingConcept']);
+    pairs.filter(([a, b]) => !own.has(b)).forEach(([a, b]) => out.push({ id: 'builtin-' + a + '-' + b, parent: a, child: b, map }));
   }
-  (fs.fieldLinks || []).filter(r => r.mod === mod && r.on !== false).forEach(r => out.push(r));
+  (fs.fieldLinks || []).filter(r => r.mod === mod && r.on !== false && !own.has(r.child)).forEach(r => out.push(r));
   return out;
 }
 function lkNormMap(r) {
-  if (r._nm && r._nmSrc === r.map) return r._nm;
+  if (r._nm && r._nmSrc === r.map) return r._nm;   // (Linked choices rules are made again on each form open)
   const nm = {};
   Object.keys(r.map || {}).forEach(k => { const l = (r.map[k] || []).map(normStrict); if (l.length) nm[normStrict(k)] = new Set(l); });
   r._nm = nm; r._nmSrc = r.map; return nm;
+}
+// v11.44: the parent may be a multi-select ("DAILY WEAR, WESTERN WEAR"): every chosen value counts and the
+// child shows the choices of all of them together. A chosen value with nothing ticked → all shown.
+function lkSplit(v, keys) {
+  const s = normStrict(v); if (!s) return [];
+  if (keys && keys.includes(s)) return [s];
+  const wrapped = ', ' + s.split(/\s*,\s*/).join(', ') + ',';
+  const found = (keys || []).filter(k => wrapped.includes(', ' + k.split(/\s*,\s*/).join(', ') + ','));
+  // what is left over (a value the map does not know) counts as its own value
+  let rest = wrapped; found.forEach(k => { rest = rest.replace(', ' + k.split(/\s*,\s*/).join(', ') + ',', ','); });
+  const extra = rest.split(',').map(x => x.trim()).filter(Boolean);
+  return found.concat(extra);
+}
+function lkAllowed(nm, v) {
+  const keys = Object.keys(nm);
+  const sel = lkSplit(v, keys);
+  if (!sel.length) return null;
+  const out = new Set();
+  for (const k of sel) { const s = nm[k]; if (!s) return null; s.forEach(x => out.add(x)); }
+  return out;
+}
+// v11.45: a show value typed in Field Relations that the field's list does not have yet is added to it.
+function lkAddMissing(r, c, ok) {
+  const orig = {};
+  Object.keys(r.map || {}).forEach(k => (r.map[k] || []).forEach(v => { orig[normStrict(v)] = v; }));
+  const multi = c.closest('[data-fx="multi"]');
+  if (multi) {
+    const have = new Set([...multi.querySelectorAll('.fx-chip')].map(x => normStrict(x.dataset.v)));
+    ok.forEach(n => { if (have.has(n) || !orig[n]) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'fx-chip'; b.dataset.v = orig[n]; b.innerHTML = '<span class="fx-tick">✓</span>' + escapeHtml(orig[n]); multi.appendChild(b); });
+    return;
+  }
+  if (c.tagName !== 'SELECT') return;
+  const have = new Set([...c.options].map(o => normStrict(o.value)));
+  let added = false;
+  ok.forEach(n => { if (have.has(n) || !orig[n]) return; c.add(new Option(orig[n], orig[n])); added = true; });
+  if (added && c._ssBox) ssRefresh(c);
 }
 // byUser: the person changed the parent → a child value that no longer fits is cleared.
 function lkFilter(r, byUser) {
   const p = document.getElementById(r.parent), c = document.getElementById(r.child);
   if (!p || !c) return;
-  const ok = lkNormMap(r)[normStrict(p.value)] || null;
+  let ok = lkAllowed(lkNormMap(r), p.value);
+  if (r.strict) {   // v11.47: only the choices of the chosen value(s); nothing chosen → nothing to pick yet
+    if (byUser) lkAddParentKeys(p, Object.keys(r.map || {}));
+    const nm = lkNormMap(r);
+    ok = new Set();
+    lkSplit(p.value, Object.keys(nm)).forEach(k => (nm[k] ? [...nm[k]] : []).forEach(x => ok.add(x)));
+  }
+  if (ok) lkAddMissing(r, c, ok);
   const fits = v => !ok || v === '' || ok.has(normStrict(v));
   const multi = c.closest('[data-fx="multi"]');
   if (multi) {
@@ -10071,7 +10173,10 @@ function lkFilter(r, byUser) {
       ch.classList.toggle('hidden', !show);
       if (!show && byUser) ch.classList.remove('on');
     });
-    if (byUser) fxSet(multi, [...multi.querySelectorAll('.fx-chip.on')].map(x => x.dataset.v).join(', '));
+    if (byUser) {   // only when a chosen value was taken out (else "concept → type" would put the type back)
+      const nv = [...multi.querySelectorAll('.fx-chip.on')].map(x => x.dataset.v).join(', ');
+      if (normStrict(nv) !== normStrict(c.value)) fxSet(multi, nv);
+    }
     return;
   }
   if (c.tagName !== 'SELECT') return;
@@ -10091,10 +10196,50 @@ function lkApply(root, mod) {
   lkRules(mod).forEach(r => {
     const p = document.getElementById(r.parent);
     if (!p || !(root || document).contains(p)) return;
+    if (r.strict) lkAddParentKeys(p, Object.keys(r.map || {}));
     p._lk = p._lk || {};
     if (!p._lk[r.id]) { p._lk[r.id] = 1; p.addEventListener('change', () => lkFilter(r, true)); }
+    const c = document.getElementById(r.child);
+    if (r.strict && c && !c._lkBack) { c._lkBack = 1; c.addEventListener('change', () => lkChildPicked(r, p, c)); }
     lkFilter(r, false);
   });
+}
+// v11.46: the depend field gets the values written in Linked choices (DYED, WESTERN, ETHNIC) if its list lacks them.
+// v11.47: and shows only those values (an old value saved in an entry being edited stays visible).
+function lkAddParentKeys(p, keys) {
+  const want = new Set(keys.map(normStrict));
+  const multi = p.closest('[data-fx="multi"]');
+  if (multi) {
+    const have = new Set([...multi.querySelectorAll('.fx-chip')].map(x => normStrict(x.dataset.v)));
+    keys.forEach(k => { if (have.has(normStrict(k))) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'fx-chip'; b.dataset.v = k; b.innerHTML = '<span class="fx-tick">✓</span>' + escapeHtml(k); multi.appendChild(b); });
+    multi.querySelectorAll('.fx-chip').forEach(ch => ch.classList.toggle('hidden', !want.has(normStrict(ch.dataset.v)) && !ch.classList.contains('on')));
+    return;
+  }
+  if (p.tagName !== 'SELECT') return;
+  const have = new Set([...p.options].map(o => normStrict(o.value)));
+  keys.forEach(k => { if (!have.has(normStrict(k))) p.add(new Option(k, k)); });
+  const cur = normStrict(p.value);
+  [...p.options].forEach(o => { const show = o.value === '' || want.has(normStrict(o.value)) || (cur && normStrict(o.value) === cur); o.hidden = !show; o.disabled = !show; });
+  if (p._ssBox) ssRefresh(p);
+}
+// A choice picked while the depend field is empty fills it (DRESS → DYED).
+function lkChildPicked(r, p, c) {
+  if (String(p.value || '').trim()) return;
+  const picked = lkSplit(c.value, Object.values(lkNormMap(r)).flatMap(s => [...s]));
+  const keys = Object.keys(r.map || {}).filter(k => (r.map[k] || []).some(v => picked.includes(normStrict(v))));
+  if (!keys.length) return;
+  const multi = p.closest('[data-fx="multi"]');
+  if (multi) {
+    keys.forEach(k => { const ch = [...multi.querySelectorAll('.fx-chip')].find(x => normStrict(x.dataset.v) === normStrict(k)); if (ch) ch.classList.add('on'); });
+    fxSet(multi, [...multi.querySelectorAll('.fx-chip.on')].map(x => x.dataset.v).join(', '));
+    return;
+  }
+  if (keys.length !== 1) return;
+  const o = [...(p.options || [])].find(x => normStrict(x.value) === normStrict(keys[0]));
+  if (!o) return;
+  p.value = o.value;
+  if (p._ssBox) ssRefresh(p);
+  p.dispatchEvent(new Event('change', { bubbles: true }));
 }
 const linkApply = lkApply;
 
@@ -10107,7 +10252,7 @@ const linkApply = lkApply;
 // fields as {Field label}. Text compare ignores small/capital letters, like Excel.
 // ============================================================================
 const FR_OPS = [['eq', '='], ['ne', '≠ not'], ['any', 'is any of (comma)'], ['has', 'contains'], ['gt', '>'], ['lt', '<'], ['ge', '≥'], ['le', '≤'], ['empty', 'is empty'], ['filled', 'is filled']];
-const FR_ACTS = [['show', 'Show this field only when TRUE'], ['hide', 'Hide this field when TRUE'], ['require', 'Make this field required when TRUE'], ['set', 'Put a value in this field when TRUE'], ['formula', 'Value from IF formula (Excel style)']];
+const FR_ACTS = [['show', 'Show this field only when TRUE'], ['hide', 'Hide this field when TRUE'], ['require', 'Make this field required when TRUE'], ['set', 'Put a value in this field when TRUE'], ['formula', 'Value from IF formula (Excel style)'], ['choices', 'Show only these choices when TRUE']];
 function frRules(mod) { return ((state.formSettings || {}).fieldRules || []).filter(r => r.mod === mod && r.on !== false); }
 function frNum(v) { if (typeof v === 'number') return v; if (typeof v === 'boolean') return v ? 1 : 0; const s = String(v == null ? '' : v).replace(/,/g, '').trim(); if (s === '') return 0; const n = Number(s); return isFinite(n) ? n : 0; }
 function frIsNum(v) { if (typeof v === 'number') return isFinite(v); const s = String(v == null ? '' : v).replace(/,/g, '').trim(); return s !== '' && isFinite(Number(s)); }
@@ -10281,7 +10426,15 @@ function frSetVal(el, v) {
   const box = el.closest('[data-fx]');
   if (box && box.dataset.fx !== 'gps') {
     const k = box.dataset.fx;
-    if (k === 'multi') { const want = v.split(',').map(normStrict); box.querySelectorAll('.fx-chip').forEach(ch => ch.classList.toggle('on', want.includes(normStrict(ch.dataset.v)))); }
+    if (k === 'multi') {
+      const have = new Set([...box.querySelectorAll('.fx-chip')].map(ch => normStrict(ch.dataset.v)));
+      lkSplit(v, [...have]).filter(x => !have.has(x)).forEach(x => {   // a value not in the list yet becomes a chip
+        const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'fx-chip'; bt.dataset.v = x; bt.innerHTML = '<span class="fx-tick">✓</span>' + escapeHtml(x); box.appendChild(bt);
+      });
+      const want = lkSplit(v, [...box.querySelectorAll('.fx-chip')].map(ch => normStrict(ch.dataset.v)));
+      box.querySelectorAll('.fx-chip').forEach(ch => ch.classList.toggle('on', want.includes(normStrict(ch.dataset.v))));
+      v = [...box.querySelectorAll('.fx-chip.on')].map(ch => ch.dataset.v).join(', ');   // only values that are choices
+    }
     if (k === 'rating') { const n = parseInt(v, 10) || 0; box.querySelectorAll('.fx-star').forEach(s => s.classList.toggle('on', Number(s.dataset.v) <= n)); }
     if (k === 'toggle') { const on = /^(yes|true|1|on)$/i.test(v); const b = box.querySelector('.fx-toggle'); if (b) { b.classList.toggle('on', on); b.setAttribute('aria-checked', on); } const tt = box.querySelector('.fx-tg-t'); if (tt) tt.textContent = v ? (on ? 'YES' : 'NO') : ''; }
     fxSet(box, v); return true;
@@ -10305,7 +10458,9 @@ function frRun(form, mod, first) {
   if (_frDepth > 4) return;
   _frDepth++;
   try {
+    frChoicesRun(form, mod);
     frRules(mod).forEach(r => {
+      if (r.act === 'choices') return;
       const el = form.querySelector('#' + CSS.escape(r.field)); if (!el) return;
       const cell = fdCellOf(el, form);
       if (el.dataset.frReq === undefined) el.dataset.frReq = el.required ? '1' : '0';
@@ -10338,6 +10493,49 @@ function frRun(form, mod, first) {
   } catch (e) { console.warn('field rules', e); }
   finally { _frDepth--; }
 }
+// v11.48: IF … THEN show only these choices. Every TRUE rule of a field adds its choices (multi-select DYED + WESTERN → both).
+// No TRUE rule → the field shows no choice. The depend field shows only the values used in these conditions.
+function frChoicesRun(form, mod) {
+  const rules = frRules(mod).filter(r => r.act === 'choices');
+  if (!rules.length) return;
+  const byField = {}, condVals = {};
+  rules.forEach(r => {
+    (byField[r.field] = byField[r.field] || []).push(r);
+    (r.conds || []).filter(c => c.f && ['eq', 'any'].includes(c.op || 'eq')).forEach(c => {
+      const id = frFindId(mod, c.f);
+      (condVals[id] = condVals[id] || []).push(...(c.op === 'any' ? relSplit(c.v) : [String(c.v || '').trim()]).filter(Boolean));
+    });
+  });
+  Object.keys(condVals).forEach(id => { const p = form.querySelector('#' + CSS.escape(id)); if (p && !byField[id]) lkAddParentKeys(p, condVals[id]); });
+  Object.keys(byField).forEach(fid => {
+    const el = form.querySelector('#' + CSS.escape(fid)); if (!el) return;
+    const all = [], on = [];
+    byField[fid].forEach(r => { const vals = relSplit(r.value); all.push(...vals); if (frTest(r, form)) on.push(...vals); });
+    frShowOnly(el, all, on);
+  });
+}
+function frShowOnly(el, all, on) {
+  const want = new Set(on.map(normStrict));
+  const multi = el.closest('[data-fx="multi"]');
+  if (multi) {
+    const have = new Set([...multi.querySelectorAll('.fx-chip')].map(x => normStrict(x.dataset.v)));
+    all.forEach(v => { if (have.has(normStrict(v))) return; have.add(normStrict(v)); const b = document.createElement('button'); b.type = 'button'; b.className = 'fx-chip'; b.dataset.v = v; b.innerHTML = '<span class="fx-tick">✓</span>' + escapeHtml(v); multi.appendChild(b); });
+    let changed = false;
+    multi.querySelectorAll('.fx-chip').forEach(ch => {
+      const ok = want.has(normStrict(ch.dataset.v));
+      if (!ok && ch.classList.contains('on')) { ch.classList.remove('on'); changed = true; }
+      ch.classList.toggle('hidden', !ok);
+    });
+    if (changed) fxSet(multi, [...multi.querySelectorAll('.fx-chip.on')].map(x => x.dataset.v).join(', '));
+    return;
+  }
+  if (el.tagName !== 'SELECT') return;
+  const have = new Set([...el.options].map(o => normStrict(o.value)));
+  all.forEach(v => { if (!have.has(normStrict(v))) { have.add(normStrict(v)); el.add(new Option(v, v)); } });
+  [...el.options].forEach(o => { const ok = o.value === '' || want.has(normStrict(o.value)); o.hidden = !ok; o.disabled = !ok; });
+  if (el.value && !want.has(normStrict(el.value))) { el.value = ''; el.dispatchEvent(new Event('change', { bubbles: true })); }
+  if (el._ssBox) ssRefresh(el);
+}
 function frApply(root, mod) {
   const rules = frRules(mod);
   if (!rules.length) return;
@@ -10356,14 +10554,29 @@ function frApply(root, mod) {
 
 // ---- Settings card: Form | Field | When (depend field = value) | Then (this field)
 let frEdit = null;
+function frMigrateChoices() {   // v11.48: "Linked choices" lines from Configure field become IF rules
+  const lay = (state.formSettings || {}).formLayout || {}, list = (state.formSettings.fieldRules || []).slice();
+  let n = 0, moved = false;
+  Object.keys(lay).forEach(mod => Object.keys(lay[mod] || {}).forEach(id => {
+    const o = lay[mod][id];
+    if (!o || !o.choiceDep || !o.choiceMap) return;
+    const map = lkParseChoices(o.choiceMap);
+    Object.keys(map).forEach(k => { list.push({ id: 'fr-' + Date.now().toString(36) + (n++), mod, field: id, conds: [{ f: o.choiceDep, op: 'eq', v: k }], join: 'AND', act: 'choices', value: map[k].join(', '), elseValue: '', formula: '', lock: false, on: true }); });
+    delete o.choiceDep; delete o.choiceMap;
+    if (!Object.keys(o).length) delete lay[mod][id];
+    moved = true;
+  }));
+  if (moved) frStore(list);
+}
 function frCardHtml() {
   if (!isAdmin()) return '';
+  frMigrateChoices();
   const rules = state.formSettings.fieldRules || [];
   const mods = Object.keys(state.formCatalog || {}).filter(m => frFieldsOf(m).length >= 2);
   const fl = (mod, id) => { const f = frFieldsOf(mod).find(x => x.id === id); return f ? f.label : id; };
   const opL = op => (FR_OPS.find(x => x[0] === op) || ['', '='])[1];
   const condTxt = r => (r.conds || []).filter(c => c.f).map(c => `<b>${escapeHtml(fl(r.mod, c.f))}</b> ${escapeHtml(opL(c.op))} ${['empty', 'filled'].includes(c.op) ? '' : '"' + escapeHtml(c.v || '') + '"'}`).join(` <span class="fr-join">${r.join === 'OR' ? 'OR' : 'AND'}</span> `) || '<i>always</i>';
-  const thenTxt = r => r.act === 'formula' ? `<code class="fr-code">${escapeHtml(r.formula || '')}</code>` : r.act === 'set' ? `= "${escapeHtml(r.value || '')}"${r.elseValue ? ` · else "${escapeHtml(r.elseValue)}"` : ''}` : escapeHtml((FR_ACTS.find(x => x[0] === r.act) || ['', ''])[1]);
+  const thenTxt = r => r.act === 'choices' ? `only: <b>${escapeHtml(relSplit(r.value).join(', '))}</b>` : r.act === 'formula' ? `<code class="fr-code">${escapeHtml(r.formula || '')}</code>` : r.act === 'set' ? `= "${escapeHtml(r.value || '')}"${r.elseValue ? ` · else "${escapeHtml(r.elseValue)}"` : ''}` : escapeHtml((FR_ACTS.find(x => x[0] === r.act) || ['', ''])[1]);
   return `<div id="fr-card" class="glass-card rounded-2xl p-5 space-y-4">
     <div><h2 class="text-sm font-extrabold text-cyan-300 flex items-center gap-2"><i data-lucide="function-square" class="w-4 h-4"></i> Field rules — IF conditions (Excel style)</h2>
       <p class="text-[11px] text-slate-400 mt-1">One or more conditions decide a field: show or hide it, make it required, put a value in it, or work out its value with an IF formula like Excel.</p></div>
@@ -10415,10 +10628,20 @@ function frEditorHtml(mods) {
           <div><code>SUM MIN MAX ROUND(n, 2) ABS VALUE</code> · <code>UPPER LOWER TRIM LEN LEFT(t, n) RIGHT(t, n) CONCAT</code> · <code>TODAY()</code></div>
           <div>Example: <code>=IF(AND({Visit Type}="NEW", {Order Taken}="YES"), "HOT", IF({Order Taken}="NO", "FOLLOW UP", ""))</code></div>
           <div>Example: <code>=ROUND({Quantity} * {Rate}, 2)</code> · Text compare ignores small/capital letters.</div></div></details>` : ''}
+      ${e.act === 'choices' ? (() => { const tf = fields.find(f => f.id === e.field); return `<label class="field-label">Choices to show (comma = many)</label>
+        <input id="fr-choices" class="input-dark" value="${escapeHtml(e.value || '')}" placeholder="GARMENT, DRESS, COTTON" oninput="frEdit.value = this.value" />
+        ${((tf && tf.opts) || []).length ? `<div class="text-[11px] text-slate-500">Tap to add:</div><div class="flex flex-wrap gap-1">${tf.opts.slice(0, 80).map(o => `<button type="button" class="fr-ins" onclick="frAddChoice(${jsArg(o)})">${escapeHtml(o)}</button>`).join('')}</div>` : ''}
+        <div class="text-[11px] text-slate-500">Make one rule for each value: IF MAKING TYPE = DYED → GARMENT, DRESS, COTTON · IF MAKING TYPE = WESTERN → WESTERN TOP, WESTERN DRESS. Multi-select shows the choices of every TRUE rule; nothing TRUE → no choice. New choices are added to the list by themselves.</div>`; })() : ''}
       ${['set', 'formula'].includes(e.act) ? `<label class="fs-row cursor-pointer"><span class="flex-1 text-[12px]">Lock this field (user cannot change it)</span><input type="checkbox" class="sel-box" ${e.lock ? 'checked' : ''} onchange="frEdit.lock = this.checked" /></label>` : ''}
     </div>` : ''}
     <div class="flex gap-2"><button type="button" class="btn-primary !h-9" onclick="frSave()" ${e.mod && e.field ? '' : 'disabled'}>Save rule</button><button type="button" class="btn !h-9" onclick="frEdit = null; frRedraw()">Cancel</button></div>
   </div>`;
+}
+function frAddChoice(v) {
+  const have = relSplit(frEdit.value);
+  if (!have.some(x => normStrict(x) === normStrict(v))) have.push(v);
+  frEdit.value = have.join(', ');
+  const i = document.getElementById('fr-choices'); if (i) i.value = frEdit.value;
 }
 function frRedraw() { const c = document.getElementById('fr-card'); if (c) { c.outerHTML = frCardHtml(); if (window.lucide) lucide.createIcons(); } if (frEdit && frEdit.act === 'formula') frCheck(); }
 function frOpen(id) {
@@ -10465,7 +10688,8 @@ function frSave() {
   if (e.act === 'formula' && !frCheck()) { showToast('Fix the formula first.', 'error'); return; }
   if (e.act === 'set' && !String(e.value || '').trim() && !String(e.elseValue || '').trim()) { showToast('Type the value to put in the field.', 'error'); return; }
   if (conds.some(c => c.f === e.field)) { showToast('A field cannot depend on itself.', 'error'); return; }
-  if (['show', 'hide', 'require', 'set'].includes(e.act) && !conds.length) { showToast('Add at least one condition (depend field and value).', 'error'); return; }
+  if (e.act === 'choices' && !relSplit(e.value).length) { showToast('Type the choices to show.', 'error'); return; }
+  if (['show', 'hide', 'require', 'set', 'choices'].includes(e.act) && !conds.length) { showToast('Add at least one condition (depend field and value).', 'error'); return; }
   const list = (state.formSettings.fieldRules || []).slice();
   const rec = { id: e.id || ('fr-' + Date.now().toString(36)), mod: e.mod, field: e.field, conds, join: e.join === 'OR' ? 'OR' : 'AND', act: e.act, value: e.value || '', elseValue: e.elseValue || '', formula: e.formula || '', lock: !!e.lock, on: e.on !== false };
   const i = list.findIndex(x => x.id === rec.id); if (i >= 0) list[i] = rec; else list.push(rec);
@@ -15651,7 +15875,9 @@ function applyFormLayout(root, mod) {
       }
       if (o.help && cell && !cell.querySelector('.fd-help')) cell.insertAdjacentHTML('beforeend', `<div class="fd-help text-[10.5px] text-slate-500 mt-1">${escapeHtml(o.help)}</div>`);
       if (o.def !== undefined && o.def !== '' && !el.value) {
-        if (el.tagName === 'SELECT' && ![...el.options].some(x => x.value === o.def)) { /* not one of the choices */ } else { el.value = o.def; el.dispatchEvent(new Event('change', { bubbles: true })); }
+        if (el.tagName === 'SELECT' && ![...el.options].some(x => x.value === o.def)) { /* not one of the choices */ }
+        else if (el.closest('[data-fx]') && el.closest('[data-fx]').dataset.fx !== 'gps') frSetVal(el, o.def);   // v11.47: chips / stars / switch show the default too
+        else { el.value = o.def; el.dispatchEvent(new Event('change', { bubbles: true })); }
       }
       if (o.placeholder && 'placeholder' in el) el.placeholder = o.placeholder;
       if (o.width === 'full' && cell) cell.style.gridColumn = '1 / -1';
@@ -16669,7 +16895,7 @@ function legacyFormSettingsHtml() {
     </div>
   `;
 }
-function renderFormSettingsTab(panel) { panel.innerHTML = `<div class="space-y-5">${lkCardHtml()}${frCardHtml()}${legacyFormSettingsHtml()}</div>`; }
+function renderFormSettingsTab(panel) { panel.innerHTML = `<div class="space-y-5">${frCardHtml()}${legacyFormSettingsHtml()}</div>`; }
 
 // Editing after save, per form. 'locked' = once saved only Admin can change the entry.
 const EDIT_LOCK_FORMS = [['in-visit', 'IN Visit'], ['out-visit', 'OUT Visit'], ['customer-calling', 'Customer Call'], ['crm-calling', 'CRM Follow-up'], ['tour-plan', 'Tour Plan'], ['master-book', 'Party'], ['broker-book', 'Broker']];
@@ -21359,7 +21585,7 @@ enhanceAllFormsLayout = function(root, modId) {
             </div>
           </div>
 
-          ${typeof lkCardHtml === 'function' ? lkCardHtml() : ''}${typeof frCardHtml === 'function' ? frCardHtml() : ''}
+          ${typeof frCardHtml === 'function' ? frCardHtml() : ''}
           ${typeof localTourSettingsHtml === 'function' ? localTourSettingsHtml() : ''}
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
             <!-- 1. Layout & Display -->
