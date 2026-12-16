@@ -1448,6 +1448,21 @@ html[data-theme="light"] .dt-in { background: #fff; }
 @keyframes qrLine { 0%, 100% { top: 8%; } 50% { top: 90%; } }
 
 /* v11.36: controls like the videos */
+/* v11.41 forgot PIN */
+.fp-steps { display: flex; gap: 6px; font-size: 11px; font-weight: 800; }
+.fp-steps span { flex: 1; text-align: center; padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 14%, transparent); color: var(--muted); }
+.fp-steps span.on { background: var(--accent); color: #fff; }
+.fp-steps span.done { background: color-mix(in srgb, #10b981 22%, transparent); color: #10b981; }
+.fp-note { font-size: 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, #f59e0b 14%, transparent); border: 1px solid color-mix(in srgb, #f59e0b 40%, transparent); }
+.fp-note.ok { background: color-mix(in srgb, #10b981 14%, transparent); border-color: color-mix(in srgb, #10b981 45%, transparent); }
+/* v11.40 speed */
+.pg-hide { display: none; }
+.pg-more:empty { display: none; }
+.pg-more { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 10px; font-size: 12px; color: var(--muted); }
+.pg-more button { padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 12px; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+@media print { .pg-hide { display: table-row !important; } .pg-more { display: none !important; } }
+html.side-loading body::before { content: ''; position: fixed; top: 0; left: 0; height: 3px; width: 40%; z-index: 9999; background: linear-gradient(90deg, transparent, var(--accent), transparent); animation: sideLoad 1s linear infinite; }
+@keyframes sideLoad { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 /* v11.38 linked fields */
 .lk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
 .lk-ed { padding: 12px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); }
@@ -1763,7 +1778,7 @@ html[data-theme="light"] body.glass-menu-on .glass-card, html[data-theme="light"
 
 
   <!-- Generic Modal -->
-  <div id="app-modal" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+  <div id="app-modal" style="z-index:105" class="fixed inset-0 z-[95] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
     <div class="glass-card rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden border border-slate-700">
       <div class="flex items-center justify-between px-5 py-3.5 border-b border-slate-800">
         <h3 id="modal-title" class="text-base font-bold text-white">Modal</h3>
@@ -2316,7 +2331,7 @@ function recentPartiesHtml() {
   return `<div class="flex flex-wrap items-center gap-1.5"><span class="text-[11px] text-slate-500">Recent:</span>${list.map(p => `<button type="button" onclick="pickInParty(${jsArg(p.partyId)})" class="chip !h-7 text-[11px]">${escapeHtml(partyLabel(p))}</button>`).join('')}</div>`;
 }
 function pickInParty(pid) {
-  const p = state.parties.find(x => x.partyId === pid);
+  const p = partyById(pid);
   if (!p) return;
   const st = document.getElementById('in-state');
   const opt = [...st.options].find(o => normStrict(o.value) === normStrict(p.state));
@@ -2532,7 +2547,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.39.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.41.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -3390,22 +3405,70 @@ let _lastStorageWarn = 0;
 function sideKeys() { try { return JSON.parse(localStorage.getItem(SIDE_KEY) || '[]'); } catch (_) { return []; } }
 let _sideReady = !sideKeys().length;   // true once the moved lists are back in state
 let _sideTimer = null, _sideFail = false;
+// v11.40: a list in IndexedDB is written again only when it changed (fingerprint of its length and a sample of
+// rows), in the phone's idle time. Every 60 s after a change, and whenever the app goes to the background,
+// all lists are written in full, so an edit the sample missed is saved too.
+const _sideSig = new Map();
+let _sideFullAt = 0, _sideFullTimer = null;
+function sideSig(v) {
+  if (!Array.isArray(v)) return null;
+  const n = v.length, pick = [];
+  const step = Math.max(1, Math.ceil(n / 40));
+  for (let i = 0; i < Math.min(n, 25); i++) pick.push(v[i]);
+  for (let i = 25; i < n; i += step) pick.push(v[i]);
+  for (let i = Math.max(25, n - 10); i < n; i++) pick.push(v[i]);
+  const s = JSON.stringify(pick);
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return n + ':' + (h >>> 0).toString(36) + ':' + s.length;
+}
+function whenIdle(fn) { (window.requestIdleCallback || (f => setTimeout(f, 1)))(fn, { timeout: 2000 }); }
+async function sideWriteNow(full) {
+  if (!_sideReady) return;
+  for (const k of sideKeys()) {
+    const v = state[k] === undefined ? null : state[k];
+    const sig = sideSig(v);
+    if (!full && sig && _sideSig.get(k) === sig) continue;
+    try { await idbPut('media', SIDE_PREFIX + k, v); _sideSig.set(k, sig); _sideFail = false; }
+    catch (e) {
+      if (!_sideFail) { _sideFail = true; showToast('Phone storage is really full — the latest change is NOT saved on this device. Free some phone space, then Sync.', 'error', 12000); }
+      return;
+    }
+  }
+  if (full) _sideFullAt = Date.now();
+}
 function sideWriteSoon() {
   clearTimeout(_sideTimer);
-  _sideTimer = setTimeout(async () => {
-    if (!_sideReady) return;
-    for (const k of sideKeys()) {
-      try { await idbPut('media', SIDE_PREFIX + k, state[k] === undefined ? null : state[k]); _sideFail = false; }
-      catch (e) {
-        if (!_sideFail) { _sideFail = true; showToast('Phone storage is really full — the latest change is NOT saved on this device. Free some phone space, then Sync.', 'error', 12000); }
-        return;
-      }
+  _sideTimer = setTimeout(() => whenIdle(() => sideWriteNow(false)), 600);
+  if (!_sideFullTimer) _sideFullTimer = setTimeout(() => { _sideFullTimer = null; whenIdle(() => sideWriteNow(true)); }, 60000);
+}
+// App going to the background (the phone may close it): write everything now.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && _sideReady && sideKeys().length) sideWriteNow(true); });
+window.addEventListener('pagehide', () => { if (_sideReady && sideKeys().length) sideWriteNow(true); });
+// Big lists (300+ rows) move to IndexedDB from the start, not only when localStorage is full: then each save
+// writes only the small rest to localStorage. Copy first, then leave it out. The sync queue stays where it is.
+const SIDE_MIN_ROWS = 300;
+let _sideAdoptBusy = false;
+async function sideAdopt() {
+  if (_sideAdoptBusy || !_sideReady || !window.indexedDB) return;
+  _sideAdoptBusy = true;
+  try {
+    const side = sideKeys();
+    const cand = Object.keys(state).filter(k => !SIDE_NEVER.has(k) && k !== 'offlineQueue' && !side.includes(k) && Array.isArray(state[k]) && state[k].length >= SIDE_MIN_ROWS);
+    for (const k of cand) {
+      await idbPut('media', SIDE_PREFIX + k, state[k]);
+      const now = sideKeys();
+      if (!now.includes(k)) { now.push(k); localStorage.setItem(SIDE_KEY, JSON.stringify(now)); }
+      _sideSig.set(k, sideSig(state[k]));
     }
-  }, 600);
+    if (cand.length) saveState();
+  } catch (e) { console.warn('side adopt', e); }
+  finally { _sideAdoptBusy = false; }
 }
 async function hydrateSideState() {
   const keys = sideKeys();
-  if (!keys.length) { _sideReady = true; setTimeout(() => { try { bulkJobCheckPending(); } catch (_) {} }, 1500); return; }
+  if (!keys.length) { _sideReady = true; setTimeout(() => { try { bulkJobCheckPending(); } catch (_) {} }, 1500); setTimeout(() => whenIdle(sideAdopt), 5000); return; }
+  document.documentElement.classList.add('side-loading');
   for (const k of keys) {
     try {
       const v = await idbGet('media', SIDE_PREFIX + k);
@@ -3416,12 +3479,16 @@ async function hydrateSideState() {
     } catch (e) { console.warn('side load', k, e); }
   }
   _sideReady = true;
+  keys.forEach(k => { _sideSig.set(k, sideSig(state[k])); });
+  document.documentElement.classList.remove('side-loading');
   setTimeout(() => { try { bulkJobCheckPending(); } catch (_) {} }, 1500);
+  setTimeout(() => whenIdle(sideAdopt), 5000);
   try { if (state.session && typeof renderCurrentModule === 'function' && document.getElementById('main-content')) { renderSidebar(); renderCurrentModule(); } } catch (e) { /* first paint not done yet */ }
   try { updateSyncFooter(); updateNotificationBadge(); } catch (_) {}
 }
 function saveState() {
   if (_bulkDepth > 0) { _bulkDirty = true; return true; } // saved once when the bulk job ends
+  _ssPMap = null;   // party lookup list is made again on the next use
   let ok = true;
   const copy = Object.assign({}, state);
   delete copy._prefillOutInNo; delete copy._prefillLedgerPartyId;
@@ -5810,20 +5877,87 @@ function normaliseRow(coll, r) {
   return o;
 }
 let _pullBusy = false;
+// ============================================================================
+// v11.40: DOWNLOAD ONLY WHAT CHANGED. The phone keeps the server's lists in parts of 400 rows (IndexedDB) with
+// a fingerprint per part. A pull sends the fingerprints; the server sends back only the parts that differ.
+// If anything does not add up, the phone forgets its parts and does one full download.
+// ============================================================================
+const PULL_FP_KEY = 'ambika_pull_fp', PULL_PART_PREFIX = 'pullp:';
+const _pullBuilt = new WeakMap();   // list now in state → [fingerprint it was built from, time] (memory only)
+function pullFpLoad() {
+  const u = state.session && state.session.user ? state.session.user.username : '', url = state.cloudConfig.appsScriptUrl || '';
+  try { const o = JSON.parse(localStorage.getItem(PULL_FP_KEY) || 'null'); if (o && o.u === u && o.url === url && o.h) return o; } catch (_) {}
+  return { u, url, h: {} };
+}
+function pullFpReset() { try { localStorage.removeItem(PULL_FP_KEY); } catch (_) {} }
+// Rebuilds whole lists from the parts answer. Returns null when a kept part is missing (→ full download).
+async function pullAssemble(d, fp, sigs) {
+  const writes = [], newH = {};
+  for (const k of Object.keys(d)) {
+    const v = d[k];
+    if (!v || v.__parts !== 1) continue;
+    const old = fp.h[k] || [], sig = v.h.join('|');
+    newH[k] = v.h; sigs[k] = sig;
+    const changed = Object.keys(v.d).length > 0 || old.length !== v.h.length;
+    const built = Array.isArray(state[k]) ? _pullBuilt.get(state[k]) : null;
+    // Same parts as the list already on screen (built less than 30 min ago): nothing to do.
+    if (!changed && built && built[0] === sig && Date.now() - built[1] < 30 * 60000) { d[k] = null; continue; }
+    const rows = [];
+    for (let c = 0; c < v.h.length; c++) {
+      let part = v.d[c];
+      if (part) writes.push([k, c, part]);
+      else { part = await idbGet('media', PULL_PART_PREFIX + k + ':' + c); if (!Array.isArray(part)) return null; }
+      for (let i = 0; i < part.length; i++) rows.push(part[i]);
+    }
+    if (rows.length !== v.n) return null;
+    for (let c = v.h.length; c < old.length; c++) writes.push([k, c, null]);
+    d[k] = rows;
+  }
+  return { writes, newH };
+}
+// Parts are written first; the fingerprints only after that (so they never point at parts that are not there).
+async function pullStoreParts(asm, fp) {
+  const bad = new Set();
+  for (const [k, c, part] of asm.writes) {
+    try { if (part === null) await idbDel('media', PULL_PART_PREFIX + k + ':' + c); else await idbPut('media', PULL_PART_PREFIX + k + ':' + c, part); }
+    catch (e) { bad.add(k); }
+  }
+  bad.forEach(k => { delete asm.newH[k]; });
+  try { localStorage.setItem(PULL_FP_KEY, JSON.stringify({ u: fp.u, url: fp.url, h: asm.newH })); } catch (_) { pullFpReset(); }
+}
 async function pullFromServer(silent = true) {
   if (!isCloud() || !state.session || state.session.expired || !navigator.onLine || _pullBusy) return false;
   _pullBusy = true;
   const pullStarted = Date.now();
   try {
-    const res = await apiCall('pull', {}, 90000);
+    // Lists kept in IndexedDB must be back in memory first (the sync queue is re-applied below).
+    for (let w = 0; !_sideReady && w < 40; w++) await new Promise(r => setTimeout(r, 200));
+    let fp = pullFpLoad();
+    let res = await apiCall('pull', { have: fp.h }, 90000);
     if (!res.ok) { if (!silent) showToast(res.error || 'Could not load data from Cloud server.', 'error'); return false; }
-    const d = res.data || {};
+    let d = res.data || {};
+    const sigs = {};
+    let asm = null;
+    if (Object.keys(d).some(k => d[k] && d[k].__parts === 1)) {
+      asm = await pullAssemble(d, fp, sigs);
+      if (!asm) {   // a kept part is missing: start again with a full download
+        pullFpReset(); fp = pullFpLoad();
+        res = await apiCall('pull', { have: {} }, 90000);
+        if (!res.ok) { if (!silent) showToast(res.error || 'Could not load data from Cloud server.', 'error'); return false; }
+        d = res.data || {};
+        asm = await pullAssemble(d, fp, sigs);
+        if (!asm) return false;
+      }
+    }
     Object.keys(d).forEach(k => {
       if (k === 'settings' || k === 'fieldSchemas' || !Array.isArray(d[k])) return;
       const localSnaps = k === 'snapshots' ? new Set((state.snapshots || []).filter(x => x.local).map(x => x.id)) : null;
       state[k] = d[k].map(r => normaliseRow(k, r)).reverse(); // newest first
+      if (sigs[k]) _pullBuilt.set(state[k], [sigs[k], Date.now()]);
       if (localSnaps) state.snapshots.forEach(x => { if (localSnaps.has(x.id)) x.local = true; });
     });
+    if (asm) await pullStoreParts(asm, fp);
+    if (res.delta) state.cloudConfig.lastPullDelta = res.delta;
     (state.salespersons || []).forEach(x => { x.role = normRole(x.role); });
     if (d.allotments) delete state.allotments;
     const st = d.settings || {};
@@ -6537,6 +6671,7 @@ function renderCurrentModule() {
   setTimeout(() => { try { linkApply(main, state.currentModule); } catch (e) { console.warn('field links', e); } }, 0);
   try { enhanceLongSelects(main); ssRefreshAll(); attachIdStrips(main); navAnimPage(main); } catch (e) { console.warn('search lists', e); }
   try { ctlEnhance(main); fxInit(main); ctlDateChips(main); } catch (e) { console.warn('controls', e); }
+  try { tablePages(main); } catch (e) { console.warn('table pages', e); }
   if (TASK_FORM[state.currentModule]) setTimeout(() => { try { taskFormBar(); if (document.getElementById('task-pick')) enhanceLongSelects(main); } catch (e) { console.warn('task bar', e); } }, 80);
   if (window.lucide) lucide.createIcons();
 }
@@ -6549,7 +6684,7 @@ function dashF() {
   if (!state.dashFilter) state.dashFilter = {};
   return state.dashFilter;
 }
-function dashPartyOf(r) { return r && r.partyId ? state.parties.find(p => p.partyId === r.partyId) : null; }
+function dashPartyOf(r) { return r && r.partyId ? partyById(r.partyId) : null; }
 function dashUserOf(name) { return state.salespersons.find(s => normStrict(s.fullName) === normStrict(name)); }
 function dashKeep(r, opts = {}) {
   const f = dashF();
@@ -6599,7 +6734,7 @@ function setDashRange(kind) {
 function clearDashFilters() { state.dashFilter = {}; saveState(); renderCurrentModule(); }
 function dashFilterText() {
   const f = dashF();
-  const pn = f.party && state.parties.find(p => p.partyId === f.party);
+  const pn = f.party && partyById(f.party);
   const parts = [
     f.from || f.to ? `Date: ${fmtDateIN(f.from) || '…'} to ${fmtDateIN(f.to) || '…'}` : 'Date: all',
     f.person && 'Salesperson: ' + f.person, f.dept && 'Department: ' + f.dept, f.segment && 'Segment: ' + f.segment,
@@ -7273,7 +7408,7 @@ function taskGive() {
   const already = allTasks().filter(t => t.username === u.username && t.assignDate === today && t.status !== 'Cancelled').length;
   if (already + d.parties.length > TASK_MAX() && !isAdmin()) { showToast(`Only ${TASK_MAX()} tasks a day per person (${already} given today).`, 'error'); return; }
   d.parties.forEach(pid => {
-    const p = state.parties.find(x => x.partyId === pid);
+    const p = partyById(pid);
     if (p) saveTask(taskNew(u, p, d.head, purpose, due), null, 'CREATE');
   });
   taskSendNote(u.username, 'TASK_NEW', {}, `${myName()} gave you ${d.parties.length} new task(s): ${d.head} — complete by ${fmtDateIN(due)}. Open "Daily Tasks".`);
@@ -7302,7 +7437,7 @@ function taskDrawPicker() {
   const pool = taskPartyPool();
   const open = new Set(allTasks().filter(t => t.username === taskDraft.person && taskIsOpen(t)).map(t => t.partyId));
   const hits = pool.filter(p => !q || [partyLabel(p), p.partyId, p.city, p.erpLedgerCode, p.brokerName].join(' ').toLowerCase().includes(q)).slice(0, 60);
-  const chosen = taskDraft.parties.map(pid => state.parties.find(p => p.partyId === pid)).filter(Boolean);
+  const chosen = taskDraft.parties.map(pid => partyById(pid)).filter(Boolean);
   box.innerHTML = `
     <div class="flex flex-wrap gap-1.5 min-h-[30px]">${chosen.length ? chosen.map(p => `<button type="button" class="tk-chip" onclick="taskPickParty(${jsArg(p.partyId)})">${escapeHtml(partyLabel(p))} <b>×</b></button>`).join('') : '<span class="text-[11px] text-slate-500">No party chosen yet.</span>'}</div>
     <div class="text-[11px] text-slate-400">${taskDraft.parties.length} / ${TASK_MAX()} chosen · ${pool.length} parties of this person${q ? ` · ${hits.length} found` : ''}</div>
@@ -8077,13 +8212,19 @@ function ssPlace(panel, anchor, minW) {
   }
 }
 // v11.37: party lookup by id is built once (was a full scan for every option on every key press → hang).
-let _ssPMap = null, _ssPMapSrc = null, _ssPMapLen = -1;
+var _ssPMap = null, _ssPMapSrc = null, _ssPMapLen = -1;
 function ssPartyMap() {
   const ps = state.parties || [];
   if (_ssPMap && _ssPMapSrc === ps && _ssPMapLen === ps.length) return _ssPMap;
   _ssPMap = new Map(); ps.forEach(p => { if (p && p.partyId) _ssPMap.set(p.partyId, p); });
   _ssPMapSrc = ps; _ssPMapLen = ps.length;
   return _ssPMap;
+}
+// v11.40: party by its id from the lookup list (was a search through every party each time).
+function partyById(pid) {
+  if (pid === undefined || pid === null || pid === '') return undefined;
+  const p = ssPartyMap().get(pid);
+  return p && p.partyId === pid ? p : undefined;
 }
 function ssSearchText(sel, opt) {
   let t = opt.text;
@@ -9551,7 +9692,7 @@ function filterInPartiesByCity() {
 
 function autofillInParty() {
   const pid = document.getElementById('in-party')?.value;
-  const p = state.parties.find(x => x.partyId === pid);
+  const p = partyById(pid);
   // Broker, brand and area come from the Party Master but can still be changed here.
   ['in-broker', 'in-brand', 'in-area'].forEach(id => { const x = document.getElementById(id); if (x) x.value = ''; });
   if (p) {
@@ -9596,7 +9737,7 @@ function submitInVisit(e) {
   const me = getCurrentUserObj();
   const personName = me.fullName;
   const pid = document.getElementById('in-party').value;
-  const party = state.parties.find(p => p.partyId === pid);
+  const party = partyById(pid);
   if (!party) { showToast('Select a party.', 'warn'); return; }
   const lat = parseFloat(document.getElementById('in-lat').value);
   const lng = parseFloat(document.getElementById('in-lng').value);
@@ -9851,6 +9992,36 @@ function stepInput(id, delta) {
   el.classList.remove('qty-bump'); void el.offsetWidth; el.classList.add('qty-bump');
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
+// ============================================================================
+// v11.40: LONG TABLES. A table with more than 150 rows shows the first 100; "Show more" adds 200 at a time.
+// (The rows are still in the page, so exports and totals are not affected; printing shows all.)
+// ============================================================================
+function tablePages(root) {
+  (root || document).querySelectorAll('table').forEach(tb => {
+    if (tb._pg || tb.dataset.noPage !== undefined) return;
+    const body = tb.tBodies[0]; if (!body) return;
+    const rows = [...body.rows];
+    if (rows.length <= 150 || body.querySelector('.tk-detail')) return;
+    tb._pg = 1;
+    let shown = 100;
+    for (let i = shown; i < rows.length; i++) rows[i].classList.add('pg-hide');
+    const more = document.createElement('div'); more.className = 'pg-more';
+    const draw = () => {
+      const left = rows.length - shown;
+      more.innerHTML = left > 0 ? `<span>${shown} of ${rows.length} rows</span><button type="button" data-n="200">Show ${Math.min(200, left)} more</button><button type="button" data-n="all">Show all</button>` : '';
+    };
+    more.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const to = b.dataset.n === 'all' ? rows.length : Math.min(rows.length, shown + 200);
+      for (let i = shown; i < to; i++) rows[i].classList.remove('pg-hide');
+      shown = to; draw();
+    });
+    const wrap = tb.parentElement && /overflow/.test(tb.parentElement.className) ? tb.parentElement : tb;
+    wrap.insertAdjacentElement('afterend', more);
+    draw();
+  });
+}
+
 // ============================================================================
 // v11.38: LINKED FIELDS. A choice in one drop-down decides which choices another one shows
 // (Making Type → Making Concept is built in; Admin adds more in Settings → Form Settings → Linked fields).
@@ -10242,7 +10413,7 @@ function submitOutVisit(e) {
   if (!state.formSettings.allowOfflineSubmit && isCloud() && !navigator.onLine) { showToast('Internet is required to save (offline saving is switched off by Admin).', 'error'); return; }
   // v11.20: OUT conditions from Settings → IN / OUT Conditions.
   if (!checkOutConditions(inRec, lat, lng, hasGps)) return;
-  const party = state.parties.find(p => p.partyId === inRec.partyId);
+  const party = partyById(inRec.partyId);
   const partyDist = hasGps && party && party.lat && party.lng ? Math.round(haversineKm(Number(party.lat), Number(party.lng), lat, lng) * 1000) : '';
 
   const outRec = {
@@ -10441,7 +10612,7 @@ function cascadeCcParties() {
 
 function autofillCcParty() {
   const pid = document.getElementById('cc-party')?.value;
-  const p = state.parties.find(x => x.partyId === pid);
+  const p = partyById(pid);
   if (!p) return;
   document.getElementById('cc-brand').value = p.brandName || '';
   document.getElementById('cc-broker').value = p.brokerName || '';
@@ -10510,7 +10681,7 @@ async function submitCustomerCall(e) {
   if (file && file.size > 25 * 1024 * 1024) { showToast('Recording is larger than 25 MB. Please trim or compress it.', 'error'); return; }
   if (file && !isAudioFile(file)) { showToast('The attachment must be an audio file.', 'error'); return; }
   const pid = document.getElementById('cc-party').value;
-  const party = state.parties.find(p => p.partyId === pid);
+  const party = partyById(pid);
   if (!party) { showToast('Select a party.', 'warn'); return; }
   const me = getCurrentUserObj();
 
@@ -10725,7 +10896,7 @@ async function submitCrmCall(e) {
   if (file && !isAudioFile(file)) { showToast('The attachment must be an audio file.', 'error'); return; }
   if (file && file.size > 25 * 1024 * 1024) { showToast('Audio is larger than 25 MB. Please trim or compress it.', 'error'); return; }
   const pid = document.getElementById('crm-party').value;
-  const party = state.parties.find(p => p.partyId === pid);
+  const party = partyById(pid);
   if (!party) { showToast('Select a party.', 'warn'); return; }
   const date = document.getElementById('crm-date').value;
   if (!date) { showToast('Pick the next follow-up date.', 'warn'); return; }
@@ -11631,7 +11802,7 @@ function executeQuickPairLink(type, appId, erpId, extraSp = '', notes = '1-Click
   if (!appId || !erpId) { showToast('Select both an Application record and an ERP record first.', 'error'); return false; }
 
   if (type === 'master') {
-    const p = state.parties.find(x => x.partyId === appId);
+    const p = partyById(appId);
     const e = state.erpMasters.find(x => x.erpId === erpId);
     if (!p || !e) return false;
     if (e.mappedAppId && e.mappedAppId !== p.partyId) { showToast(`ERP ${e.erpId} is already linked to ${e.mappedAppId}. Unmap that first.`, 'error', 7000); return false; }
@@ -11671,7 +11842,7 @@ function executeQuickPairLink(type, appId, erpId, extraSp = '', notes = '1-Click
     if (!opts.silent) showToast(`Mapped ${b.brokerId} ↔ ${e.erpBrokerId}!`, 'success');
     refreshIdsAll();
   } else {
-    const p = state.parties.find(x => x.partyId === appId);
+    const p = partyById(appId);
     const e = state.erpAllotments.find(x => x.erpAllotmentId === erpId);
     if (!p || !e) return false;
     if (!p.allotmentId) p.allotmentId = generateUniqueAllotmentId();
@@ -11717,7 +11888,7 @@ function unmapRecord(entityType, appId) {
   if (!isAdmin()) { showToast('Admin permission required!', 'error'); return; }
   confirmAction('Unmap this record?', `${escapeHtml(entityType)} <b>${escapeHtml(appId)}</b> will lose its ERP link and go back to Pending.`, () => {
     if (entityType === 'Master') {
-      const p = state.parties.find(x => x.partyId === appId);
+      const p = partyById(appId);
       if (p) {
         state.erpMasters.forEach(e => { if (e.mappedAppId === p.partyId) { e.mappedAppId = ''; enqueueSync('ERP_Master_Book', { id: e.id, mappedAppId: '' }); } });
         p.erpLedgerCode = ''; p.erpLedgerName = ''; p.mappingStatus = 'Pending Admin Mapping';
@@ -12362,7 +12533,7 @@ function renderAllotmentErpMap(box) {
 
 function autofillAllotMap() {
   const pid = document.getElementById('am-id')?.value;
-  const p = state.parties.find(x => x.partyId === pid);
+  const p = partyById(pid);
   if (!p) return;
   document.getElementById('am-erp-id').value = p.erpAllotmentId || '';
   document.getElementById('am-sp-code').value = p.erpSalesmanCode || (state.salespersons.find(s => s.fullName === p.allottedTo) || {}).erpSalesmanCode || '';
@@ -12372,7 +12543,7 @@ function submitAllotmentErpMapping(e) {
   e.preventDefault();
   if (!isAdmin()) { showToast('Admin permission required!', 'error'); return; }
   const pid = document.getElementById('am-id').value;
-  const p = state.parties.find(x => x.partyId === pid);
+  const p = partyById(pid);
   if (!p) return;
   const code = document.getElementById('am-erp-id').value.trim().toUpperCase();
   const spCode = document.getElementById('am-sp-code').value.trim().toUpperCase();
@@ -12397,7 +12568,7 @@ function submitAllotmentErpMapping(e) {
 
 function autofillLedgerForm() {
   const pid = document.getElementById('lm-party')?.value;
-  const p = state.parties.find(x => x.partyId === pid);
+  const p = partyById(pid);
   if (!p) return;
   const meta = document.getElementById('lm-party-meta');
   if (meta) {
@@ -12412,7 +12583,7 @@ function submitLedgerMapping(e) {
   e.preventDefault();
   if (!isAdmin()) { showToast('Admin permission required!', 'error'); return; }
   const pid = document.getElementById('lm-party').value;
-  const p = state.parties.find(x => x.partyId === pid);
+  const p = partyById(pid);
   if (!p) return;
   const code = document.getElementById('lm-code').value.trim().toUpperCase();
   const lname = document.getElementById('lm-name').value.trim().toUpperCase();
@@ -14572,7 +14743,7 @@ function loadDuplicatePair(type, primId, dupId) {
 function getMergeImpactCounts(type, dupKey) {
   if (!dupKey) return null;
   if (type === 'party') {
-    const d = state.parties.find(p => p.partyId === dupKey);
+    const d = partyById(dupKey);
     if (!d) return null;
     return {
       inVisits: state.inVisits.filter(v => v.partyId === d.partyId || normStrict(v.partyName) === normStrict(d.partyName)).length,
@@ -14637,8 +14808,8 @@ async function runAccountMerge(primId, dupId, notes) {
   };
 
   if (mergerTab === 'party') {
-    const prim = state.parties.find(p => p.partyId === primId);
-    const dup = state.parties.find(p => p.partyId === dupId);
+    const prim = partyById(primId);
+    const dup = partyById(dupId);
     if (!prim || !dup) return;
     primName = prim.partyName; dupName = dup.partyName;
     const fill = {};
@@ -17956,7 +18127,7 @@ function waOpen(phone, text) {
 function shareTextFor(kind, id) {
   const src = state[WA_SRC[kind]];
   const r = (src || []).find(x => x.id === id || x.taskId === id); if (!r) return null;
-  const p = state.parties.find(x => x.partyId === r.partyId);
+  const p = partyById(r.partyId);
   return { party: p, person: r.personName, mobile: kind === 'crm' ? r.mobile : undefined, text: waFill(waTemplate(kind), waDataFor(kind, r)) };
 }
 function shareWhatsApp(kind, id) {
@@ -18880,7 +19051,8 @@ window.addEventListener('DOMContentLoaded', () => {
     if (_syncPromise && (state.offlineQueue || []).length > 25) return;
     if (Date.now() - (state.cloudConfig.lastPullTs || 0) > m * 60000) pullFromServer(true);
   }, 30000);
-  if (isCloud() && state.session && !state.session.expired) { syncOfflineQueue(true); pullFromServer(true); refillIdPool(); }
+  // v11.40: the first screen comes up from the phone's own data; sending and downloading start a moment later.
+  if (isCloud() && state.session && !state.session.expired) setTimeout(() => { syncOfflineQueue(true); pullFromServer(true); refillIdPool(); }, 1200);
 
   // ---- Installable app (PWA). Not used on file:// or inside the Android/desktop shells.
   if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor && appPlatform() !== 'android') {
@@ -19215,11 +19387,12 @@ function renderReqModalBody() {
         <div class="flex gap-1.5"><button type="button" onclick="decideDevice(${jsArg(d.id)}, true)" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[12px]">Approve</button>
         <button type="button" onclick="decideDevice(${jsArg(d.id)}, false)" class="px-3 py-1.5 rounded-lg bg-rose-500/20 text-rose-300 font-bold text-[12px]">Reject</button></div></div>`).join('') : '') +
     (_reqData.otps.length ? `<div class="text-[11px] font-bold text-slate-400 mb-1 mt-3">FORGOT PIN — SEND THIS OTP TO THE USER</div>` + _reqData.otps.map(o => {
-      const msg = `Ambika Sales CRM — your one-time password is ${o.otp}\nValid for 30 minutes. Sign in with it, then set a new PIN.`;
+      const msg = `Ambika Sales CRM — your Forgot PIN OTP is ${o.otp}\nValid for 30 minutes, once. On the login screen: Forgot Password → I already have an OTP → type it with your new PIN.`;
+      const sendTo = o.userMobile || '';   // v11.41: to the user's own WhatsApp (no number → pick the chat in WhatsApp)
       return `<div class="req-card"><div class="min-w-0 flex-1"><div class="font-bold">${escapeHtml(o.fullName)} <span class="text-cyan-400 font-mono text-[11px]">@${escapeHtml(o.username)}</span></div>
-        <div class="text-[11px] text-slate-400">${escapeHtml(o.mobile || 'no mobile')} · asked ${escapeHtml(o.at || '')} · ${left(o.expires)} min left</div>
+        <div class="text-[11px] text-slate-400">${o.userMobile ? 'User 📱 ' + escapeHtml(o.userMobile) : 'User mobile not saved'} · asked ${escapeHtml(o.at || '')} · ${left(o.expires)} min left</div>
         <div class="font-mono text-2xl font-extrabold tracking-[0.3em] text-emerald-300">${escapeHtml(o.otp)}</div></div>
-        <div class="flex flex-col gap-1.5">${o.mobile ? `<button type="button" onclick="openExternalWa(${jsArg(buildWaUrl(o.mobile, msg))})" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[12px]">📲 Send on WhatsApp</button>` : ''}
+        <div class="flex flex-col gap-1.5">${true ? `<button type="button" onclick="openExternalWa(${jsArg(buildWaUrl(sendTo, msg))})" class="px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-extrabold text-[12px]">📲 Send on WhatsApp</button>` : ''}
         <button type="button" onclick="navigator.clipboard && navigator.clipboard.writeText(${jsArg(o.otp)}); showToast('OTP copied.', 'success')" class="btn !h-8 !px-3 text-[12px]">Copy</button></div></div>`;
     }).join('') : '') || '<div class="text-sm text-slate-500 py-6 text-center">Nothing waiting. 👍</div>';
 }
@@ -19331,64 +19504,124 @@ setInterval(pollRequests, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) pollRequests(); });
 
 // ---- 2. Forgot Password (WhatsApp Random OTP to Admin) & Change Password ----
+// ---- v11.41: Forgot PIN on the login screen. Step 1: username → the server makes the OTP and WhatsApp opens
+// with a request to the OTP number (default 9825977521). The OTP itself is never on the asking phone: the
+// owner of that number sees it under 🔔 Requests and sends it back. Step 2: OTP + new PIN → signed in.
+let _fpUser = '', _fpAskedAt = 0;
+function fpMask(m) { return String(m || '').replace(/\D/g, '').slice(-10).replace(/^(\d{2})\d{4}/, '$1xxxx'); }
 function openForgotPinModal() {
   const preUser = (document.getElementById('login-username')?.value || '').trim().toLowerCase();
-  if (isCloud()) {
-    openModal('Forgot PIN — one-time password', `
-      <form onsubmit="submitForgotPinOtp(event)" class="space-y-3">
-        <p class="text-xs text-slate-300">Type your username. A one-time password (OTP) goes to your <b>${state.formSettings.otpTo === 'admin' ? 'Admin' : String(state.formSettings.otpTo || '').startsWith('user:') ? 'approver' : 'Sales Leader'}</b>. They send it to you on WhatsApp. Sign in with it, then set a new PIN.</p>
-        <div><label class="field-label">Username *</label><input id="fp-username" class="input-dark font-semibold" value="${escapeHtml(preUser)}" placeholder="e.g. rahul_m" autocapitalize="none" required /></div>
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">Ask for OTP</button>
-      </form>`);
-    return;
-  }
-  openModal('Forgot Password — WhatsApp Admin OTP', `
-    <form onsubmit="submitForgotPinOtp(event)" class="space-y-3">
-      <p class="text-xs text-slate-300">Enter your username. A random 6-digit temporary login password (OTP) will be sent to <b>Admin on WhatsApp</b>. Once you sign in with that temporary password, you will be asked to set your new password.</p>
-      <div>
-        <label class="field-label">Username *</label>
-        <input id="fp-username" class="input-dark font-semibold" value="${escapeHtml(preUser)}" placeholder="e.g. rahul_m" required />
-      </div>
-      <div>
-        <label class="field-label">Send OTP to (WhatsApp number)</label>
-        <input id="fp-admin-wa" class="input-dark font-mono" value="${escapeHtml(otpNumberFor(state.salespersons.find(s => s.username.toLowerCase() === preUser)))}" required />
-      </div>
-      <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">📲 Generate Random Temp Password &amp; Send to Admin on WhatsApp</button>
-    </form>
-  `);
+  openModal('Forgot PIN', `
+    <form onsubmit="submitForgotPinOtp(event)" class="space-y-3" id="fp-step1">
+      <div class="fp-steps"><span class="on">1 · Get OTP</span><span>2 · New PIN</span></div>
+      <p class="text-xs text-slate-400">Type your username. WhatsApp opens with an OTP request to <b class="font-mono">${escapeHtml(otpNumberFor(state.salespersons.find(s => String(s.username || '').toLowerCase() === preUser)))}</b> — press Send there. When you get the OTP, type it here with your new PIN. No need to sign in first.</p>
+      <div><label class="field-label">Username *</label><input id="fp-username" class="input-dark font-semibold" value="${escapeHtml(preUser)}" placeholder="e.g. rahul_m" autocapitalize="none" autocomplete="username" required /></div>
+      <button type="submit" id="fp-send" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">📲 Ask OTP on WhatsApp</button>
+      <button type="button" onclick="fpHaveOtp()" class="w-full text-[12px] font-bold text-cyan-400 hover:underline">I already have an OTP</button>
+    </form>`);
 }
-
+function fpHaveOtp() {
+  const u = (document.getElementById('fp-username')?.value || '').trim().toLowerCase();
+  if (!u) { showToast('Type your username first.', 'warn'); document.getElementById('fp-username')?.focus(); return; }
+  _fpUser = u; fpShowStep2(null);
+}
 async function submitForgotPinOtp(e) {
   e.preventDefault();
   const uname = (document.getElementById('fp-username')?.value || '').trim().toLowerCase();
-  if (isCloud()) {
-    if (!uname) return;
-    try {
-      const r = await apiCall('forgot_pin', { username: uname, deviceId: getMyDeviceId() });
-      if (!r || !r.ok) { showToast((r && r.error) || 'Could not ask for OTP.', 'error', 7000); return; }
-      const ask = `Ambika Sales CRM — I forgot my PIN.\nUser: @${uname}\nPlease open the app → 🔔 Requests and send me the OTP.`;
-      openModal('OTP asked', `<div class="space-y-3 text-sm">
-        <p>The OTP went to <b>${escapeHtml(r.approverName)}</b> (${escapeHtml(r.approverRole || '')}). It is valid for 30 minutes.</p>
-        <p class="text-xs text-slate-400">They see it in the app under 🔔 Requests. When you get it, type it in the PIN box and sign in — then set a new PIN.</p>
-        ${r.otpMobile ? `<p class="text-xs text-slate-300">The OTP will be sent on WhatsApp to <b class="font-mono">${escapeHtml(String(r.otpMobile).replace(/^(\d{2})\d{4}/, '$1xxxx'))}</b>.</p>` : ''}
-        ${r.approverMobile ? `<button type="button" onclick="openExternalWa(${jsArg(buildWaUrl(r.approverMobile, ask))})" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-extrabold text-xs">📲 Message ${escapeHtml(r.approverName)} on WhatsApp</button>` : ''}
-        <button type="button" onclick="closeModal()" class="btn w-full">OK</button></div>`);
-    } catch (err) { showToast('Cannot reach the server. Check internet.', 'error'); }
-    return;
+  if (!uname) return;
+  const btn = document.getElementById('fp-send');
+  if (btn) { btn.disabled = true; btn.textContent = 'Sending OTP…'; }
+  try {
+    if (isCloud()) {
+      let r;
+      try { r = await apiCall('forgot_pin', { username: uname, deviceId: getMyDeviceId() }); }
+      catch (err) { showToast('Cannot reach the server. Check internet.', 'error'); return; }
+      if (!r || !r.ok) { showToast((r && r.error) || 'Could not send the OTP.', 'error', 7000); return; }
+      _fpUser = uname; _fpAskedAt = Date.now();
+      fpShowStep2(r);
+      const to = r.otpMobile || OTP_DEFAULT_WA;
+      openExternalWa(buildWaUrl(to, fpAskText(r)));
+      return;
+    }
+    // Demo mode: the OTP is made on this phone and goes out by WhatsApp from here.
+    const user = state.salespersons.find(s => s.username.toLowerCase() === uname);
+    if (!user) { showToast(`Username "${uname}" not found!`, 'error'); return; }
+    const otp = String(Math.floor(100000 + Math.random() * 900000));
+    user.tempPin = otp; user.tempPinAt = Date.now();
+    recordAudit('Auth', 'FORGOT_PIN_OTP', uname, `OTP made for ${user.fullName} (@${uname})`);
+    saveState();
+    const to = otpNumberFor(user);
+    _fpUser = uname; _fpAskedAt = Date.now();
+    fpShowStep2({ demo: true, otpMobile: to });
+    openExternalWa(buildWaUrl(to, `Ambika Sales CRM — Forgot PIN OTP\nUser: ${user.fullName} (@${user.username})\nOTP: ${otp}\nIt works once, for 30 minutes.`));
+  } finally { if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = '📲 Ask OTP on WhatsApp'; } }
+}
+function fpAskText(r) {
+  const sp = (state.salespersons || []).find(s => String(s.username || '').toLowerCase() === _fpUser);
+  return `Ambika Sales CRM — Forgot PIN\nUser: ${sp && sp.fullName ? sp.fullName + ' ' : ''}(@${_fpUser})\nPlease send me the OTP.\n(Open the app → 🔔 Requests to see it.)`;
+}
+function fpShowStep2(r) {
+  let where = '';
+  if (r && r.demo) where = `<div class="fp-note ok">📲 OTP sent on WhatsApp to <b class="font-mono">${escapeHtml(fpMask(r.otpMobile))}</b>. It works once, for 30 minutes.</div>`;
+  else if (r) {
+    const to = r.otpMobile || OTP_DEFAULT_WA;
+    where = `<div class="fp-note ok">📲 OTP request sent on WhatsApp to <b class="font-mono">${escapeHtml(to)}</b>. They send you the OTP — type it below. It works once, for 30 minutes.</div>
+      <button type="button" onclick="openExternalWa(${jsArg(buildWaUrl(to, fpAskText(r)))})" class="w-full py-2 rounded-xl border border-emerald-500/50 text-emerald-400 font-extrabold text-xs">📲 Open WhatsApp to ${escapeHtml(to)} again</button>`;
   }
-  const adminWa = (document.getElementById('fp-admin-wa')?.value || '').trim() || otpNumberFor(state.salespersons.find(s => s.username.toLowerCase() === uname));
-  const user = state.salespersons.find(s => s.username.toLowerCase() === uname);
-  if (!user) { showToast(`Username "${uname}" not found!`, 'error'); return; }
-  const otp = String(Math.floor(100000 + Math.random() * 900000));
-  user.tempPin = otp;
-  user.mustChangePin = true;
-  recordAudit('Auth', 'FORGOT_PIN_OTP', uname, `Generated random temp login OTP for ${user.fullName} (@${uname}) and sent to Admin WhatsApp`);
-  saveState();
-  const waMsg = `Ambika Sales CRM — Forgot Password OTP\nUser: ${user.fullName} (@${user.username})\nDevice: ${getMyDeviceId()}\nTemporary Login Password: ${otp}\n(User will be forced to change password immediately after login.)`;
-  const waUrl = buildWaUrl(adminWa, waMsg);
-  closeModal();
-  showToast(`Temp OTP sent to Admin WhatsApp! Ask Admin for your temp password to sign in.`, 'success', 7000);
-  openExternalWa(waUrl);
+  openModal('Forgot PIN', `
+    <form onsubmit="submitFpReset(event)" class="space-y-3" id="fp-step2">
+      <div class="fp-steps"><span class="done">1 · Get OTP</span><span class="on">2 · New PIN</span></div>
+      <div class="text-xs text-slate-400">User: <b class="text-slate-200">@${escapeHtml(_fpUser)}</b></div>
+      ${where}
+      <div><label class="field-label">OTP (6 digits) *</label><input id="fp-otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" class="input-dark text-center font-mono text-lg tracking-[.4em]" placeholder="••••••" required /></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label class="field-label">New PIN (4–6 digits) *</label><input type="password" id="fp-new" inputmode="numeric" maxlength="6" autocomplete="new-password" class="input-dark text-center tracking-widest" required /></div>
+        <div><label class="field-label">Confirm new PIN *</label><input type="password" id="fp-confirm" inputmode="numeric" maxlength="6" autocomplete="new-password" class="input-dark text-center tracking-widest" required /></div>
+      </div>
+      <button type="submit" id="fp-save" class="w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-xs">Save new PIN &amp; sign in</button>
+      <div class="flex justify-between text-[12px] font-bold">
+        <button type="button" onclick="openForgotPinModal()" class="text-slate-400 hover:underline">← Back</button>
+        <button type="button" onclick="fpResend()" class="text-cyan-400 hover:underline">Send OTP again</button>
+      </div>
+    </form>`);
+  setTimeout(() => document.getElementById('fp-otp')?.focus(), 80);
+}
+async function fpResend() {
+  const wait = 60 - Math.floor((Date.now() - _fpAskedAt) / 1000);
+  if (_fpAskedAt && wait > 0) { showToast(`Wait ${wait} seconds, then send again.`, 'warn'); return; }
+  openForgotPinModal();
+  const u = document.getElementById('fp-username'); if (u) u.value = _fpUser;
+  document.getElementById('fp-step1')?.requestSubmit();
+}
+async function submitFpReset(e) {
+  e.preventDefault();
+  const otp = (document.getElementById('fp-otp')?.value || '').replace(/\D/g, '');
+  const np = (document.getElementById('fp-new')?.value || '').trim();
+  const cp = (document.getElementById('fp-confirm')?.value || '').trim();
+  if (!/^\d{6}$/.test(otp)) { showToast('OTP is 6 digits.', 'error'); return; }
+  if (!/^[0-9]{4,6}$/.test(np)) { showToast('New PIN must be 4 to 6 digits.', 'error'); return; }
+  if (np !== cp) { showToast('New PIN and Confirm PIN do not match.', 'error'); return; }
+  const btn = document.getElementById('fp-save');
+  if (btn) { btn.disabled = true; btn.textContent = 'Saving…'; }
+  try {
+    if (isCloud()) {
+      let r;
+      try { r = await apiCall('reset_pin_otp', { username: _fpUser, otp, newPin: np, deviceId: getMyDeviceId() }); }
+      catch (err) { showToast('Cannot reach the server. PIN not changed.', 'error'); return; }
+      if (!r || !r.ok) { showToast((r && r.error) || 'Could not change the PIN.', 'error', 7000); return; }
+    } else {
+      const sp = state.salespersons.find(s => s.username.toLowerCase() === _fpUser);
+      if (!sp || !sp.tempPin || Date.now() - Number(sp.tempPinAt || 0) > 30 * 60000) { showToast('No valid OTP for this user. Ask for a new OTP.', 'error'); return; }
+      if (String(sp.tempPin) !== otp) { showToast('Wrong OTP.', 'error'); return; }
+      sp.pin = np; sp.tempPin = ''; sp.mustChangePin = false;
+      recordAudit('Auth', 'RESET_PIN_OTP', sp.username, `${sp.fullName} set a new PIN with OTP`);
+      saveState();
+    }
+    closeModal();
+    showToast('New PIN saved. Signing you in…', 'success');
+    const u = document.getElementById('login-username'), p = document.getElementById('login-pin');
+    if (u && p) { u.value = _fpUser; p.value = np; document.getElementById('login-submit')?.click(); }
+  } finally { if (btn && document.body.contains(btn)) { btn.disabled = false; btn.textContent = 'Save new PIN & sign in'; } }
 }
 
 function openChangePinModal(forced = false) {
