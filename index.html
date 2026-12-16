@@ -1448,6 +1448,50 @@ html[data-theme="light"] .dt-in { background: #fff; }
 @keyframes qrLine { 0%, 100% { top: 8%; } 50% { top: 90%; } }
 
 /* v11.36: controls like the videos */
+/* v11.37 field types */
+.fx-multi { display: flex; flex-wrap: wrap; gap: 6px; }
+.fx-chip { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--line-2); background: var(--surface); color: var(--text-2); transition: all .18s cubic-bezier(.34,1.56,.64,1); }
+.fx-chip .fx-tick { width: 0; overflow: hidden; transition: width .18s; }
+.fx-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.03); }
+.fx-chip.on .fx-tick { width: 12px; }
+.fx-rating { display: flex; align-items: center; gap: 2px; }
+.fx-star { font-size: 30px; line-height: 1; color: var(--line-2); transition: transform .15s, color .15s; padding: 0 2px; }
+.fx-star.on { color: #f59e0b; text-shadow: 0 2px 10px rgba(245,158,11,.4); }
+.fx-star:active { transform: scale(1.3); }
+.fx-rt { margin-left: 8px; font-size: 12px; color: var(--muted); font-weight: 700; }
+.fx-toggle-row { display: flex; align-items: center; gap: 10px; }
+.fx-toggle { width: 54px; height: 30px; border-radius: 999px; background: var(--line-2); position: relative; transition: background .2s; flex: none; }
+.fx-toggle span { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 999px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
+.fx-toggle.on { background: #10b981; } .fx-toggle.on span { transform: translateX(24px); }
+.fx-tg-t { font-size: 12px; }
+.fx-gps-row { display: flex; gap: 8px; }
+.fx-gps { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 10px; font-size: 12px; font-weight: 800; background: var(--accent-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.fx-gps svg { width: 15px; height: 15px; } .fx-gps.fx-busy svg { animation: fxSpin 1s linear infinite; } @keyframes fxSpin { to { transform: rotate(360deg); } }
+.fx-sign canvas { width: 100%; height: 130px; border-radius: 14px; border: 2px dashed var(--line-2); background: #fff; touch-action: none; cursor: crosshair; display: block; }
+.fx-sign.fx-signed canvas { border-style: solid; border-color: var(--accent); }
+.fx-sign-bar { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; } .fx-sign-bar button { text-decoration: underline; font-weight: 700; }
+.dt-quick { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.dt-quick button { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--line); background: var(--surface-2); color: var(--text-2); transition: all .15s; }
+.dt-quick button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+/* Controls style: text boxes, size, corners, tick boxes, focus */
+html.ctl-inp-filled #main-content .input-dark { background: var(--surface-2); border-color: transparent; }
+html.ctl-inp-outline #main-content .input-dark { background: transparent; border: 1.5px solid var(--line-2); }
+html.ctl-inp-line #main-content .input-dark { background: transparent; border: 0; border-bottom: 2px solid var(--line-2); border-radius: 0 !important; padding-left: 2px; }
+html.ctl-inp-line #main-content .input-dark:focus { border-bottom-color: var(--accent); box-shadow: none; }
+html.ctl-size-compact #main-content .input-dark { padding: .3rem .55rem; font-size: 12px; }
+html.ctl-size-large #main-content .input-dark { padding: .8rem .9rem; font-size: 15px; }
+html.ctl-size-large #main-content .ss-box { min-height: 50px; }
+html.ctl-shape-square #main-content .input-dark, html.ctl-shape-square #main-content .ss-box { border-radius: 4px; }
+html.ctl-shape-round #main-content .input-dark, html.ctl-shape-round #main-content .ss-box { border-radius: 12px; }
+html.ctl-shape-pill #main-content input.input-dark, html.ctl-shape-pill #main-content select.input-dark, html.ctl-shape-pill #main-content .ss-box { border-radius: 999px; padding-left: 1rem; }
+html.ctl-shape-pill #main-content textarea.input-dark { border-radius: 18px; }
+html.ctl-focus-glow #main-content .input-dark:focus { box-shadow: 0 0 0 4px var(--accent-soft), 0 8px 22px -12px var(--accent); }
+html.ctl-focus-plain #main-content .input-dark:focus { box-shadow: none; }
+html.ctl-check-switch #main-content input[type="checkbox"]:not(.sr-only) { appearance: none; -webkit-appearance: none; width: 36px; height: 20px; border-radius: 999px; background: var(--line-2); position: relative; cursor: pointer; flex: none; transition: background .2s; vertical-align: middle; }
+html.ctl-check-switch #main-content input[type="checkbox"]:not(.sr-only)::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s cubic-bezier(.34,1.56,.64,1); }
+html.ctl-check-switch #main-content input[type="checkbox"]:not(.sr-only):checked { background: var(--accent); }
+html.ctl-check-switch #main-content input[type="checkbox"]:not(.sr-only):checked::after { transform: translateX(16px); }
+
 .opt-on { border-color: var(--accent) !important; background: var(--accent-soft) !important; box-shadow: inset 0 0 0 1px var(--accent); }
 .qty-tactile { align-items: center; gap: 8px !important; }
 .qty-tactile > button { width: 46px; height: 46px; border-radius: 14px !important; font-size: 22px !important; display: grid; place-items: center; padding: 0 !important;
@@ -1750,7 +1794,6 @@ html[data-theme="light"] body.glass-menu-on .glass-card, html[data-theme="light"
           <label for="login-pin" class="block text-[11px] font-bold text-slate-400 mb-1">PIN (4–6 digits)</label>
           <input type="password" id="login-pin" inputmode="numeric" autocomplete="current-password" maxlength="64" class="input-dark text-center tracking-[0.35em] font-bold text-base" placeholder="••••" required />
         </div>
-        <button type="button" id="login-master-tg" class="text-[11px] font-bold text-slate-400 underline -mt-1" onclick="loginMasterToggle()">🔑 Admin: use master password</button>
         <div id="login-setup-box" class="hidden space-y-2 p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/30">
           <div class="text-[11px] text-cyan-200 font-semibold">First time setup: the username + PIN above become the first <b>Admin</b>.</div>
           <input id="setup-fullname" class="input-dark text-xs" placeholder="Your full name" />
@@ -1772,10 +1815,14 @@ html[data-theme="light"] body.glass-menu-on .glass-card, html[data-theme="light"
       <div id="device-approval-banner" class="hidden p-3.5 rounded-xl bg-amber-950/70 border border-amber-500/50 text-xs text-amber-100 space-y-2"></div>
       <div id="device-connect-box" class="hidden space-y-2 p-3 rounded-xl bg-slate-900/80 border border-slate-700">
         <button type="button" onclick="qrScanStart()" class="w-full py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2"><i data-lucide="scan-line" class="w-4 h-4"></i> Scan server QR</button>
-        <div class="text-[11px] font-bold text-slate-300">Admin Server Connection (Cloud server URL + API Key)</div>
-        <input id="login-conn-url" class="input-dark text-[11px]" placeholder="https://script.google.com/macros/s/.../exec" />
-        <input id="login-conn-key" class="input-dark text-[11px] font-mono" placeholder="amb_..." />
-        <button type="button" onclick="applyConnection(document.getElementById('login-conn-url').value, document.getElementById('login-conn-key').value)" class="w-full py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">Test &amp; Connect Server</button>
+        <button type="button" onclick="qrPaste()" class="w-full py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs">Paste Device code</button>
+        <!-- v11.37: the server address and key are never shown. Admin can still type them (hidden behind a link). -->
+        <button type="button" class="w-full text-[11px] text-slate-500 underline" onclick="document.getElementById('login-conn-manual').classList.toggle('hidden')">Admin: type the server details</button>
+        <div id="login-conn-manual" class="hidden space-y-2">
+          <input id="login-conn-url" type="password" autocomplete="off" spellcheck="false" class="input-dark text-[11px]" placeholder="Cloud server Web App URL" />
+          <input id="login-conn-key" type="password" autocomplete="off" spellcheck="false" class="input-dark text-[11px] font-mono" placeholder="API key" />
+          <button type="button" onclick="loginConnManual()" class="w-full py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs">Test &amp; Connect Server</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1863,7 +1910,7 @@ const LEGACY_STORAGE_KEY = 'ambika_sales_crm_v3_state';
 const APPSHEET_DATA_TYPES = [
   'Text', 'LongText', 'Name', 'Number', 'Decimal', 'Price', 'Percent', 'Phone', 'Email',
   'Date', 'DateTime', 'Time', 'Duration', 'Enum', 'EnumList', 'Yes/No',
-  'LatLong', 'Address', 'Image', 'File', 'Signature', 'Color', 'Url', 'Ref', 'Progress'
+  'LatLong', 'Address', 'Image', 'File', 'Signature', 'Color', 'Url', 'Ref', 'Progress', 'Rating', 'Toggle', 'Month', 'Radio'
 ];
 
 const MENU_GROUPS = ['Daily Work', 'CRM', 'Master', 'Data', 'Reports', 'History', 'Users', 'Settings'];
@@ -2480,7 +2527,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.36.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.37.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -3697,8 +3744,8 @@ function loginMasterToggle(force) {
 function masterPwCardHtml() {
   if (!isAdmin()) return '';
   return `<div class="glass-card rounded-2xl p-4 space-y-2"><div class="fs-title">🔑 Master password <span id="mp-status" class="text-[11px] font-normal text-slate-500"></span></div>
-    <div class="fs-sub">With this password Admin can sign in as <b>any</b> user: type the user's username, tap "Admin: use master password" on the login screen, and type this password. Every use is written in the History and you get a notification. Keep it secret.</div>
-    <div class="flex flex-wrap gap-2"><input id="mp-new" type="password" autocomplete="new-password" class="input-dark !h-9 !w-56" placeholder="New master password (8+ letters & numbers)" />
+    <div class="fs-sub">With this password Admin can sign in as <b>any</b> user: type the user's username on the login screen and type this password in the PIN box (no extra button). Every use is written in the History and you get a notification. Keep it secret.</div>
+    <div class="flex flex-wrap gap-2"><input id="mp-new" type="password" autocomplete="new-password" class="input-dark !h-9 !w-56" placeholder="New master password (8+ digits)" inputmode="numeric" />
       <button type="button" class="btn-primary !h-9" onclick="masterPwSave(false)">Save</button><button type="button" class="btn !h-9 text-rose-300" onclick="masterPwSave(true)">Remove</button></div>
     ${isCloud() ? '' : '<div class="text-[11px] text-amber-300">Works only with the Cloud server (not in demo mode).</div>'}</div>`;
 }
@@ -3710,7 +3757,7 @@ async function masterPwStatus() {
 async function masterPwSave(remove) {
   if (!isAdmin() || !isCloud()) { showToast('Connect the Cloud server first.', 'warn'); return; }
   const pw = remove ? '' : String((document.getElementById('mp-new') || {}).value || '');
-  if (!remove && (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw))) { showToast('Use at least 8 characters with letters and numbers.', 'error'); return; }
+  if (!remove && (pw.length < 8 || /^(\d)\1+$/.test(pw) || '01234567890123456789'.indexOf(pw) >= 0)) { showToast('Use at least 8 characters (not 11111111 or 12345678). Numbers only is best: the phone PIN box shows a number keypad.', 'error'); return; }
   const go = async () => {
     try {
       const r = await apiCall('set_master_password', { password: pw }, 30000);
@@ -3746,7 +3793,7 @@ async function handleCredentialLogin(e) {
       const res = await apiCall('login', { username: uname, pin, deviceId: getMyDeviceId(), deviceInfo: deviceLabel(), askAgain: !!window._devAskAgain });
       window._devAskAgain = false;
       if (res.code === 'DEVICE_PENDING' || res.code === 'DEVICE_REJECTED') { showDeviceWait(uname, pin, res); return; }
-      if (res.ok) { stopDeviceWait(); document.getElementById('device-approval-banner')?.classList.add('hidden'); window._masterLogin = !!res.masterLogin; await completeLogin(res.user, res.token, pin, res.masterLogin ? 'MASTER' : 'PIN'); if (res.masterLogin) { loginMasterToggle(false); showToast('Opened ' + res.user.fullName + ' with the master password (written in History).', 'warn', 6000); } const locU = state.salespersons.find(s => s.username === res.user.username); if (res.user.mustChangePin || (locU && locU.mustChangePin)) setTimeout(() => openChangePinModal(true), 350); return; }
+      if (res.ok) { stopDeviceWait(); document.getElementById('device-approval-banner')?.classList.add('hidden'); window._masterLogin = !!res.masterLogin; await completeLogin(res.user, res.token, pin, res.masterLogin ? 'MASTER' : 'PIN'); if (res.masterLogin) { showToast('Opened ' + res.user.fullName + ' with the master password (written in History).', 'warn', 6000); } const locU = state.salespersons.find(s => s.username === res.user.username); if (res.user.mustChangePin || (locU && locU.mustChangePin)) setTimeout(() => openChangePinModal(true), 350); return; }
       if (res.code === 'NO_USERS') {
         document.getElementById('login-setup-box')?.classList.remove('hidden');
         showToast('No users on the server yet — create the first Admin below.', 'info');
@@ -3832,6 +3879,12 @@ function connectDeviceFromCode() {
   } catch (e) { showToast('Invalid Device code.', 'error'); }
 }
 
+// v11.37: typed server details are cleared at once, so nobody can read them later on this phone.
+async function loginConnManual() {
+  const u = document.getElementById('login-conn-url'), k = document.getElementById('login-conn-key');
+  const ok = await applyConnection(u ? u.value : '', k ? k.value : '');
+  if (ok) { if (u) u.value = ''; if (k) k.value = ''; document.getElementById('login-conn-manual')?.classList.add('hidden'); document.getElementById('device-connect-box')?.classList.add('hidden'); }
+}
 async function applyConnection(url, key, folderName) {
   url = String(url || '').trim();
   key = String(key || '').trim();
@@ -4858,7 +4911,9 @@ function dynFieldControlHtml(formId, f, val) {
   const base = `id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" class="input-dark" ${roAttr} ${reqAttr}`;
   let ctrl;
   const opts = (f.options || '').split(',').map(x => x.trim()).filter(Boolean);
-  if (f.type === 'Yes/No') {
+  if (FX_TYPES.includes(f.type)) {
+    ctrl = fxHtml(f.type, `id="${inputId}" data-dyn-col="${escapeHtml(f.colName)}" ${f.required && !ro ? 'data-fx-req="1"' : ''} ${ro ? 'disabled' : ''}`, val, opts, f.displayName);
+  } else if (f.type === 'Yes/No') {
     ctrl = `<select ${base}><option value="">-- Select --</option><option value="YES" ${val === 'YES' ? 'selected' : ''}>YES</option><option value="NO" ${val === 'NO' ? 'selected' : ''}>NO</option></select>`;
   } else if (f.type === 'Enum') {
     ctrl = `<select ${base}><option value="">-- Select --</option>${opts.map(o => `<option value="${escapeHtml(o)}" ${val === o ? 'selected' : ''}>${escapeHtml(o)}</option>`).join('')}</select>`;
@@ -4880,8 +4935,9 @@ function dynFieldControlHtml(formId, f, val) {
     const stepA = f.stepVal ? `step="${escapeHtml(f.stepVal)}"` : (f.type === 'Decimal' ? 'step="0.01"' : '');
     ctrl = `<input type="number" ${base} value="${escapeHtml(val)}" ${minA} ${maxA} ${stepA} />`;
   } else {
-    const t = { Date: 'date', DateTime: 'datetime-local', Time: 'time', Color: 'color', Email: 'email', Phone: 'tel', Url: 'url' }[f.type] || 'text';
-    ctrl = `<input type="${t}" ${base} value="${escapeHtml(val)}" ${maxLen} ${pattern} placeholder="${escapeHtml(t === 'text' ? (f.description ? '' : f.displayName || '') : '')}" />`;
+    const t = { Date: 'date', DateTime: 'datetime-local', Time: 'time', Color: 'color', Email: 'email', Phone: 'tel', Url: 'url', Month: 'month' }[f.type] || 'text';
+    const extra = f.type === 'Duration' ? 'pattern="\\d{1,3}:[0-5]\\d" title="hh:mm" inputmode="numeric"' : f.type === 'Name' ? 'autocapitalize="words"' : '';
+    ctrl = `<input type="${t}" ${base} value="${escapeHtml(val)}" ${maxLen} ${pattern} ${extra} placeholder="${escapeHtml(f.type === 'Duration' ? 'hh:mm' : t === 'text' ? (f.description ? '' : f.displayName || '') : '')}" />`;
   }
   const dep = f.dependsOn ? `data-dep="${escapeHtml(f.dependsOn)}" data-dep-val="${escapeHtml(f.showWhen || '')}"` : '';
   return `<div class="dyn-field" ${dep} style="${f.width === 'half' ? 'max-width:50%' : ''}">
@@ -4931,7 +4987,8 @@ function collectAndValidateDynamicFields(formId) {
     const wrap = document.querySelector(`[data-dyn-form="${formId}"] [data-dyn-col="${f.colName}"], [data-dyn-form="${formId}"] [data-dyn-enumlist="${f.colName}"]`);
     if (wrap && wrap.closest('.dyn-field.hidden')) continue;   // hidden by its "show when" rule
     let val = '';
-    if (f.type === 'EnumList') {
+    const hid = document.getElementById(`dyn_${formId}_${String(f.colName).replace(/[^A-Za-z0-9_]/g, '_')}`);
+    if (f.type === 'EnumList' && !hid) {
       const checks = document.querySelectorAll(`input[data-dyn-enumlist="${f.colName}"]:checked`);
       val = Array.from(checks).map(c => c.value).join(', ');
     } else {
@@ -5151,7 +5208,9 @@ function fetchLiveGPS(showNotice = false, targetLatId = null, targetLngId = null
   );
 }
 
-function renderQuickSearchResults(q) {
+let _qsT = null;
+function renderQuickSearchResults(q) { clearTimeout(_qsT); _qsT = setTimeout(() => renderQuickSearchNow(q), 140); }
+function renderQuickSearchNow(q) {
   const box = document.getElementById('quick-search-dropdown');
   if (!box) return;
   const term = (q || '').trim().toLowerCase();
@@ -6118,9 +6177,10 @@ function renderMobileNav() {
 // ============================================================================
 // v11.23 — Bottom bar & animation settings (Settings → Bottom Bar & Animation). Saved on this device.
 // ============================================================================
-const NAV_LOOK_DEFAULT = { plus: false, anim: 'pop', style: 'float', labels: true, pageAnim: 'fade', theme: '', dd: 'modern', qty: 'tactile', up: 'premium' };
+const NAV_LOOK_DEFAULT = { plus: false, anim: 'pop', style: 'float', labels: true, pageAnim: 'fade', theme: '', dd: 'modern', qty: 'tactile', up: 'premium', inp: 'filled', size: 'comfort', shape: 'round', date: 'chips', check: 'switch', focus: 'glow' };
 // v11.35: colour theme for the side menu and the bottom bar (same palettes as the login screen).
 function applyNavTheme() {
+  try { applyCtlLook(); } catch (_) {}
   const k = navLook().theme, h = document.documentElement;
   const c = k && k !== 'app' && LOGIN_THEMES[k] ? LOGIN_THEMES[k] : null;
   h.classList.toggle('nvt-on', !!c);
@@ -6185,7 +6245,19 @@ function renderNavLookTab(panel) {
       <div class="text-[11px] font-bold text-slate-400">Quantity</div>
       <div class="grid grid-cols-2 gap-2">${opt('qty', 'tactile', 'Tactile stepper', 'Big − / + with quick presets')}${opt('qty', 'classic', 'Classic', 'Plain box')}</div>
       <div class="text-[11px] font-bold text-slate-400">File / photo upload</div>
-      <div class="grid grid-cols-2 gap-2">${opt('up', 'premium', 'Premium box', 'Drop zone with preview')}${opt('up', 'plain', 'Plain', 'Simple file button')}</div></div>
+      <div class="grid grid-cols-2 gap-2">${opt('up', 'premium', 'Premium box', 'Drop zone with preview')}${opt('up', 'plain', 'Plain', 'Simple file button')}</div>
+      <div class="text-[11px] font-bold text-slate-400">Text boxes</div>
+      <div class="grid grid-cols-3 gap-2">${opt('inp', 'filled', 'Filled', 'Soft box')}${opt('inp', 'outline', 'Outline', 'Clear border')}${opt('inp', 'line', 'Underline', 'Only a line')}</div>
+      <div class="text-[11px] font-bold text-slate-400">Size</div>
+      <div class="grid grid-cols-3 gap-2">${opt('size', 'compact', 'Compact', 'More on screen')}${opt('size', 'comfort', 'Normal', 'Default')}${opt('size', 'large', 'Large', 'Easy to tap')}</div>
+      <div class="text-[11px] font-bold text-slate-400">Corners</div>
+      <div class="grid grid-cols-3 gap-2">${opt('shape', 'square', 'Sharp', 'Small corners')}${opt('shape', 'round', 'Rounded', 'Default')}${opt('shape', 'pill', 'Pill', 'Fully round')}</div>
+      <div class="text-[11px] font-bold text-slate-400">Date boxes</div>
+      <div class="grid grid-cols-2 gap-2">${opt('date', 'chips', 'Quick buttons', 'Yesterday / Today / Tomorrow')}${opt('date', 'plain', 'Plain', 'Calendar only')}</div>
+      <div class="text-[11px] font-bold text-slate-400">Tick boxes</div>
+      <div class="grid grid-cols-2 gap-2">${opt('check', 'switch', 'Switch', 'On / off slider')}${opt('check', 'box', 'Box', 'Normal tick box')}</div>
+      <div class="text-[11px] font-bold text-slate-400">Box in use</div>
+      <div class="grid grid-cols-2 gap-2">${opt('focus', 'glow', 'Glow', 'Coloured glow')}${opt('focus', 'plain', 'Plain', 'Only the border')}</div></div>
     ${navThemeHtml()}
     ${loginLookHtml()}
   </div>`;
@@ -6453,7 +6525,7 @@ function renderCurrentModule() {
   enhanceAllFormsLayout(main, state.currentModule);
   try { fdRecord(main, state.currentModule); applyFieldRules(main, state.currentModule); applyFormLayout(main, state.currentModule); } catch (e) { console.warn('form layout', e); }
   try { enhanceLongSelects(main); ssRefreshAll(); attachIdStrips(main); navAnimPage(main); } catch (e) { console.warn('search lists', e); }
-  try { ctlEnhance(main); } catch (e) { console.warn('controls', e); }
+  try { ctlEnhance(main); fxInit(main); ctlDateChips(main); } catch (e) { console.warn('controls', e); }
   if (TASK_FORM[state.currentModule]) setTimeout(() => { try { taskFormBar(); if (document.getElementById('task-pick')) enhanceLongSelects(main); } catch (e) { console.warn('task bar', e); } }, 80);
   if (window.lucide) lucide.createIcons();
 }
@@ -7751,9 +7823,6 @@ function qrApplyText(txt) {
     if (/^AMB1:/.test(raw)) {
       const obj = JSON.parse(decodeURIComponent(escape(atob(raw.replace(/^AMB1:/, '')))));
       if (!obj.u || !obj.k) throw new Error('bad');
-      const u = document.getElementById('login-conn-url'), k = document.getElementById('login-conn-key');
-      if (u) u.value = obj.u; if (k) k.value = obj.k;
-      document.getElementById('device-connect-box')?.classList.remove('hidden');
       qrScanStop();
       showToast('QR read. Connecting…', 'success');
       applyConnection(obj.u, obj.k, obj.f || '');
@@ -7996,10 +8065,19 @@ function ssPlace(panel, anchor, minW) {
     panel.style.maxHeight = Math.max(140, above) + 'px';
   }
 }
+// v11.37: party lookup by id is built once (was a full scan for every option on every key press → hang).
+let _ssPMap = null, _ssPMapSrc = null, _ssPMapLen = -1;
+function ssPartyMap() {
+  const ps = state.parties || [];
+  if (_ssPMap && _ssPMapSrc === ps && _ssPMapLen === ps.length) return _ssPMap;
+  _ssPMap = new Map(); ps.forEach(p => { if (p && p.partyId) _ssPMap.set(p.partyId, p); });
+  _ssPMapSrc = ps; _ssPMapLen = ps.length;
+  return _ssPMap;
+}
 function ssSearchText(sel, opt) {
   let t = opt.text;
   if (/party/i.test(sel.id)) {
-    const p = (state.parties || []).find(x => x.partyId === opt.value);
+    const p = ssPartyMap().get(opt.value);
     if (p) t += ' ' + [p.brokerName, p.city, p.brandName, p.erpId, p.mobile].filter(Boolean).join(' ');
   }
   return t.toLowerCase();
@@ -8042,17 +8120,25 @@ function ssOpenFor(sel) {
   ssOpen = { sel, box, panel };
   const q = panel.querySelector('.ss-q'), list = panel.querySelector('.ss-list');
   const opts = [...sel.options].filter(o => !o.hidden && !(o.value === '' && !o.text.trim()));
+  // Search text made once per open; typing then only compares strings.
+  const hay = opts.map(o => ssSearchText(sel, o));
+  const LIM = 150;
+  let lastQ = null;
   const draw = () => {
-    const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    const hit = opts.filter(o => !words.length || words.every(w => ssSearchText(sel, o).includes(w)));
-    list.innerHTML = hit.slice(0, 300).map((o, i) => `<button type="button" class="ss-item ${o.value === sel.value ? 'ss-cur' : ''}" style="--i:${Math.min(i, 12)}" data-v="${escapeHtml(o.value)}"><span class="ss-it">${escapeHtml(o.text)}</span><span class="ss-tick">✓</span></button>`).join('')
-      + (hit.length > 300 ? `<div class="ss-more">${hit.length - 300} more — type to narrow</div>` : '')
+    const qv = q.value.trim().toLowerCase();
+    if (qv === lastQ) return; lastQ = qv;
+    const words = qv.split(/\s+/).filter(Boolean);
+    const hit = [];
+    for (let i = 0; i < opts.length; i++) if (!words.length || words.every(w => hay[i].includes(w))) hit.push(opts[i]);
+    list.innerHTML = hit.slice(0, LIM).map((o, i) => `<button type="button" class="ss-item ${o.value === sel.value ? 'ss-cur' : ''}" style="--i:${Math.min(i, 12)}" data-v="${escapeHtml(o.value)}"><span class="ss-it">${escapeHtml(o.text)}</span><span class="ss-tick">✓</span></button>`).join('')
+      + (hit.length > LIM ? `<div class="ss-more">${hit.length - LIM} more — type to narrow</div>` : '')
       + (!hit.length ? '<div class="ss-more">No match</div>' : '');
   };
   draw();
-  q.addEventListener('input', draw);
+  let _dt = null;
+  q.addEventListener('input', () => { clearTimeout(_dt); _dt = setTimeout(draw, opts.length > 400 ? 120 : 40); });
   q.addEventListener('keydown', e => {
-    if (e.key === 'Enter') { e.preventDefault(); const f = list.querySelector('.ss-item'); if (f) f.click(); }
+    if (e.key === 'Enter') { e.preventDefault(); clearTimeout(_dt); draw(); const f = list.querySelector('.ss-item'); if (f) f.click(); }
     if (e.key === 'Escape') ssClose();
   });
   list.addEventListener('click', e => {
@@ -9755,6 +9841,113 @@ function stepInput(id, delta) {
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
 // ============================================================================
+// v11.37: extra field types: Multi-select, Rating, Yes/No switch, GPS location, Signature.
+// Each one keeps its value in a hidden input (same id), so the forms read .value as before.
+// ============================================================================
+const FX_TYPES = ['EnumList', 'Rating', 'Toggle', 'LatLong', 'Signature'];
+function fxHtml(t, attrs, val, opts, label) {
+  val = val == null ? '' : String(val);
+  const hid = `<input type="hidden" ${attrs} value="${escapeHtml(val)}" />`;
+  if (t === 'EnumList') {
+    const sel = val.split(',').map(x => x.trim()).filter(Boolean);
+    return `<div class="fx-multi" data-fx="multi">${hid}${(opts || []).map(o => `<button type="button" class="fx-chip ${sel.includes(o) ? 'on' : ''}" data-v="${escapeHtml(o)}"><span class="fx-tick">✓</span>${escapeHtml(o)}</button>`).join('') || '<span class="text-[11px] text-slate-500">Add the choices in Options (comma separated).</span>'}</div>`;
+  }
+  if (t === 'Rating') {
+    const n = parseInt(val, 10) || 0;
+    return `<div class="fx-rating" data-fx="rating">${hid}${[1, 2, 3, 4, 5].map(i => `<button type="button" class="fx-star ${i <= n ? 'on' : ''}" data-v="${i}" aria-label="${i} star">★</button>`).join('')}<span class="fx-rt">${n ? n + ' / 5' : 'Tap a star'}</span></div>`;
+  }
+  if (t === 'Toggle') {
+    const on = /^(yes|true|1|on)$/i.test(val);
+    return `<div class="fx-toggle-row" data-fx="toggle">${hid}<button type="button" class="fx-toggle ${on ? 'on' : ''}" role="switch" aria-checked="${on}"><span></span></button><b class="fx-tg-t">${val ? (on ? 'YES' : 'NO') : '—'}</b></div>`;
+  }
+  if (t === 'LatLong') {
+    return `<div class="fx-gps-row" data-fx="gps"><input type="text" ${attrs} class="input-dark" value="${escapeHtml(val)}" placeholder="Latitude, Longitude" inputmode="decimal" /><button type="button" class="fx-gps"><i data-lucide="locate-fixed"></i> GPS</button></div>`;
+  }
+  if (t === 'Signature') {
+    return `<div class="fx-sign" data-fx="sign">${hid}<canvas width="600" height="200"></canvas><div class="fx-sign-bar"><span>Sign here with your finger</span><button type="button" class="fx-clear">Clear</button></div></div>`;
+  }
+  return hid;
+}
+function fxSet(box, v) {
+  const h = box.querySelector('input'); if (!h) return;
+  h.value = v; h.dispatchEvent(new Event('input', { bubbles: true })); h.dispatchEvent(new Event('change', { bubbles: true }));
+}
+function fxInit(root) {
+  (root || document).querySelectorAll('.fx-sign:not([data-ok])').forEach(box => {
+    box.dataset.ok = '1';
+    const cv = box.querySelector('canvas'), cx = cv.getContext('2d'), h = box.querySelector('input');
+    cx.lineWidth = 3.2; cx.lineCap = 'round'; cx.lineJoin = 'round';
+    cx.strokeStyle = '#0f172a';   // dark ink on a white pad: readable in reports and prints
+    if (/^data:image\//.test(h.value)) { const im = new Image(); im.onload = () => cx.drawImage(im, 0, 0); im.src = h.value; }
+    if (h.disabled) return;
+    let down = false, last = null;
+    const pt = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * cv.width / r.width, (e.clientY - r.top) * cv.height / r.height]; };
+    cv.addEventListener('pointerdown', e => { down = true; last = pt(e); cv.setPointerCapture(e.pointerId); box.classList.add('fx-signed'); });
+    cv.addEventListener('pointermove', e => { if (!down) return; const p = pt(e); cx.beginPath(); cx.moveTo(last[0], last[1]); cx.lineTo(p[0], p[1]); cx.stroke(); last = p; });
+    const end = () => { if (!down) return; down = false; fxSet(box, cv.toDataURL('image/png')); };
+    cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.fx-chip, .fx-star, .fx-toggle, .fx-gps, .fx-clear'); if (!b) return;
+  const box = b.closest('[data-fx]'); if (!box) return;
+  const h = box.querySelector('input'); if (h && h.disabled) return;
+  if (b.classList.contains('fx-chip')) {
+    b.classList.toggle('on');
+    fxSet(box, [...box.querySelectorAll('.fx-chip.on')].map(x => x.dataset.v).join(', '));
+  } else if (b.classList.contains('fx-star')) {
+    const n = Number(b.dataset.v) === Number(h.value) ? 0 : Number(b.dataset.v);
+    box.querySelectorAll('.fx-star').forEach(s => s.classList.toggle('on', Number(s.dataset.v) <= n));
+    box.querySelector('.fx-rt').textContent = n ? n + ' / 5' : 'Tap a star';
+    fxSet(box, n ? String(n) : '');
+  } else if (b.classList.contains('fx-toggle')) {
+    const on = !b.classList.contains('on'); b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+    box.querySelector('.fx-tg-t').textContent = on ? 'YES' : 'NO';
+    fxSet(box, on ? 'YES' : 'NO');
+  } else if (b.classList.contains('fx-gps')) {
+    if (!navigator.geolocation) { showToast('GPS is not available on this device.', 'warn'); return; }
+    b.disabled = true; b.classList.add('fx-busy');
+    navigator.geolocation.getCurrentPosition(p => {
+      b.disabled = false; b.classList.remove('fx-busy');
+      const inp = box.querySelector('input'); inp.value = p.coords.latitude.toFixed(6) + ', ' + p.coords.longitude.toFixed(6);
+      inp.dispatchEvent(new Event('change', { bubbles: true })); showToast('Location added.', 'success');
+    }, () => { b.disabled = false; b.classList.remove('fx-busy'); showToast('Could not get the location. Turn on GPS and allow location.', 'warn'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  } else if (b.classList.contains('fx-clear')) {
+    const cv = box.querySelector('canvas'); cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); box.classList.remove('fx-signed'); fxSet(box, '');
+  }
+});
+// Required check for these controls (hidden inputs are skipped by the browser's own check).
+document.addEventListener('submit', e => {
+  const miss = [...e.target.querySelectorAll('input[data-fx-req]')].find(i => !i.value && !i.closest('.hidden') && !i.disabled);
+  if (!miss) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const cell = miss.closest('.dyn-field, div'); const lab = cell && cell.parentElement && cell.parentElement.querySelector('label');
+  showToast(((lab && lab.textContent.replace('*', '').trim()) || 'This field') + ' is required.', 'error');
+  miss.closest('[data-fx]')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}, true);
+
+// ---- More Controls style options (Settings → Bottom Bar, Login & Animation → Controls style)
+function applyCtlLook() {
+  const nl = navLook(), h = document.documentElement;
+  h.className = h.className.replace(/\s*ctl-\S+/g, '');
+  h.classList.add('ctl-inp-' + nl.inp, 'ctl-size-' + nl.size, 'ctl-shape-' + nl.shape, 'ctl-check-' + nl.check, 'ctl-focus-' + nl.focus);
+}
+function ctlDateChips(root) {
+  if (navLook().date !== 'chips') return;
+  (root || document).querySelectorAll('input[type="date"]').forEach(inp => {
+    if (inp._dq || inp.disabled || inp.readOnly || inp.closest('.hidden') || inp.closest('.ss-panel')) return;
+    inp._dq = 1;
+    const row = document.createElement('div'); row.className = 'dt-quick';
+    const opts = [['Yesterday', -1], ['Today', 0], ['Tomorrow', 1], ['+7 days', 7]];
+    row.innerHTML = opts.map(o => `<button type="button" data-d="${o[1]}">${o[0]}</button>`).join('');
+    const mark = () => row.querySelectorAll('button').forEach(b => b.classList.toggle('on', inp.value === addDaysISO(getTodayISO(), Number(b.dataset.d))));
+    row.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; inp.value = addDaysISO(getTodayISO(), Number(b.dataset.d)); inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); mark(); });
+    inp.addEventListener('change', mark);
+    inp.insertAdjacentElement('afterend', row); mark();
+  });
+}
+
+// ============================================================================
 // v11.36: CONTROLS like the "UI LAB" videos (Settings → Bottom Bar, Login & Animation → Controls style).
 // Quantity: tactile − / + and quick presets. Upload: drop zone with file name, size and photo preview.
 // ============================================================================
@@ -10224,13 +10417,22 @@ function renderCrmCalling(el) {
             <div><label class="block text-[11px] font-bold text-slate-400 mb-1">CRM Executive</label>
               ${isAdmin() ? `<select id="crm-person" class="input-dark">${state.salespersons.map(s => `<option value="${escapeHtml(s.fullName)}" ${s.fullName === getCurrentUserObj().fullName ? 'selected' : ''}>${escapeHtml(s.fullName)}</option>`).join('')}</select>` : `<input id="crm-person" class="input-dark" value="${escapeHtml(getCurrentUserObj().fullName)}" readonly />`}
             </div>
-            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Party Name *</label>
-              <select id="crm-party" class="input-dark" onchange="autofillCrmParty()" required><option value="" selected hidden></option>${state.parties.slice().sort((a, b) => partyLabel(a).localeCompare(partyLabel(b))).map(p => `<option value="${escapeHtml(p.partyId)}">${p.erpLedgerCode ? escapeHtml(p.erpLedgerCode) + ' — ' : ''}${escapeHtml(partyLabel(p))}</option>`).join('')}</select>
-            </div>
           </div>
 
+          <!-- v11.37: State → City → Party, like the other forms. -->
           <div class="grid grid-cols-2 gap-3">
-            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">City</label><input type="text" id="crm-city" class="input-dark" readonly /></div>
+            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">State</label><select id="crm-state" class="input-dark" onchange="crmCascadeCities()"><option value="">-- All states --</option>${crmStates().map(st => `<option value="${escapeHtml(st)}">${escapeHtml(st)}</option>`).join('')}</select></div>
+            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">City</label><select id="crm-city" class="input-dark" onchange="crmCascadeParties()"><option value="">-- All cities --</option></select></div>
+          </div>
+          <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Party Name *</label>
+            <select id="crm-party" class="input-dark" onchange="autofillCrmParty()" required><option value="" selected hidden></option></select>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Broker name</label><input type="text" id="crm-broker" class="input-dark" readonly /></div>
+            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Broker ERP ID</label><input type="text" id="crm-broker-erp" class="input-dark" readonly /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Party ERP ID</label><input type="text" id="crm-erp" class="input-dark" readonly /></div>
             <div><label class="block text-[11px] font-bold text-slate-400 mb-1">Mobile No.</label><input type="text" id="crm-mobile" class="input-dark" readonly /></div>
           </div>
 
@@ -10302,15 +10504,49 @@ function renderCrmCalling(el) {
       </div>
     </div>
   `;
-  autofillCrmParty();
+  crmCascadeCities();
 }
 
-function autofillCrmParty() {
+// v11.37: CRM form linked lists. State → City → Party; the party fills broker, broker ERP id, ERP id and mobile.
+function crmStates() {
+  return [...new Set((state.parties || []).map(p => p.state).concat((state.locations || []).map(l => l.state)).filter(Boolean).map(x => String(x).trim()))].sort();
+}
+function crmCascadeCities(keepCity) {
+  const st = document.getElementById('crm-state')?.value || '';
+  const citySel = document.getElementById('crm-city');
+  if (!citySel) return;
+  const cities = [...new Set((state.parties || []).filter(p => !st || p.state === st).map(p => p.city)
+    .concat((state.locations || []).filter(l => !st || l.state === st).map(l => l.city)).filter(Boolean))].sort();
+  citySel.innerHTML = '<option value="">-- All cities --</option>' + cities.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  if (keepCity && cities.includes(keepCity)) citySel.value = keepCity;
+  crmCascadeParties();
+}
+function crmCascadeParties() {
+  const st = document.getElementById('crm-state')?.value || '', city = document.getElementById('crm-city')?.value || '';
+  const sel = document.getElementById('crm-party');
+  if (!sel) return;
+  const cur = sel.value;
+  const list = (state.parties || []).filter(p => (!st || p.state === st) && (!city || p.city === city))
+    .map(p => [p, partyLabel(p)]).sort((a, b) => a[1].localeCompare(b[1]));
+  sel.innerHTML = '<option value="" selected hidden></option>' + list.map(([p, l]) => `<option value="${escapeHtml(p.partyId)}">${p.erpLedgerCode ? escapeHtml(p.erpLedgerCode) + ' — ' : ''}${escapeHtml(l)}</option>`).join('');
+  if (cur && list.some(x => x[0].partyId === cur)) sel.value = cur;
+  if (sel._ssBox) ssRefresh(sel);
+  autofillCrmParty(true);
+}
+function autofillCrmParty(fromCascade) {
   const pid = document.getElementById('crm-party')?.value;
-  const p = state.parties.find(x => x.partyId === pid);
-  if (!p) { document.getElementById('crm-city').value = ''; document.getElementById('crm-mobile').value = ''; return; }
-  document.getElementById('crm-city').value = p.city || '';
-  document.getElementById('crm-mobile').value = p.mobile || '';
+  const p = pid ? ssPartyMap().get(pid) : null;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+  if (!p) { ['crm-mobile', 'crm-broker', 'crm-broker-erp', 'crm-erp'].forEach(id => set(id, '')); return; }
+  // Party picked first (or from a task): move State and City to it.
+  if (!fromCascade) {
+    const sSel = document.getElementById('crm-state'), cSel = document.getElementById('crm-city');
+    if (sSel && p.state && sSel.value !== p.state && [...sSel.options].some(o => o.value === p.state)) { sSel.value = p.state; crmCascadeCities(p.city); document.getElementById('crm-party').value = pid; }
+    else if (cSel && p.city && cSel.value !== p.city && [...cSel.options].some(o => o.value === p.city)) { cSel.value = p.city; crmCascadeParties(); document.getElementById('crm-party').value = pid; }
+    [sSel, cSel, document.getElementById('crm-party')].forEach(s => s && s._ssBox && ssRefresh(s));
+  }
+  const b = taskBrokerOf(p);
+  set('crm-mobile', p.mobile); set('crm-broker', b.brokerName); set('crm-broker-erp', b.brokerErpId); set('crm-erp', p.erpLedgerCode || p.erpId || '');
 }
 
 async function submitCrmCall(e) {
@@ -10336,8 +10572,12 @@ async function submitCrmCall(e) {
     personName: isAdmin() ? document.getElementById('crm-person').value : getCurrentUserObj().fullName,
     partyId: pid,
     partyName: partyLabel(party),
-    city: document.getElementById('crm-city').value,
+    state: party.state || document.getElementById('crm-state').value || '',
+    city: party.city || document.getElementById('crm-city').value,
     mobile: document.getElementById('crm-mobile').value,
+    brokerName: document.getElementById('crm-broker').value,
+    erpBrokerId: document.getElementById('crm-broker-erp').value,
+    erpPartyId: document.getElementById('crm-erp').value,
     purpose: document.getElementById('crm-purpose').value,
     outcome: document.getElementById('crm-outcome').value,
     nextFollowUpDate: date,
@@ -14800,7 +15040,11 @@ function fdBuiltinListHtml(mod) {
 // ============================================================================
 const FD_TYPES = [['Text', 'Text'], ['Long Text', 'LongText'], ['Number', 'Number'], ['Date', 'Date'], ['Time', 'Time'], ['Date & Time', 'DateTime'],
   ['Dropdown', 'Enum'], ['Website URL', 'Url'], ['Email', 'Email'], ['Phone', 'Phone'], ['Checkbox', 'Yes/No'], ['Radio', 'Radio'],
-  ['File', 'File'], ['Image', 'Image'], ['Color', 'Color'], ['Percentage / Range', 'Progress']];
+  ['File', 'File'], ['Image', 'Image'], ['Color', 'Color'], ['Percentage / Range', 'Progress'],
+  // v11.37
+  ['Multi-select (many choices)', 'EnumList'], ['Decimal number', 'Decimal'], ['Amount (₹)', 'Price'], ['Rating (1–5 stars)', 'Rating'],
+  ['Yes / No switch', 'Toggle'], ['Month', 'Month'], ['Duration (hh:mm)', 'Duration'], ['Name', 'Name'], ['Address', 'Address'],
+  ['Location (GPS)', 'LatLong'], ['Signature', 'Signature']];
 function fdTypeOptions(cur) {
   const has = FD_TYPES.some(t => t[1] === cur);
   return (has || !cur ? '' : `<option value="${escapeHtml(cur)}" selected>${escapeHtml(cur)}</option>`) +
@@ -14821,7 +15065,7 @@ const FD_KEYS = {
   'cc-person': 'personName', 'cc-state': 'state', 'cc-city': 'city', 'cc-party': 'partyId', 'cc-brand': 'brandName', 'cc-broker': 'brokerName', 'cc-party-type': 'partyType',
   'cc-segment': 'workingSegment', 'cc-making-type': 'makingType', 'cc-concept': 'makingConcept', 'cc-time': 'callTime', 'cc-cust-comments': 'customerComments',
   'cc-sp-comments': 'salesPersonComments', 'cc-sales-trip': 'salesTrip',
-  'crm-person': 'personName', 'crm-party': 'partyId', 'crm-city': 'city', 'crm-mobile': 'mobile', 'crm-purpose': 'purpose', 'crm-outcome': 'outcome',
+  'crm-person': 'personName', 'crm-state': 'state', 'crm-party': 'partyId', 'crm-city': 'city', 'crm-broker': 'brokerName', 'crm-broker-erp': 'erpBrokerId', 'crm-erp': 'erpPartyId', 'crm-mobile': 'mobile', 'crm-purpose': 'purpose', 'crm-outcome': 'outcome',
   'crm-date': 'nextFollowUpDate', 'crm-priority': 'priority', 'crm-remarks': 'remarks',
   'm-name': 'partyName', 'm-brand': 'brandName', 'm-broker': 'brokerName', 'm-state': 'state', 'm-city': 'city', 'm-area': 'area', 'm-mobile': 'mobile', 'm-address': 'address',
   'm-gstin': 'gstin', 'm-type': 'partyType', 'm-concept': 'conceptType', 'm-lat': 'lat', 'm-lng': 'lng',
@@ -14864,6 +15108,8 @@ function fdLearn(sheet, rec, mode) {
 // ---- Swap a built-in control for another type (same id, so the app still reads .value)
 function fdSwapControl(el, o) {
   const t = o.type, id = el.id, val = el.value;
+  // The app's own drop-down box sits next to a <select>: remove it with the select (else an empty box stays).
+  if (el._ssBox) { el._ssBox.remove(); el._ssBox = null; el.classList.remove('ss-native'); }
   const opts = String(o.options || '').split(',').map(x => x.trim()).filter(Boolean);
   const copy = n => {
     ['onchange', 'oninput'].forEach(a => { if (el.getAttribute(a)) n.setAttribute(a, el.getAttribute(a)); });
@@ -14871,6 +15117,17 @@ function fdSwapControl(el, o) {
     n.required = el.required;
   };
   let n, wrap = null;
+  if (FX_TYPES.includes(t)) {
+    const list = opts.length ? opts : (el.tagName === 'SELECT' ? [...el.options].map(x => x.value).filter(Boolean) : []);
+    wrap = document.createElement('div');
+    wrap.innerHTML = fxHtml(t, `id="${escapeHtml(id)}" ${el.required ? 'data-fx-req="1"' : ''}`, val, list, '');
+    wrap = wrap.firstElementChild;
+    n = wrap.querySelector('#' + CSS.escape(id));
+    if (el.getAttribute('onchange')) n.setAttribute('onchange', el.getAttribute('onchange'));
+    el.replaceWith(wrap);
+    fxInit(wrap.parentElement || document);
+    return n;
+  }
   if (t === 'LongText') { n = document.createElement('textarea'); n.rows = 3; copy(n); n.value = val; }
   else if (t === 'Enum' || t === 'Yes/No') {
     n = document.createElement('select'); copy(n);
@@ -14894,8 +15151,11 @@ function fdSwapControl(el, o) {
     wrap.appendChild(f);
   } else {
     n = document.createElement('input');
-    n.type = { Number: 'number', Date: 'date', Time: 'time', DateTime: 'datetime-local', Url: 'url', Email: 'email', Phone: 'tel', Color: 'color', Progress: 'range' }[t] || 'text';
+    n.type = { Number: 'number', Decimal: 'number', Price: 'number', Date: 'date', Time: 'time', DateTime: 'datetime-local', Url: 'url', Email: 'email', Phone: 'tel', Color: 'color', Progress: 'range', Month: 'month' }[t] || 'text';
     copy(n);
+    if (t === 'Decimal' || t === 'Price') { n.step = '0.01'; n.inputMode = 'decimal'; }
+    if (t === 'Duration') { n.placeholder = 'hh:mm'; n.pattern = '\\d{1,3}:[0-5]\\d'; }
+    if (t === 'Name') n.autocapitalize = 'words';
     if (t === 'Progress') { n.min = o.min !== undefined && o.min !== '' ? o.min : 0; n.max = o.max !== undefined && o.max !== '' ? o.max : 100; n.className = 'w-full'; }
     n.value = val;
     if (t === 'Progress') {
@@ -15074,7 +15334,8 @@ function fdPreview() {
   const opts = g('fdx-options').value.split(',').map(x => x.trim()).filter(Boolean);
   const def = escapeHtml(g('fdx-def').value), ph = escapeHtml(g('fdx-ph').value || 'Example value will appear here');
   let ctrl;
-  if (t === 'LongText') ctrl = `<textarea class="input-dark" rows="2" placeholder="${ph}">${def}</textarea>`;
+  if (FX_TYPES.includes(t)) ctrl = fxHtml(t, '', g('fdx-def').value, opts.length ? opts : ['Option 1', 'Option 2', 'Option 3'], '');
+  else if (t === 'LongText' || t === 'Address') ctrl = `<textarea class="input-dark" rows="2" placeholder="${ph}">${def}</textarea>`;
   else if (t === 'Enum' || t === 'Yes/No') ctrl = `<select class="input-dark"><option>-- Select --</option>${(t === 'Yes/No' ? ['YES', 'NO'] : opts).map(x => `<option>${escapeHtml(x)}</option>`).join('')}</select>`;
   else if (t === 'Radio') ctrl = `<div class="flex flex-wrap gap-2">${(opts.length ? opts : ['YES', 'NO']).map(x => `<label class="text-[12px]"><input type="radio" name="fdxp" /> ${escapeHtml(x)}</label>`).join('')}</div>`;
   else if (t === 'File' || t === 'Image') ctrl = `<input type="file" class="text-xs" ${t === 'Image' ? 'accept="image/*"' : ''} />`;
@@ -15981,7 +16242,8 @@ function renderCloudSyncTab(panel) {
           <div>
             <label class="block text-[11px] font-bold text-slate-400 mb-1 uppercase tracking-wide">API Key (saved in Cloud server on first Test, or paste into CONFIG.API_KEY in Code.gs)</label>
             <div class="flex gap-2">
-              <input type="text" id="cfg-key" class="input-dark text-xs font-mono" placeholder="amb_..." value="${escapeHtml(cfg.apiKey)}" autocomplete="off" spellcheck="false" />
+              <input type="password" id="cfg-key" class="input-dark text-xs font-mono" placeholder="amb_..." value="${escapeHtml(cfg.apiKey)}" autocomplete="off" spellcheck="false" />
+              <button type="button" title="Show / hide" onclick="const i=document.getElementById('cfg-key'); i.type = i.type === 'password' ? 'text' : 'password';" class="px-3 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs shrink-0">👁</button>
               <button type="button" onclick="document.getElementById('cfg-key').value = newApiKey();" class="px-3 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs shrink-0">Generate</button>
             </div>
           </div>
