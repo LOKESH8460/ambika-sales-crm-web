@@ -1448,6 +1448,11 @@ html[data-theme="light"] .dt-in { background: #fff; }
 @keyframes qrLine { 0%, 100% { top: 8%; } 50% { top: 90%; } }
 
 /* v11.36: controls like the videos */
+/* v11.38 linked fields */
+.lk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface-2); }
+.lk-ed { padding: 12px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.lk-map { padding: 10px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.lk-map .fx-chip { padding: 5px 10px; font-size: 11px; }
 /* v11.37 field types */
 .fx-multi { display: flex; flex-wrap: wrap; gap: 6px; }
 .fx-chip { display: inline-flex; align-items: center; gap: 4px; padding: 7px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--line-2); background: var(--surface); color: var(--text-2); transition: all .18s cubic-bezier(.34,1.56,.64,1); }
@@ -2527,7 +2532,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.37.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.38.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -4299,6 +4304,7 @@ function conceptPicked(sel, typeId) {
   if (!box || !t) return;
   if (box.tagName === 'SELECT' && !Array.from(box.options).some(o => o.value === t)) { const o = document.createElement('option'); o.value = t; o.textContent = t; box.appendChild(o); }
   box.value = t;
+  box.dispatchEvent(new Event('change', { bubbles: true }));   // linked fields: concepts of this type only
 }
 
 // ---- Extra inputs added to the four forms (only the columns a person types; the rest fill by themselves)
@@ -6524,6 +6530,7 @@ function renderCurrentModule() {
   injectStdInputs(state.currentModule);
   enhanceAllFormsLayout(main, state.currentModule);
   try { fdRecord(main, state.currentModule); applyFieldRules(main, state.currentModule); applyFormLayout(main, state.currentModule); } catch (e) { console.warn('form layout', e); }
+  setTimeout(() => { try { linkApply(main, state.currentModule); } catch (e) { console.warn('field links', e); } }, 0);
   try { enhanceLongSelects(main); ssRefreshAll(); attachIdStrips(main); navAnimPage(main); } catch (e) { console.warn('search lists', e); }
   try { ctlEnhance(main); fxInit(main); ctlDateChips(main); } catch (e) { console.warn('controls', e); }
   if (TASK_FORM[state.currentModule]) setTimeout(() => { try { taskFormBar(); if (document.getElementById('task-pick')) enhanceLongSelects(main); } catch (e) { console.warn('task bar', e); } }, 80);
@@ -7625,7 +7632,7 @@ function dayTargetSet(username, key, val) {
   const all = Object.assign({}, (state.formSettings || {}).dailyTargets || {});
   all[username] = Object.assign({}, all[username] || {}, { [key]: n });
   state.formSettings.dailyTargets = all;
-  if (typeof markSettingEdited === 'function') markSettingEdited('formSettings');
+  if (typeof markSettingEdited === 'function') markSettingEdited(['formSettings']);
   saveState();
   if (typeof pushSettingsToServer === 'function') pushSettingsToServer();
   showToast('Daily target saved.', 'success');
@@ -7907,7 +7914,7 @@ async function qrPaste() {
     recent = recent.filter(x => now - x < 1500); recent.push(now);
     let block = false;
     if (waited > LATE_MS || now < busyUntil) block = true;                 // tapped while the app was busy
-    else if (el === lastEl && now - lastAt < SAME_MS && !el.closest('.qty-step, [data-repeat], .ss-panel') && !/^stepInput|^qtyStep|^calc|^toggle/.test(el.getAttribute('onclick') || '')) block = true;   // double tap on the same button
+    else if (el === lastEl && now - lastAt < SAME_MS && !el.closest('.qty-step, [data-repeat], .ss-panel, .fx-chip, .fx-star, .fx-toggle, .lk-chip, .qty-presets, .qty-tactile, .dt-quick') && !/^stepInput|^qtyStep|^calc|^toggle/.test(el.getAttribute('onclick') || '')) block = true;   // double tap on the same button
     else if (recent.length > 8) { block = true; busyUntil = now + 600; }     // tapping very fast everywhere
     if (block) {
       e.preventDefault(); e.stopImmediatePropagation();
@@ -9840,6 +9847,160 @@ function stepInput(id, delta) {
   el.classList.remove('qty-bump'); void el.offsetWidth; el.classList.add('qty-bump');
   el.dispatchEvent(new Event('input', { bubbles: true }));
 }
+// ============================================================================
+// v11.38: LINKED FIELDS. A choice in one drop-down decides which choices another one shows
+// (Making Type → Making Concept is built in; Admin adds more in Settings → Form Settings → Linked fields).
+// Rule: { id, mod, parent, child, map: { parentValue: [childValue, …] }, on }. A parent value with no ticks shows all.
+// ============================================================================
+function lkRules(mod) {
+  const fs = state.formSettings || {}, out = [];
+  if (fs.linkConceptByType !== false) {
+    const map = {};
+    makingConcepts().forEach(c => { if (c.makingType) (map[c.makingType] = map[c.makingType] || []).push(c.conceptName); });
+    [['cc-making-type', 'cc-concept'], ['std-makingType', 'std-concept']].forEach(([a, b]) => out.push({ id: 'builtin-' + b, parent: a, child: b, map }));
+  }
+  (fs.fieldLinks || []).filter(r => r.mod === mod && r.on !== false).forEach(r => out.push(r));
+  return out;
+}
+function lkNormMap(r) {
+  if (r._nm && r._nmSrc === r.map) return r._nm;
+  const nm = {};
+  Object.keys(r.map || {}).forEach(k => { const l = (r.map[k] || []).map(normStrict); if (l.length) nm[normStrict(k)] = new Set(l); });
+  r._nm = nm; r._nmSrc = r.map; return nm;
+}
+// byUser: the person changed the parent → a child value that no longer fits is cleared.
+function lkFilter(r, byUser) {
+  const p = document.getElementById(r.parent), c = document.getElementById(r.child);
+  if (!p || !c) return;
+  const ok = lkNormMap(r)[normStrict(p.value)] || null;
+  const fits = v => !ok || v === '' || ok.has(normStrict(v));
+  const multi = c.closest('[data-fx="multi"]');
+  if (multi) {
+    multi.querySelectorAll('.fx-chip').forEach(ch => {
+      const show = fits(ch.dataset.v);
+      ch.classList.toggle('hidden', !show);
+      if (!show && byUser) ch.classList.remove('on');
+    });
+    if (byUser) fxSet(multi, [...multi.querySelectorAll('.fx-chip.on')].map(x => x.dataset.v).join(', '));
+    return;
+  }
+  if (c.tagName !== 'SELECT') return;
+  const cur = c.value;
+  [...c.options].forEach(o => {
+    const show = fits(o.value) || (!byUser && o.value === cur);   // an old saved value stays visible when editing
+    o.hidden = !show; o.disabled = !show;
+  });
+  if (byUser && cur && !fits(cur)) {
+    c.value = '';
+    if (c.value !== '') c.selectedIndex = -1;
+    c.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  if (c._ssBox) ssRefresh(c);
+}
+function lkApply(root, mod) {
+  lkRules(mod).forEach(r => {
+    const p = document.getElementById(r.parent);
+    if (!p || !(root || document).contains(p)) return;
+    p._lk = p._lk || {};
+    if (!p._lk[r.id]) { p._lk[r.id] = 1; p.addEventListener('change', () => lkFilter(r, true)); }
+    lkFilter(r, false);
+  });
+}
+const linkApply = lkApply;
+
+// ---- Settings card
+let lkEdit = null;
+function lkFieldsOf(mod) {
+  const cat = ((state.formCatalog || {})[mod] || []).filter(f => f.type === 'SELECT' && (f.opts || []).length).map(f => ({ id: f.id, label: f.label, opts: f.opts }));
+  (state.fieldSchemas[mod] || []).filter(f => ['Enum', 'EnumList', 'Yes/No'].includes(f.type)).forEach(f => {
+    const opts = f.type === 'Yes/No' ? ['YES', 'NO'] : String(f.options || '').split(',').map(x => x.trim()).filter(Boolean);
+    if (opts.length) cat.push({ id: `dyn_${mod}_${String(f.colName).replace(/[^A-Za-z0-9_]/g, '_')}`, label: (f.displayName || f.colName) + ' (custom)', opts });
+  });
+  return cat;
+}
+function lkModLabel(mod) { const m = ALL_MODULES.find(x => x.id === mod); return m ? m.label : mod; }
+function lkCardHtml() {
+  if (!isAdmin()) return '';
+  const fs = state.formSettings, rules = fs.fieldLinks || [];
+  const mods = Object.keys(state.formCatalog || {}).filter(m => lkFieldsOf(m).length >= 2);
+  const fl = (mod, id) => { const f = lkFieldsOf(mod).find(x => x.id === id); return f ? f.label : id; };
+  return `<div id="lk-card" class="glass-card rounded-2xl p-5 space-y-4">
+    <div><h2 class="text-sm font-extrabold text-cyan-300 flex items-center gap-2"><i data-lucide="git-branch" class="w-4 h-4"></i> Linked fields — show only related choices</h2>
+      <p class="text-[11px] text-slate-400 mt-1">When one drop-down is chosen, another one shows only the choices that belong to it. Example: Making Type "WESTERN WEAR" → only western Making Concepts.</p></div>
+    ${settingToggle('linkConceptByType', 'Making Type → Making Concept (from the Making Concept list, automatic)', fs.linkConceptByType !== false)}
+    <div class="space-y-2">${rules.length ? rules.map(r => `<div class="lk-row ${r.on === false ? 'opacity-50' : ''}">
+        <div class="min-w-0"><div class="text-xs font-bold text-slate-200 truncate">${escapeHtml(fl(r.mod, r.parent))} → ${escapeHtml(fl(r.mod, r.child))}</div>
+          <div class="text-[11px] text-slate-500">${escapeHtml(lkModLabel(r.mod))} · ${Object.keys(r.map || {}).filter(k => (r.map[k] || []).length).length} choice(s) linked</div></div>
+        <div class="flex gap-1.5 shrink-0"><button type="button" class="btn !h-8" onclick="lkToggle('${r.id}')">${r.on === false ? 'Turn on' : 'Turn off'}</button>
+          <button type="button" class="btn !h-8" onclick="lkOpen('${r.id}')">Edit</button><button type="button" class="btn !h-8 text-rose-300" onclick="lkDelete('${r.id}')">Delete</button></div></div>`).join('')
+      : '<div class="text-[11px] text-slate-500">No links of your own yet.</div>'}</div>
+    ${lkEdit ? lkEditorHtml(mods) : `<button type="button" class="btn-primary !h-9" onclick="lkOpen()" ${mods.length ? '' : 'disabled'}>+ New link</button>
+      ${mods.length ? '' : '<div class="text-[11px] text-amber-300">Open a form once (IN Visit, Customer Calls …) so its drop-downs show up here.</div>'}`}
+  </div>`;
+}
+function lkEditorHtml(mods) {
+  const e = lkEdit, fields = e.mod ? lkFieldsOf(e.mod) : [];
+  const par = fields.find(f => f.id === e.parent), ch = fields.find(f => f.id === e.child);
+  const sel = (id, list, cur, ph, on) => `<select id="${id}" class="input-dark" onchange="${on}"><option value="">${ph}</option>${list.map(x => `<option value="${escapeHtml(x[0])}" ${x[0] === cur ? 'selected' : ''}>${escapeHtml(x[1])}</option>`).join('')}</select>`;
+  return `<div class="lk-ed space-y-3">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div><label class="field-label">Form</label>${sel('lk-mod', mods.map(m => [m, lkModLabel(m)]), e.mod, '— choose form —', "lkSet('mod', this.value)")}</div>
+      <div><label class="field-label">When this is chosen (parent)</label>${sel('lk-par', fields.map(f => [f.id, f.label]), e.parent, '— choose —', "lkSet('parent', this.value)")}</div>
+      <div><label class="field-label">Show only these in (child)</label>${sel('lk-ch', fields.filter(f => f.id !== e.parent).map(f => [f.id, f.label]), e.child, '— choose —', "lkSet('child', this.value)")}</div>
+    </div>
+    ${par && ch ? `<div class="text-[11px] text-slate-400">Tap the ${escapeHtml(ch.label)} choices that belong to each ${escapeHtml(par.label)}. Nothing ticked = all shown.</div>
+      <input type="search" class="input-dark !h-9" placeholder="Find a ${escapeHtml(par.label)}…" oninput="document.querySelectorAll('.lk-map').forEach(r => r.classList.toggle('hidden', !r.dataset.k.toLowerCase().includes(this.value.toLowerCase())))" />
+      <div class="space-y-2 max-h-[60vh] overflow-auto pr-1">${par.opts.map((pv, i) => {
+        const on = new Set((e.map[pv] || []).map(normStrict));
+        return `<div class="lk-map" data-k="${escapeHtml(pv)}"><div class="flex items-center justify-between gap-2"><b class="text-xs text-slate-200">${escapeHtml(pv)}</b>
+          <span class="flex gap-2 text-[11px]"><button type="button" class="underline text-slate-400" onclick="lkAll(${i}, true)">All</button><button type="button" class="underline text-slate-400" onclick="lkAll(${i}, false)">None</button></span></div>
+          <div class="fx-multi mt-1.5">${ch.opts.map(cv => `<button type="button" class="fx-chip lk-chip ${on.has(normStrict(cv)) ? 'on' : ''}" data-i="${i}" data-v="${escapeHtml(cv)}" onclick="lkChip(this)"><span class="fx-tick">✓</span>${escapeHtml(cv)}</button>`).join('')}</div></div>`;
+      }).join('')}</div>` : '<div class="text-[11px] text-slate-500">Choose the form and both fields.</div>'}
+    <div class="flex gap-2"><button type="button" class="btn-primary !h-9" onclick="lkSave()" ${par && ch ? '' : 'disabled'}>Save link</button><button type="button" class="btn !h-9" onclick="lkEdit = null; lkRedraw()">Cancel</button></div>
+  </div>`;
+}
+function lkRedraw() { const c = document.getElementById('lk-card'); if (c) { c.outerHTML = lkCardHtml(); if (window.lucide) lucide.createIcons(); enhanceLongSelects(document.getElementById('main-content')); } }
+function lkOpen(id) {
+  const r = id && (state.formSettings.fieldLinks || []).find(x => x.id === id);
+  lkEdit = r ? JSON.parse(JSON.stringify({ id: r.id, mod: r.mod, parent: r.parent, child: r.child, map: r.map || {}, on: r.on })) : { id: '', mod: '', parent: '', child: '', map: {} };
+  lkRedraw();
+}
+function lkSet(k, v) {
+  lkEdit[k] = v;
+  if (k === 'mod') { lkEdit.parent = ''; lkEdit.child = ''; lkEdit.map = {}; }
+  if (k === 'parent' || k === 'child') { lkEdit.map = {}; if (lkEdit.parent === lkEdit.child) lkEdit.child = ''; }
+  lkRedraw();
+}
+function lkParOpts() { const f = lkFieldsOf(lkEdit.mod).find(x => x.id === lkEdit.parent); return f ? f.opts : []; }
+function lkChip(b) {
+  b.classList.toggle('on');
+  const pv = lkParOpts()[Number(b.dataset.i)]; if (pv === undefined) return;
+  lkEdit.map[pv] = [...b.parentElement.querySelectorAll('.lk-chip.on')].map(x => x.dataset.v);
+}
+function lkAll(i, on) {
+  const row = document.querySelectorAll('.lk-map')[i]; if (!row) return;
+  row.querySelectorAll('.lk-chip').forEach(x => x.classList.toggle('on', on));
+  lkEdit.map[lkParOpts()[i]] = on ? [...row.querySelectorAll('.lk-chip')].map(x => x.dataset.v) : [];
+}
+function lkStore(list) {
+  state.formSettings.fieldLinks = list;
+  if (typeof markSettingEdited === 'function') markSettingEdited(['formSettings']);
+  saveState();
+  if (typeof pushSettingsToServer === 'function') pushSettingsToServer();
+}
+function lkSave() {
+  const e = lkEdit; if (!e || !e.mod || !e.parent || !e.child) return;
+  const map = {}; Object.keys(e.map).forEach(k => { if ((e.map[k] || []).length) map[k] = e.map[k]; });
+  const list = (state.formSettings.fieldLinks || []).slice();
+  const rec = { id: e.id || ('LK-' + Date.now().toString(36)), mod: e.mod, parent: e.parent, child: e.child, map, on: e.on !== false };
+  const i = list.findIndex(x => x.id === rec.id); if (i >= 0) list[i] = rec; else list.push(rec);
+  lkStore(list);
+  recordAudit('Settings', 'FIELD_LINK', rec.id, `Linked field saved: ${lkModLabel(rec.mod)} ${rec.parent} → ${rec.child}`);
+  lkEdit = null; lkRedraw(); showToast('Link saved. The form now shows only related choices.', 'success');
+}
+function lkToggle(id) { lkStore((state.formSettings.fieldLinks || []).map(r => r.id === id ? Object.assign({}, r, { on: r.on === false }) : r)); lkRedraw(); }
+function lkDelete(id) { confirmAction('Delete this link?', 'The form will show all choices again.', () => { lkStore((state.formSettings.fieldLinks || []).filter(r => r.id !== id)); lkRedraw(); }); }
+
 // ============================================================================
 // v11.37: extra field types: Multi-select, Rating, Yes/No switch, GPS location, Signature.
 // Each one keeps its value in a hidden input (same id), so the forms read .value as before.
@@ -14883,7 +15044,9 @@ function fdRecord(root, mod) {
       const label = String((lab && (lab.dataset.fdOrig || lab.textContent)) || el.placeholder || el.id).replace(/\*/g, '').replace(/\s+/g, ' ').trim();
       if (lab && !lab.dataset.fdOrig) lab.dataset.fdOrig = label;
       const type = el.tagName === 'SELECT' ? 'SELECT' : el.tagName === 'TEXTAREA' ? 'TEXTAREA' : String(el.type || 'text').toUpperCase();
-      list.push({ id: el.id, label: label.slice(0, 80), type, req: !!el.required });
+      const e = { id: el.id, label: label.slice(0, 80), type, req: !!el.required };
+      if (type === 'SELECT') e.opts = [...new Set([...el.options].map(o => o.value).filter(v => v !== ''))].slice(0, 300);
+      list.push(e);
     });
   });
   if (!list.length) return;
@@ -15937,7 +16100,7 @@ function legacyFormSettingsHtml() {
     </div>
   `;
 }
-function renderFormSettingsTab(panel) { panel.innerHTML = legacyFormSettingsHtml(); }
+function renderFormSettingsTab(panel) { panel.innerHTML = `<div class="space-y-5">${lkCardHtml()}${legacyFormSettingsHtml()}</div>`; }
 
 // Editing after save, per form. 'locked' = once saved only Admin can change the entry.
 const EDIT_LOCK_FORMS = [['in-visit', 'IN Visit'], ['out-visit', 'OUT Visit'], ['customer-calling', 'Customer Call'], ['crm-calling', 'CRM Follow-up'], ['tour-plan', 'Tour Plan'], ['master-book', 'Party'], ['broker-book', 'Broker']];
@@ -20565,6 +20728,7 @@ enhanceAllFormsLayout = function(root, modId) {
             </div>
           </div>
 
+          ${typeof lkCardHtml === 'function' ? lkCardHtml() : ''}
           ${typeof localTourSettingsHtml === 'function' ? localTourSettingsHtml() : ''}
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
             <!-- 1. Layout & Display -->
