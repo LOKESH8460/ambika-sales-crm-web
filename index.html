@@ -135,6 +135,22 @@
     .ss-panel .ss-item:hover, .ss-panel .ss-item:focus { background: rgba(34, 211, 238, .14); outline: none; }
     .ss-panel .ss-cur { background: rgba(34, 211, 238, .22); }
     .ss-panel .ss-more { padding: .5rem .7rem; font-size: 11px; opacity: .6; }
+    /* v11.36: modern drop-down */
+    .ss-panel { border-radius: 16px; padding: 6px; animation: ssIn .16s cubic-bezier(.2,.8,.2,1); transform-origin: top center;
+      box-shadow: 0 24px 60px -18px rgba(0,0,0,.45), 0 0 0 1px color-mix(in srgb, var(--accent) 18%, transparent) !important; }
+    @keyframes ssIn { from { opacity: 0; transform: translateY(-6px) scale(.97); } to { opacity: 1; transform: none; } }
+    .ss-panel .ss-q-off { display: none; }
+    .ss-panel .ss-q:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+    .ss-panel .ss-item { display: flex; align-items: center; gap: 8px; min-height: 40px; border-radius: 10px; transition: background .12s, transform .12s; animation: ssItem .22s ease-out both; animation-delay: calc(var(--i, 0) * 14ms); }
+    @keyframes ssItem { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: none; } }
+    .ss-panel .ss-it { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    .ss-panel .ss-tick { opacity: 0; color: var(--accent); font-weight: 900; transform: scale(.5); transition: opacity .15s, transform .2s cubic-bezier(.34,1.56,.64,1); }
+    .ss-panel .ss-cur { background: var(--accent-soft) !important; color: var(--accent-text); }
+    .ss-panel .ss-cur .ss-tick { opacity: 1; transform: scale(1); }
+    .ss-panel .ss-item:hover, .ss-panel .ss-item:focus { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+    .ss-panel .ss-item:active { transform: scale(.98); }
+    .ss-box .ss-ico { transition: transform .2s; } .ss-box.ss-on .ss-ico { transform: rotate(180deg); }
+    .ss-box.ss-on { outline: none !important; border-color: var(--accent) !important; box-shadow: 0 0 0 3px var(--accent-soft); }
     .td-pair { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
     .td-pair3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
     @media (max-width: 480px) { .td-pair3 { grid-template-columns: 1fr 1fr; } .td-pair3 > :first-child { grid-column: 1 / -1; } }
@@ -1374,6 +1390,122 @@ html[data-theme="light"] #login-screen.lgs-minimal > .glass-card { background: #
 .lg-rc-x { width: 18px; height: 18px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; line-height: 1; color: var(--lt3, #94a3b8); flex: none; }
 .lg-rc-x:hover { background: rgba(244,63,94,.18); color: #f43f5e; }
 
+/* v11.36: "Please wait…" for taps made while the app is busy */
+#please-wait { position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px) scale(.96); opacity: 0; pointer-events: none; z-index: 99999;
+  display: flex; align-items: center; gap: 9px; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; color: #fff;
+  background: rgba(15,23,42,.92); box-shadow: 0 12px 30px -10px rgba(0,0,0,.5); transition: opacity .18s, transform .18s; }
+#please-wait.on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+#please-wait .pw-spin { width: 16px; height: 16px; border-radius: 999px; border: 2px solid rgba(255,255,255,.3); border-top-color: #fff; animation: pwSpin .7s linear infinite; }
+@keyframes pwSpin { to { transform: rotate(360deg); } }
+
+/* v11.36: Daily Tasks + Daily Target */
+.tk-seg { display: flex; gap: 4px; padding: 3px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+.tk-seg button { flex: 1; height: 34px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--text-2); transition: background .2s, color .2s; }
+.tk-seg button.on { background: var(--accent); color: #fff; box-shadow: 0 6px 16px -8px var(--accent); }
+.tk-list { max-height: 340px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; padding: 2px; }
+.tk-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); font-size: 12px; transition: border-color .15s, background .15s; }
+.tk-row.on { border-color: var(--accent); background: var(--accent-soft); }
+.tk-check { width: 20px; height: 20px; border-radius: 6px; border: 2px solid var(--line-2, var(--line)); display: grid; place-items: center; font-size: 12px; font-weight: 900; color: #fff; flex: none; }
+.tk-row.on .tk-check { background: var(--accent); border-color: var(--accent); }
+.tk-chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--accent-soft); color: var(--accent-text); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); }
+.tk-badge { font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: rgba(245,158,11,.15); color: #f59e0b; }
+.tk-kpi { text-align: left; padding: 10px 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--c) 35%, var(--line)); background: color-mix(in srgb, var(--c) 8%, var(--surface)); }
+.tk-kpi b { display: block; font-size: 22px; color: var(--c); line-height: 1.1; } .tk-kpi span { font-size: 11px; font-weight: 700; color: var(--text-2); }
+.tk-kpi.on { box-shadow: 0 0 0 2px var(--c); }
+.tk-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); white-space: nowrap; }
+.tk-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 800; }
+tr.tk-open > td { background: var(--accent-soft); } tr.tk-detail > td { background: var(--surface-2); }
+.tk-act { font-size: 12px; padding: 6px 9px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.tk-pre { white-space: pre-wrap; font-size: 11px; margin-top: 6px; padding: 8px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+.task-bar { margin-bottom: 12px; padding: 10px; border-radius: 14px; border: 1px dashed color-mix(in srgb, var(--accent) 55%, transparent); background: var(--accent-soft); }
+.dt-rings { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 10px 0; }
+.dt-ring { --p: 0; width: 92px; height: 92px; border-radius: 999px; display: grid; place-items: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in srgb, var(--c) 14%, transparent) 0); animation: dtIn .8s cubic-bezier(.2,.8,.2,1) both; }
+.dt-in { width: 74px; height: 74px; border-radius: 999px; background: var(--surface, #fff); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+html[data-theme="light"] .dt-in { background: #fff; }
+.dt-in b { font-size: 20px; line-height: 1; } .dt-in b small { font-size: 11px; color: var(--muted); font-weight: 700; } .dt-in span { font-size: 10px; font-weight: 700; color: var(--muted); margin-top: 3px; }
+@keyframes dtIn { from { transform: scale(.7) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.dt-tasks { width: 100%; margin-top: 10px; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 14px; font-size: 12px; font-weight: 700;
+  background: var(--accent-soft); color: var(--accent-text); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+
+/* v11.36: in-app audio */
+.aud-btn { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 800; color: var(--accent-text); background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.aud-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 16px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+.aud-wave { display: flex; gap: 4px; align-items: flex-end; height: 28px; }
+.aud-wave span { width: 5px; border-radius: 3px; background: var(--accent); animation: audW 1s ease-in-out infinite; }
+.aud-wave span:nth-child(2) { animation-delay: .15s } .aud-wave span:nth-child(3) { animation-delay: .3s } .aud-wave span:nth-child(4) { animation-delay: .45s } .aud-wave span:nth-child(5) { animation-delay: .6s }
+@keyframes audW { 0%, 100% { height: 6px } 50% { height: 28px } }
+
+/* v11.36: server QR */
+.qr-frame { display: inline-block; padding: 12px; border-radius: 18px; background: #fff; box-shadow: 0 12px 40px -14px var(--accent); animation: lgUp .4s ease-out both; }
+.qr-frame svg { display: block; max-width: 70vw; height: auto; }
+.qr-scan { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 16px; background: rgba(2,6,23,.8); backdrop-filter: blur(6px); }
+.qr-scan-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 20px; background: var(--surface, #0f172a); border: 1px solid var(--line); color: var(--text); }
+.qr-view { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: #000; }
+.qr-view video { width: 100%; height: 100%; object-fit: cover; }
+.qr-aim { position: absolute; inset: 14%; border: 3px solid rgba(255,255,255,.85); border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+.qr-aim span { position: absolute; left: 6%; right: 6%; height: 2px; background: #22d3ee; box-shadow: 0 0 12px #22d3ee; animation: qrLine 2s ease-in-out infinite; }
+@keyframes qrLine { 0%, 100% { top: 8%; } 50% { top: 90%; } }
+
+/* v11.36: controls like the videos */
+.opt-on { border-color: var(--accent) !important; background: var(--accent-soft) !important; box-shadow: inset 0 0 0 1px var(--accent); }
+.qty-tactile { align-items: center; gap: 8px !important; }
+.qty-tactile > button { width: 46px; height: 46px; border-radius: 14px !important; font-size: 22px !important; display: grid; place-items: center; padding: 0 !important;
+  background: var(--surface-2) !important; color: var(--text) !important; border: 1px solid var(--line); box-shadow: 0 2px 0 var(--line), 0 8px 18px -12px rgba(0,0,0,.5);
+  transition: transform .12s, box-shadow .12s, background .2s; }
+.qty-tactile > button:last-of-type { background: var(--accent) !important; color: #fff !important; border-color: transparent; box-shadow: 0 3px 0 color-mix(in srgb, var(--accent) 60%, #000), 0 10px 22px -10px var(--accent); }
+.qty-tactile > button:active { transform: translateY(2px) scale(.96); box-shadow: none; }
+.qty-tactile input { text-align: center; font-size: 22px !important; font-weight: 800; height: 46px; border-radius: 14px !important; }
+.qty-bump { animation: qtyBump .3s cubic-bezier(.34,1.56,.64,1); }
+@keyframes qtyBump { 0% { transform: scale(1); } 40% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.qty-presets { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.qty-presets button { min-width: 48px; height: 34px; padding: 0 12px; border-radius: 10px; font-size: 13px; font-weight: 800; background: var(--surface-2); border: 1px solid var(--line); color: var(--text-2);
+  transition: transform .15s cubic-bezier(.34,1.56,.64,1), background .2s, color .2s; }
+.qty-presets button.on { background: var(--text); color: var(--bg, #000); transform: scale(1.08); }
+.qty-presets .qty-clear { margin-left: auto; font-weight: 600; font-size: 11px; color: var(--muted); }
+.up-native { position: absolute !important; width: 1px !important; height: 1px !important; opacity: 0 !important; pointer-events: none; }
+.up-zone { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 12px; border-radius: 18px; cursor: pointer; text-align: center;
+  border: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--line)); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 8%, transparent), transparent);
+  transition: border-color .2s, background .2s, transform .2s; }
+.up-zone:hover, .up-zone.up-over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); transform: translateY(-1px); }
+.up-cloud { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  box-shadow: 0 10px 24px -12px var(--accent); animation: upFloat 3s ease-in-out infinite; }
+.up-cloud svg { width: 26px; height: 26px; }
+@keyframes upFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+.up-t { font-size: 13px; } .up-t span { color: var(--muted); } .up-h { font-size: 11px; color: var(--muted); }
+.up-file:empty { display: none; }
+.up-file { width: 100%; margin-top: 8px; display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); text-align: left; position: relative; overflow: hidden; animation: lgUp .3s ease-out both; }
+.up-thumb { width: 40px; height: 40px; border-radius: 10px; overflow: hidden; flex: none; display: grid; place-items: center; background: var(--surface-2); color: #10b981; }
+.up-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.up-n { flex: 1; min-width: 0; display: flex; flex-direction: column; } .up-n b { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .up-n small { font-size: 10px; color: #10b981; font-weight: 700; }
+.up-bar { position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; } .up-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #10b981); animation: upBar .7s ease-out both; }
+@keyframes upBar { from { width: 0; } to { width: 100%; } }
+.up-x { width: 28px; height: 28px; border-radius: 999px; font-size: 18px; color: var(--muted); flex: none; } .up-x:hover { background: rgba(244,63,94,.15); color: #f43f5e; }
+/* bottom bar: dock style + new animations */
+nav#mobile-nav.nav-style-dock { background: rgba(18,18,20,.92) !important; border: 1px solid rgba(255,255,255,.08) !important; border-radius: 24px !important; padding: 7px !important; gap: 6px; box-shadow: 0 18px 40px -16px rgba(0,0,0,.7) !important; }
+nav#mobile-nav.nav-style-dock .mnav-btn { color: #cbd5e1 !important; background: rgba(255,255,255,.06); border-radius: 14px; }
+nav#mobile-nav.nav-style-dock .mnav-btn span { color: #94a3b8; }
+nav#mobile-nav.nav-style-dock .mnav-btn.mnav-active { background: #fff !important; color: #0b0b0c !important; box-shadow: 0 8px 18px -8px rgba(255,255,255,.5); }
+nav#mobile-nav.nav-style-dock .mnav-btn.mnav-active span { color: #0b0b0c; }
+nav#mobile-nav.nav-style-dock .mnav-btn.mnav-active::after { display: none; }
+#mobile-nav.nav-anim-magnetic .mnav-btn svg { transition: transform .25s cubic-bezier(.34,1.56,.64,1); }
+#mobile-nav.nav-anim-magnetic .mnav-btn:hover svg, #mobile-nav.nav-anim-magnetic .mnav-btn:active svg { transform: scale(1.4) translateY(-5px); }
+#mobile-nav.nav-anim-magnetic .mnav-btn:hover + .mnav-btn svg, #mobile-nav.nav-anim-magnetic .mnav-btn:has(+ .mnav-btn:hover) svg,
+#mobile-nav.nav-anim-magnetic .mnav-btn:active + .mnav-btn svg, #mobile-nav.nav-anim-magnetic .mnav-btn:has(+ .mnav-btn:active) svg { transform: scale(1.15) translateY(-2px); }
+#mobile-nav.nav-anim-magnetic .mnav-btn.mnav-active svg { transform: scale(1.18); }
+#mobile-nav.nav-anim-spring .mnav-btn.mnav-active svg { animation: navSpring .7s cubic-bezier(.28,.84,.42,1); }
+@keyframes navSpring { 0% { transform: translateY(0) scale(1); } 25% { transform: translateY(-12px) scale(1.05, .95); } 45% { transform: translateY(0) scale(1.15, .85); } 65% { transform: translateY(-4px) scale(.95, 1.05); } 100% { transform: none; } }
+#mobile-nav.nav-anim-indicator { position: relative; }
+#mobile-nav.nav-anim-indicator .mnav-btn.mnav-active { background: transparent !important; }
+#mobile-nav.nav-anim-indicator .mnav-btn.mnav-active::after { display: none; }
+#mobile-nav.nav-anim-indicator .mnav-btn { position: relative; z-index: 1; }
+#mobile-nav .mnav-ind { position: absolute; left: 0; top: 0; z-index: 0; border-radius: 16px; background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+  transition: transform .45s cubic-bezier(.34,1.3,.64,1), width .35s; pointer-events: none; }
+nav#mobile-nav.nav-style-dock .mnav-ind { background: #fff; box-shadow: none; }
+nav#mobile-nav.nav-style-dock.nav-anim-indicator .mnav-btn.mnav-active { color: #0b0b0c !important; background: transparent !important; box-shadow: none; }
+html.nvt-on #mobile-nav.nav-anim-indicator .mnav-btn.mnav-active { background: transparent !important; box-shadow: none; }
+html.nvt-on #mobile-nav .mnav-ind { background: linear-gradient(135deg, var(--nv-a), var(--nv-b)); }
+
 /* ===== v11.35: menu themes (side menu + bottom bar). Colours follow Day / Night mode. ===== */
 html.nvt-on body aside#sidebar {
   --text: #f1f5f9; --text-2: #d6dde6; --muted: color-mix(in srgb, var(--nv-a) 30%, #94a3b8);
@@ -1616,8 +1748,9 @@ html[data-theme="light"] body.glass-menu-on .glass-card, html[data-theme="light"
         </div>
         <div>
           <label for="login-pin" class="block text-[11px] font-bold text-slate-400 mb-1">PIN (4–6 digits)</label>
-          <input type="password" id="login-pin" inputmode="numeric" autocomplete="current-password" maxlength="6" class="input-dark text-center tracking-[0.35em] font-bold text-base" placeholder="••••" required />
+          <input type="password" id="login-pin" inputmode="numeric" autocomplete="current-password" maxlength="64" class="input-dark text-center tracking-[0.35em] font-bold text-base" placeholder="••••" required />
         </div>
+        <button type="button" id="login-master-tg" class="text-[11px] font-bold text-slate-400 underline -mt-1" onclick="loginMasterToggle()">🔑 Admin: use master password</button>
         <div id="login-setup-box" class="hidden space-y-2 p-3 rounded-xl bg-cyan-950/40 border border-cyan-500/30">
           <div class="text-[11px] text-cyan-200 font-semibold">First time setup: the username + PIN above become the first <b>Admin</b>.</div>
           <input id="setup-fullname" class="input-dark text-xs" placeholder="Your full name" />
@@ -1638,6 +1771,7 @@ html[data-theme="light"] body.glass-menu-on .glass-card, html[data-theme="light"
       </div>
       <div id="device-approval-banner" class="hidden p-3.5 rounded-xl bg-amber-950/70 border border-amber-500/50 text-xs text-amber-100 space-y-2"></div>
       <div id="device-connect-box" class="hidden space-y-2 p-3 rounded-xl bg-slate-900/80 border border-slate-700">
+        <button type="button" onclick="qrScanStart()" class="w-full py-2.5 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs flex items-center justify-center gap-2"><i data-lucide="scan-line" class="w-4 h-4"></i> Scan server QR</button>
         <div class="text-[11px] font-bold text-slate-300">Admin Server Connection (Cloud server URL + API Key)</div>
         <input id="login-conn-url" class="input-dark text-[11px]" placeholder="https://script.google.com/macros/s/.../exec" />
         <input id="login-conn-key" class="input-dark text-[11px] font-mono" placeholder="amb_..." />
@@ -1740,6 +1874,8 @@ const ALL_MODULES = [
   { id: 'whatsapp-chat', label: 'WhatsApp Chat', group: 'CRM', icon: 'message-circle' },
   { id: 'tour-stops', label: 'Tour Stop Tracker (5m+)', group: 'Daily Work', icon: 'map-pin' },
   { id: 'day-log', label: 'Day Start / End', group: 'Daily Work', icon: 'sunrise' },
+  { id: 'daily-tasks', label: 'Daily Tasks', group: 'Daily Work', icon: 'list-checks' },
+  { id: 'daily-target', label: 'Daily Target', group: 'Daily Work', icon: 'target' },
   { id: 'tour-plan', label: 'Tour Plan', group: 'Daily Work', icon: 'calendar-days' },
   { id: 'in-visit', label: 'IN Visit', group: 'Daily Work', icon: 'log-in' },
   { id: 'out-visit', label: 'OUT Visit', group: 'Daily Work', icon: 'log-out' },
@@ -2012,7 +2148,10 @@ function migratePerms(perms) {
     'history-log': { 'Sales Executive': V, 'Sales Leader': V, 'HOD': V, 'Accounts': V, 'CRM Department': V },
     'broker-groups': { 'Sales Executive': R, 'Sales Leader': R, 'HOD': V, 'Accounts': V, 'CRM Department': R },
     'party-biz': { 'Sales Executive': V, 'Sales Leader': V, 'HOD': V, 'Accounts': V, 'CRM Department': V },
-    'party-groups': { 'Sales Executive': VC, 'Sales Leader': VC, 'HOD': V, 'Accounts': V, 'CRM Department': VC }
+    'party-groups': { 'Sales Executive': VC, 'Sales Leader': VC, 'HOD': V, 'Accounts': V, 'CRM Department': VC },
+    // v11.36
+    'daily-tasks': { 'Sales Executive': VE, 'Sales Leader': F, 'HOD': F, 'Accounts': V, 'CRM Department': VE },
+    'daily-target': { 'Sales Executive': V, 'Sales Leader': VE, 'HOD': VE, 'Accounts': V, 'CRM Department': V }
   };
   ROLES.forEach(r => {
     if (isAdminRole(r) || !out[r]) return;
@@ -2341,7 +2480,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.35.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.36.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -3178,7 +3317,7 @@ function renderHome(main) {
       ${row(s.gpsArr[2], 'GPS status', escapeHtml(s.gpsArr[0]) + (_homeGps.at ? `<span class="home-sub">Last fix: ${escapeHtml(new Date(_homeGps.at).toLocaleTimeString('en-IN', { timeZone: APP_TZ, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true }))}</span>` : ''), col(s.gpsArr[1]))}
     </div>
     ${webAppCardsHtml()}
-  </div></div>`;
+  </div>${dayTargetCardHtml()}</div>`;
   if (window.lucide) lucide.createIcons();
   clearInterval(window._homeTick);
   window._homeTick = setInterval(() => {
@@ -3543,6 +3682,48 @@ function loginFxInit(s) {
   if (pin) pin.addEventListener('input', () => { pin.classList.remove('lg-tick'); void pin.offsetWidth; pin.classList.add('lg-tick'); });
 }
 
+// v11.36: the PIN box takes the Admin's master password (letters) too.
+function loginMasterToggle(force) {
+  const pin = document.getElementById('login-pin'), tg = document.getElementById('login-master-tg');
+  if (!pin) return;
+  const on = force !== undefined ? force : pin.inputMode !== 'text';
+  pin.inputMode = on ? 'text' : 'numeric';
+  pin.placeholder = on ? 'Master password' : '••••';
+  pin.classList.toggle('tracking-[0.35em]', !on);
+  if (tg) tg.textContent = on ? '← Back to PIN' : '🔑 Admin: use master password';
+  pin.value = '';
+  if (force === undefined) pin.focus();
+}
+function masterPwCardHtml() {
+  if (!isAdmin()) return '';
+  return `<div class="glass-card rounded-2xl p-4 space-y-2"><div class="fs-title">🔑 Master password <span id="mp-status" class="text-[11px] font-normal text-slate-500"></span></div>
+    <div class="fs-sub">With this password Admin can sign in as <b>any</b> user: type the user's username, tap "Admin: use master password" on the login screen, and type this password. Every use is written in the History and you get a notification. Keep it secret.</div>
+    <div class="flex flex-wrap gap-2"><input id="mp-new" type="password" autocomplete="new-password" class="input-dark !h-9 !w-56" placeholder="New master password (8+ letters & numbers)" />
+      <button type="button" class="btn-primary !h-9" onclick="masterPwSave(false)">Save</button><button type="button" class="btn !h-9 text-rose-300" onclick="masterPwSave(true)">Remove</button></div>
+    ${isCloud() ? '' : '<div class="text-[11px] text-amber-300">Works only with the Cloud server (not in demo mode).</div>'}</div>`;
+}
+async function masterPwStatus() {
+  const el = document.getElementById('mp-status');
+  if (!el || !isCloud()) return;
+  try { const r = await apiCall('master_password_status', {}, 20000); if (el) el.textContent = r.ok ? (r.set ? '· set' : '· not set') : ''; } catch (_) {}
+}
+async function masterPwSave(remove) {
+  if (!isAdmin() || !isCloud()) { showToast('Connect the Cloud server first.', 'warn'); return; }
+  const pw = remove ? '' : String((document.getElementById('mp-new') || {}).value || '');
+  if (!remove && (pw.length < 8 || !/[A-Za-z]/.test(pw) || !/\d/.test(pw))) { showToast('Use at least 8 characters with letters and numbers.', 'error'); return; }
+  const go = async () => {
+    try {
+      const r = await apiCall('set_master_password', { password: pw }, 30000);
+      if (!r.ok) { showToast(r.error || 'Could not save.', 'error'); return; }
+      recordAudit('Users', remove ? 'MASTER_PW_REMOVED' : 'MASTER_PW_SET', '', remove ? 'Master password removed' : 'Master password set / changed');
+      showToast(remove ? 'Master password removed.' : 'Master password saved.', 'success');
+      const i = document.getElementById('mp-new'); if (i) i.value = '';
+      masterPwStatus();
+    } catch (e) { showToast('Cannot reach the server.', 'error'); }
+  };
+  if (remove) confirmAction('Remove master password?', 'Nobody can then open other users with it.', go, 'Remove'); else go();
+}
+
 async function handleCredentialLogin(e) {
   e.preventDefault();
   const uname = document.getElementById('login-username').value.trim().toLowerCase();
@@ -3565,7 +3746,7 @@ async function handleCredentialLogin(e) {
       const res = await apiCall('login', { username: uname, pin, deviceId: getMyDeviceId(), deviceInfo: deviceLabel(), askAgain: !!window._devAskAgain });
       window._devAskAgain = false;
       if (res.code === 'DEVICE_PENDING' || res.code === 'DEVICE_REJECTED') { showDeviceWait(uname, pin, res); return; }
-      if (res.ok) { stopDeviceWait(); document.getElementById('device-approval-banner')?.classList.add('hidden'); await completeLogin(res.user, res.token, pin, 'PIN'); const locU = state.salespersons.find(s => s.username === res.user.username); if (res.user.mustChangePin || (locU && locU.mustChangePin)) setTimeout(() => openChangePinModal(true), 350); return; }
+      if (res.ok) { stopDeviceWait(); document.getElementById('device-approval-banner')?.classList.add('hidden'); window._masterLogin = !!res.masterLogin; await completeLogin(res.user, res.token, pin, res.masterLogin ? 'MASTER' : 'PIN'); if (res.masterLogin) { loginMasterToggle(false); showToast('Opened ' + res.user.fullName + ' with the master password (written in History).', 'warn', 6000); } const locU = state.salespersons.find(s => s.username === res.user.username); if (res.user.mustChangePin || (locU && locU.mustChangePin)) setTimeout(() => openChangePinModal(true), 350); return; }
       if (res.code === 'NO_USERS') {
         document.getElementById('login-setup-box')?.classList.remove('hidden');
         showToast('No users on the server yet — create the first Admin below.', 'info');
@@ -3782,7 +3963,7 @@ function renderRecentLogins() {
 }
 
 async function completeLogin(user, token, pin, method) {
-  recentLoginAdd(user);
+  if (method !== 'MASTER') recentLoginAdd(user);
   const salt = uid('S');
   state.session = { token, user: { username: user.username, fullName: user.fullName, role: user.role }, loginAt: nowIso(), pinVerifier: { salt, hash: sha256Hex(salt + ':' + pin) } };
   state.activeUser = user.fullName;
@@ -4630,6 +4811,8 @@ function runReportExport(key, fmt, title) {
     dayLogs: dayLogRows(),
     ageing: ageingRows(),
     targets: targetRows(),
+    dailyTasks: state.currentModule === 'daily-tasks' ? taskRows() : [],
+    dailyTarget: state.currentModule === 'daily-target' ? dayTargetRows() : [],
     dataAudit: dataAuditRows(),
     snapshots: state.snapshots.map(({ payload, ...rest }) => rest),
     allotment: (isAdmin() ? state.parties : reportParties()).map(p => ({ PartyID: p.partyId, PartyName: p.partyName, City: p.city, State: p.state, Broker: p.brokerName, AllottedSP: p.allottedTo || 'Unassigned', MappingStatus: p.mappingStatus }))
@@ -4998,6 +5181,7 @@ const SHEET_TO_COLLECTION = {
   Accounts_Merge_Log: 'mergeHistory', Audit_Log: 'auditLogs', Backup_Snapshots: 'snapshots', Tour_Schedule: 'tours', Making_Concepts: 'makingConcepts', Form_Layout_Versions: 'layoutVersions', Pending_Out: 'pendingOuts', Broker_Groups: 'brokerGroups', Party_Groups: 'partyGroups', Party_Profile: 'partyProfiles'
 };
 const SHEET_KEY = { Field_Schemas: 'formId', Settings_Permissions: 'key', Tour_Stops: 'stopId' };
+SHEET_TO_COLLECTION.Daily_Tasks = 'dailyTasks';
 
 
 
@@ -5239,13 +5423,96 @@ function queueFindPending(sheet, key) {
   return ok(q) ? q : null;
 }
 // mode: null/'upsert' | 'delete' | 'backup_snapshot'. media: { mediaId, fileName, folderType, fileField } (bytes are in IndexedDB)
+// ============================================================================
+// v11.36: SENT-COPY JOURNAL. Every new / changed data row is also kept here until a pull from the
+// Cloud server shows that the server really has it. If a pull comes back without the row (and it is
+// not waiting in the queue), the row is put back on screen and sent again, quietly. No popup for users.
+// ============================================================================
+const JOURNAL_KEY = 'ambika_sent_journal';
+const JOURNAL_SHEETS = { IN_Visits: 1, OUT_Visits: 1, Customer_Calling: 1, CRM_Calling: 1, Expense_Claims: 1, Tour_Schedule: 1, Day_Log: 1, Master_Book: 1, Broker_Book: 1, Party_Profile: 1, Daily_Tasks: 1 };
+let _journal = null;
+function journalLoad() {
+  if (_journal) return _journal;
+  try { _journal = JSON.parse(localStorage.getItem(JOURNAL_KEY) || '{}') || {}; } catch (_) { _journal = {}; }
+  return _journal;
+}
+let _journalT = null;
+function journalSave() {
+  clearTimeout(_journalT);
+  _journalT = setTimeout(() => {
+    const j = journalLoad(), keys = Object.keys(j);
+    const old = Date.now() - 30 * 86400000;
+    keys.forEach(k => { if ((j[k].t || 0) < old) delete j[k]; });
+    const left = Object.keys(j);
+    if (left.length > 1500) left.sort((a, b) => (j[a].t || 0) - (j[b].t || 0)).slice(0, left.length - 1500).forEach(k => delete j[k]);
+    try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(j)); }
+    catch (_) { // storage full: keep the newest half
+      const ks = Object.keys(j).sort((a, b) => (j[a].t || 0) - (j[b].t || 0)); ks.slice(0, Math.ceil(ks.length / 2)).forEach(k => delete j[k]);
+      try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(j)); } catch (__) {}
+    }
+  }, 400);
+}
+function journalNote(sheet, key, op, record) {
+  if (!JOURNAL_SHEETS[sheet] || !key) return;
+  const j = journalLoad(), id = sheet + '|' + key;
+  if (op === 'delete') { delete j[id]; journalSave(); return; }
+  if (op !== 'upsert' || !record) return;
+  const prev = j[id];
+  j[id] = { s: sheet, k: String(key), r: Object.assign({}, prev && prev.r, record), t: Date.now(), n: record._recover && prev ? prev.n || 0 : 0 };
+  delete j[id].r._recover;
+  journalSave();
+}
+// A new visit / call / CRM row (made in the last 10 minutes, seen for the first time) may close a Daily Task.
+function taskHookOnce(sheet, key, rec) {
+  const ts = Date.parse(rec.tsIso || '') || 0;
+  if (!ts || Date.now() - ts > 600000 || !rec.partyId) return;
+  let done = [];
+  try { done = JSON.parse(localStorage.getItem('ambika_task_hooked') || '[]'); } catch (_) {}
+  const id = sheet + '|' + key;
+  if (done.includes(id)) return;
+  done.push(id);
+  try { localStorage.setItem('ambika_task_hooked', JSON.stringify(done.slice(-300))); } catch (_) {}
+  setTimeout(() => taskHook(sheet, rec), 0);
+}
+// Called after a pull. pullStarted = time the pull request left this device.
+function journalCheck(pullStarted) {
+  const j = journalLoad(), ids = Object.keys(j);
+  if (!ids.length) return 0;
+  const queued = new Set((state.offlineQueue || []).map(q => q.sheet + '|' + q.key));
+  let resent = 0;
+  const me = state.session && state.session.user ? state.session.user.fullName : '';
+  ids.forEach(id => {
+    const e = j[id];
+    const coll = SHEET_TO_COLLECTION[e.s] || { Expense_Claims: 'expenses', Day_Log: 'dayLogs' }[e.s];
+    if (!coll) { delete j[id]; return; }
+    if (!state[coll]) state[coll] = [];
+    const kf = SHEET_KEY[e.s] || 'id';
+    const on = state[coll].find(x => String(x[kf]) === e.k || String(x.id) === e.k);
+    if (on) { delete j[id]; return; }                 // the server has it: done
+    if (queued.has(id)) return;                       // still waiting to be sent
+    // A sales user's party made for somebody else is not sent back to him: not lost.
+    if (e.s === 'Master_Book' && !isAdmin() && e.r.allottedTo && !isAllottedTo(e.r, me)) { delete j[id]; return; }
+    state[coll].unshift(normaliseRow(coll, JSON.parse(JSON.stringify(e.r))));   // keep it on screen
+    if ((e.t || 0) > pullStarted - 90000) return;      // sent just now: the server copy may simply be newer than this pull
+    if ((e.n || 0) >= 3) { delete j[id]; recordAudit('Data_Audit', 'RESEND_GAVE_UP', e.k, `${e.s} ${e.k}: sent again 3 times, still not on Cloud server`); return; }
+    e.n = (e.n || 0) + 1; e.t = Date.now();
+    enqueueSync(e.s, Object.assign({}, e.r, { _recover: 1 }));
+    resent++;
+  });
+  journalSave();
+  if (resent) recordAudit('Data_Audit', 'AUTO_RESEND', '', `${resent} row(s) were missing on Cloud server and were sent again`);
+  return resent;
+}
+
 function enqueueSync(sheet, record, media = null, mode = null) {
+  if (!mode && record && TASK_HEAD_OF[sheet] && !record._recover) taskHookOnce(sheet, record[SHEET_KEY[sheet] || 'id'], record);
   if (!isCloud()) { saveState(); return; } // demo mode: nothing to send
   const op = mode === 'delete' ? 'delete' : mode === 'backup_snapshot' ? 'backup' : 'upsert';
   const keyField = SHEET_KEY[sheet] || 'id';
   const key = record ? record[keyField] : '';
   const clean = record ? JSON.parse(JSON.stringify(record)) : null;
   if (clean && op !== 'backup') delete clean.payload;
+  journalNote(sheet, key, op, clean);
   // Merge with a still-pending update of the same row (keeps the queue small).
   const pending = op === 'upsert' && !media && queueFindPending(sheet, key);
   if (pending) {
@@ -5516,6 +5783,9 @@ async function pullFromServer(silent = true) {
       if (q.op !== 'upsert') return;
       if (idx >= 0) Object.assign(coll[idx], q.record); else coll.unshift(normaliseRow(SHEET_TO_COLLECTION[q.sheet], q.record));
     });
+    // v11.36: rows this device sent that the server does not have → back on screen and sent again.
+    try { journalCheck(pullStarted); } catch (e) { console.warn('journal', e); }
+    try { taskPullCheck(); } catch (e) { console.warn('tasks', e); }
     state.cloudConfig.lastPullAt = getNowFormatted();
     state.cloudConfig.lastPullTs = Date.now();
     saveState();
@@ -5831,11 +6101,24 @@ function renderMobileNav() {
     + `<button type="button" onclick="toggleMobileDrawer(true)" class="mnav-btn"><i data-lucide="layout-grid"></i><span>Menu</span></button>`;
   bar.style.gridTemplateColumns = `repeat(${ids.length + 1 + (plus ? 1 : 0)}, minmax(0, 1fr))`;
   applyNavTheme();
+  // v11.36 "Sliding pill": a pill glides from the last tab to the new one.
+  if (nl.anim === 'indicator') {
+    const act = bar.querySelector('.mnav-active');
+    if (act) {
+      const ind = document.createElement('span'); ind.className = 'mnav-ind';
+      bar.appendChild(ind);
+      const place = el => { ind.style.width = el.offsetWidth + 'px'; ind.style.height = el.offsetHeight + 'px'; ind.style.transform = `translate(${el.offsetLeft}px, ${el.offsetTop}px)`; };
+      if (window._navIndFrom) { ind.style.transition = 'none'; ind.style.width = window._navIndFrom.w + 'px'; ind.style.height = act.offsetHeight + 'px'; ind.style.transform = `translate(${window._navIndFrom.x}px, ${act.offsetTop}px)`; }
+      else place(act);
+      requestAnimationFrame(() => requestAnimationFrame(() => { ind.style.transition = ''; place(act); }));
+      window._navIndFrom = { x: act.offsetLeft, w: act.offsetWidth };
+    }
+  }
 }
 // ============================================================================
 // v11.23 — Bottom bar & animation settings (Settings → Bottom Bar & Animation). Saved on this device.
 // ============================================================================
-const NAV_LOOK_DEFAULT = { plus: false, anim: 'pop', style: 'float', labels: true, pageAnim: 'fade', theme: '' };
+const NAV_LOOK_DEFAULT = { plus: false, anim: 'pop', style: 'float', labels: true, pageAnim: 'fade', theme: '', dd: 'modern', qty: 'tactile', up: 'premium' };
 // v11.35: colour theme for the side menu and the bottom bar (same palettes as the login screen).
 function applyNavTheme() {
   const k = navLook().theme, h = document.documentElement;
@@ -5880,7 +6163,7 @@ function navAnimPage(main) {
 }
 function renderNavLookTab(panel) {
   const n = navLook();
-  const opt = (k, val, label, sub) => `<button type="button" onclick="setNavLook('${k}', ${typeof val === 'string' ? `'${val}'` : val})" class="text-left p-3 rounded-xl border ${n[k] === val ? 'border-cyan-400 bg-cyan-500/10' : 'border-slate-700'}"><div class="text-xs font-extrabold text-white">${label}</div>${sub ? `<div class="text-[10px] text-slate-400 mt-0.5">${sub}</div>` : ''}</button>`;
+  const opt = (k, val, label, sub) => `<button type="button" onclick="setNavLook('${k}', ${typeof val === 'string' ? `'${val}'` : val})" class="text-left p-3 rounded-xl border ${n[k] === val ? 'border-cyan-400 bg-cyan-500/10 opt-on' : 'border-slate-700'}"><div class="text-xs font-extrabold text-white">${label}${n[k] === val ? ' ✓' : ''}</div>${sub ? `<div class="text-[10px] text-slate-400 mt-0.5">${sub}</div>` : ''}</button>`;
   panel.innerHTML = `
   <div class="space-y-4">
     <div class="glass-card rounded-2xl p-4">
@@ -5890,12 +6173,19 @@ function renderNavLookTab(panel) {
     <div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-xs font-bold text-slate-300">+ Quick add button in the middle</div>
       <div class="grid grid-cols-2 gap-2">${opt('plus', false, 'Off', 'No + button')}${opt('plus', true, 'On', 'Opens IN, OUT, Call, CRM, Party, Expense')}</div></div>
     <div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-xs font-bold text-slate-300">Tap animation</div>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${opt('anim', 'pop', 'Pop', 'Icon bounces')}${opt('anim', 'glow', 'Glow', 'Icon shines')}${opt('anim', 'lift', 'Lift', 'Tab rises up')}${opt('anim', 'slide', 'Slide', 'Line under tab')}${opt('anim', 'none', 'Off', 'No animation')}</div></div>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${opt('anim', 'pop', 'Pop', 'Icon bounces')}${opt('anim', 'glow', 'Glow', 'Icon shines')}${opt('anim', 'lift', 'Lift', 'Tab rises up')}${opt('anim', 'slide', 'Slide', 'Line under tab')}${opt('anim', 'magnetic', 'Magnetic', 'Icons grow like a dock')}${opt('anim', 'spring', 'Spring', 'Icon jumps up')}${opt('anim', 'indicator', 'Sliding pill', 'Pill moves to the tab')}${opt('anim', 'none', 'Off', 'No animation')}</div></div>
     <div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-xs font-bold text-slate-300">Bar style</div>
-      <div class="grid grid-cols-3 gap-2">${opt('style', 'float', 'Floating', 'Rounded, glass')}${opt('style', 'classic', 'Classic', 'Full width, flat')}${opt('style', 'pill', 'Compact', 'Small pill')}</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${opt('style', 'float', 'Floating', 'Rounded, glass')}${opt('style', 'classic', 'Classic', 'Full width, flat')}${opt('style', 'pill', 'Compact', 'Small pill')}${opt('style', 'dock', 'Dock', 'Dark dock, icon tiles')}</div>
       <label class="flex items-center gap-2 text-xs mt-2"><input type="checkbox" class="accent-cyan-400" ${n.labels ? 'checked' : ''} onchange="setNavLook('labels', this.checked)" /> Show names under icons</label></div>
     <div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-xs font-bold text-slate-300">Page change animation</div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${opt('pageAnim', 'fade', 'Fade')}${opt('pageAnim', 'slide', 'Slide up')}${opt('pageAnim', 'zoom', 'Zoom')}${opt('pageAnim', 'none', 'Off')}</div></div>
+    <div class="glass-card rounded-2xl p-4 space-y-3"><div><div class="text-xs font-bold text-slate-300">Controls style (all forms)</div><div class="text-[11px] text-slate-500">Drop-downs, quantity boxes and file upload boxes in every form.</div></div>
+      <div class="text-[11px] font-bold text-slate-400">Drop-down list</div>
+      <div class="grid grid-cols-2 gap-2">${opt('dd', 'modern', 'Modern', 'App list with search and ✓')}${opt('dd', 'native', 'Phone default', 'Plain phone list')}</div>
+      <div class="text-[11px] font-bold text-slate-400">Quantity</div>
+      <div class="grid grid-cols-2 gap-2">${opt('qty', 'tactile', 'Tactile stepper', 'Big − / + with quick presets')}${opt('qty', 'classic', 'Classic', 'Plain box')}</div>
+      <div class="text-[11px] font-bold text-slate-400">File / photo upload</div>
+      <div class="grid grid-cols-2 gap-2">${opt('up', 'premium', 'Premium box', 'Drop zone with preview')}${opt('up', 'plain', 'Plain', 'Simple file button')}</div></div>
     ${navThemeHtml()}
     ${loginLookHtml()}
   </div>`;
@@ -6089,6 +6379,8 @@ function renderCurrentModule() {
     'day-log': ['Day Start / End', 'Attendance and GPS route'],
     'expenses': ['Expenses / TA-DA', 'Claims with bill photo and approval'],
     'targets': ['Targets', 'Monthly target vs achievement'],
+    'daily-tasks': ['Daily Tasks', 'Parties to call / visit / CRM, given by the Sales Leader'],
+    'daily-target': ['Daily Target', 'Visits, calls and CRM calls done today vs target'],
     'party-ageing': ['Party Ageing', 'Parties with no visit or call for 30 / 60 / 90 days'],
     'history-log': ['History Log', 'Every action with serial number — audit file and nightly data check'],
     'backup-center': ['Backups', 'Snapshots and full backup / restore'],
@@ -6141,6 +6433,8 @@ function renderCurrentModule() {
     case 'day-log': renderDayLog(main); break;
     case 'expenses': case 'expenses-report': renderExpenses(main); break;
     case 'targets': renderTargets(main); break;
+    case 'daily-tasks': renderDailyTasks(main); break;
+    case 'daily-target': renderDailyTarget(main); break;
     case 'party-ageing': renderPartyAgeing(main); break;
     case 'history-log': renderHistoryLog(main); break;
     case 'backup-center': renderBackupCenter(main); break;
@@ -6159,6 +6453,8 @@ function renderCurrentModule() {
   enhanceAllFormsLayout(main, state.currentModule);
   try { fdRecord(main, state.currentModule); applyFieldRules(main, state.currentModule); applyFormLayout(main, state.currentModule); } catch (e) { console.warn('form layout', e); }
   try { enhanceLongSelects(main); ssRefreshAll(); attachIdStrips(main); navAnimPage(main); } catch (e) { console.warn('search lists', e); }
+  try { ctlEnhance(main); } catch (e) { console.warn('controls', e); }
+  if (TASK_FORM[state.currentModule]) setTimeout(() => { try { taskFormBar(); if (document.getElementById('task-pick')) enhanceLongSelects(main); } catch (e) { console.warn('task bar', e); } }, 80);
   if (window.lucide) lucide.createIcons();
 }
 
@@ -6817,6 +7113,751 @@ function renderLocationCache(el) {
     </tbody></table></div></div>`;
 }
 
+// ============================================================================
+// v11.36: DAILY TASKS. A Sales Leader (or Admin / HOD) gives each sales person up to 10 parties a day
+// to Call / Visit / CRM. The task is open for 4 days (date can be changed). When the sales person makes
+// an IN / OUT visit, a customer call or a CRM follow-up for that party, the task is closed by itself and
+// the leader gets a notification. The leader approves or sends it back. Sheet: Daily_Tasks.
+// ============================================================================
+const TASK_HEADS = ['Call', 'Visit', 'CRM'];
+const TASK_HEAD_OF = { IN_Visits: 'Visit', OUT_Visits: 'Visit', Customer_Calling: 'Call', CRM_Calling: 'CRM' };
+const TASK_DAYS = () => Math.max(1, parseInt((state.formSettings || {}).taskDays, 10) || 4);
+const TASK_MAX = () => Math.max(1, parseInt((state.formSettings || {}).taskMaxPerDay, 10) || 10);
+let taskView = { tab: 'mine', person: '', status: '', head: '', from: '', to: '', q: '', open: '' };
+let taskDraft = { person: '', head: 'Call', purpose: '', due: '', parties: [], q: '' };
+
+function allTasks() { if (!state.dailyTasks) state.dailyTasks = []; return state.dailyTasks; }
+function taskStatus(t) {
+  if (t.status === 'Done' || t.status === 'Approved' || t.status === 'Cancelled') return t.status;
+  return t.dueDate && t.dueDate < getTodayISO() ? 'Overdue' : 'Pending';
+}
+function taskIsOpen(t) { const s = taskStatus(t); return s === 'Pending' || s === 'Overdue'; }
+function myOpenTasks(head) {
+  const me = getCurrentUserObj();
+  return allTasks().filter(t => (t.username === me.username || normStrict(t.personName) === normStrict(me.fullName)) && taskIsOpen(t) && (!head || t.head === head));
+}
+function canGiveTasks() {
+  const r = normRole(getCurrentUserObj().role);
+  return isAdmin() || r === 'Sales Leader' || r === 'HOD';
+}
+function visibleTasks() {
+  const me = getCurrentUserObj();
+  return allTasks().filter(t => isAdmin() || t.assignedBy === me.username || t.username === me.username || canSeePerson(t.personName));
+}
+function taskTeam() {
+  const me = getCurrentUserObj();
+  return visibleTeam().filter(s => s.username !== me.username && String(s.status || '').toLowerCase() !== 'inactive' && ['Sales Executive', 'Sales Leader', 'CRM Department'].includes(normRole(s.role)));
+}
+function addDaysISO(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+function taskBrokerOf(p) {
+  const b = p && p.brokerName ? (state.brokers || []).find(x => normStrict(x.brokerName) === normStrict(p.brokerName)) : null;
+  return { brokerName: (p && p.brokerName) || '', brokerErpId: (b && (b.erpBrokerId || b.erpId || b.brokerId)) || (p && p.erpBrokerId) || '' };
+}
+function taskSendNote(toUser, type, t, message) {
+  if (!toUser) return;
+  const n = { id: uid('N-'), timestamp: getNowFormatted(), type, partyId: t.partyId || '', partyName: t.partyName || '', createdBy: myName(), message, read: false, toUser };
+  if (!state.notifications) state.notifications = [];
+  if (toUser === getCurrentUserObj().username) state.notifications.unshift(n);
+  enqueueSync('Admin_Notifications', n);
+}
+function saveTask(t, before, action, note) {
+  t.updatedAt = getNowFormatted(); t.updatedIso = nowIso();
+  const list = allTasks();
+  const i = list.findIndex(x => x.id === t.id);
+  if (i >= 0) list[i] = t; else list.unshift(t);
+  enqueueSync('Daily_Tasks', t);
+  recordAudit('Daily_Tasks', action, t.id, note || `${action} task ${t.id} — ${t.head} ${t.partyName} (${t.personName})`, before, t);
+}
+function taskNew(u, p, head, purpose, due) {
+  const me = getCurrentUserObj(), b = taskBrokerOf(p);
+  return { id: uid('TSK-'), timestamp: getNowFormatted(), tsIso: nowIso(), assignDate: getTodayISO(), dueDate: due,
+    assignedBy: me.username, assignedByName: me.fullName, username: u.username, personName: u.fullName,
+    partyId: p.partyId, partyName: partyLabel(p), erpId: p.erpLedgerCode || p.erpId || '', city: p.city || '', state: p.state || '',
+    brokerErpId: b.brokerErpId, brokerName: b.brokerName, purpose: String(purpose || '').trim(), head, status: 'Pending',
+    doneVia: '', doneRefId: '', doneAt: '', actionDetails: '', approval: '', approvedBy: '', approvedAt: '', remarks: '' };
+}
+
+// ---- Give tasks (leader) ----
+function taskGive() {
+  if (!canGiveTasks()) { showToast('Only a Sales Leader / HOD / Admin can give tasks.', 'error'); return; }
+  const d = taskDraft;
+  const u = (state.salespersons || []).find(s => s.username === d.person);
+  if (!u) { showToast('Choose the sales person.', 'warn'); return; }
+  if (!d.parties.length) { showToast('Choose at least one party.', 'warn'); return; }
+  const purpose = (document.getElementById('tk-purpose') || {}).value || d.purpose || '';
+  const due = (document.getElementById('tk-due') || {}).value || addDaysISO(getTodayISO(), TASK_DAYS());
+  const today = getTodayISO();
+  const already = allTasks().filter(t => t.username === u.username && t.assignDate === today && t.status !== 'Cancelled').length;
+  if (already + d.parties.length > TASK_MAX() && !isAdmin()) { showToast(`Only ${TASK_MAX()} tasks a day per person (${already} given today).`, 'error'); return; }
+  d.parties.forEach(pid => {
+    const p = state.parties.find(x => x.partyId === pid);
+    if (p) saveTask(taskNew(u, p, d.head, purpose, due), null, 'CREATE');
+  });
+  taskSendNote(u.username, 'TASK_NEW', {}, `${myName()} gave you ${d.parties.length} new task(s): ${d.head} — complete by ${fmtDateIN(due)}. Open "Daily Tasks".`);
+  showToast(`${d.parties.length} task(s) given to ${u.fullName}.`, 'success');
+  taskDraft = { person: d.person, head: d.head, purpose: '', due: '', parties: [], q: '' };
+  taskView.tab = 'team';
+  renderCurrentModule();
+}
+function taskPickParty(pid) {
+  const i = taskDraft.parties.indexOf(pid);
+  if (i >= 0) taskDraft.parties.splice(i, 1);
+  else if (taskDraft.parties.length >= TASK_MAX()) { showToast(`Up to ${TASK_MAX()} parties at a time.`, 'warn'); return; }
+  else taskDraft.parties.push(pid);
+  taskDrawPicker();
+}
+function taskPartyPool() {
+  const u = (state.salespersons || []).find(s => s.username === taskDraft.person);
+  if (!u) return [];
+  const own = state.parties.filter(p => isAllottedTo(p, u.fullName));
+  return own.length ? own : state.parties;
+}
+function taskDrawPicker() {
+  const box = document.getElementById('tk-picker');
+  if (!box) return;
+  const q = (taskDraft.q || '').trim().toLowerCase();
+  const pool = taskPartyPool();
+  const open = new Set(allTasks().filter(t => t.username === taskDraft.person && taskIsOpen(t)).map(t => t.partyId));
+  const hits = pool.filter(p => !q || [partyLabel(p), p.partyId, p.city, p.erpLedgerCode, p.brokerName].join(' ').toLowerCase().includes(q)).slice(0, 60);
+  const chosen = taskDraft.parties.map(pid => state.parties.find(p => p.partyId === pid)).filter(Boolean);
+  box.innerHTML = `
+    <div class="flex flex-wrap gap-1.5 min-h-[30px]">${chosen.length ? chosen.map(p => `<button type="button" class="tk-chip" onclick="taskPickParty(${jsArg(p.partyId)})">${escapeHtml(partyLabel(p))} <b>×</b></button>`).join('') : '<span class="text-[11px] text-slate-500">No party chosen yet.</span>'}</div>
+    <div class="text-[11px] text-slate-400">${taskDraft.parties.length} / ${TASK_MAX()} chosen · ${pool.length} parties of this person${q ? ` · ${hits.length} found` : ''}</div>
+    <div class="tk-list">${hits.map(p => { const on = taskDraft.parties.includes(p.partyId); return `<button type="button" class="tk-row ${on ? 'on' : ''}" onclick="taskPickParty(${jsArg(p.partyId)})">
+      <span class="tk-check">${on ? '✓' : ''}</span><span class="min-w-0 flex-1 text-left"><b class="block truncate">${escapeHtml(partyLabel(p))}</b><small class="text-slate-400">${escapeHtml([p.partyId, p.erpLedgerCode, p.city, p.brokerName].filter(Boolean).join(' · '))}</small></span>
+      ${open.has(p.partyId) ? '<span class="tk-badge">open task</span>' : ''}</button>`; }).join('') || '<div class="text-xs text-slate-500 p-3">No party found.</div>'}</div>`;
+}
+
+// ---- Automatic close: a visit / call / CRM entry for the party closes the open task ----
+function taskAutoComplete(sheet, rec) {
+  const head = TASK_HEAD_OF[sheet];
+  if (!head || !rec || !rec.partyId) return;
+  const me = getCurrentUserObj();
+  const person = rec.personName || me.fullName;
+  const open = allTasks().filter(t => taskIsOpen(t) && t.partyId === rec.partyId && (normStrict(t.personName) === normStrict(person) || t.username === me.username));
+  if (!open.length) return;
+  // The task picked in the form first, then a task with the same head, then any open task of the party.
+  const picked = rec.taskId || window._taskPick;
+  const t = open.find(x => x.id === picked) || open.find(x => x.head === head) || open[0];
+  const no = rec.inNo || rec.outNo || rec.callNo || rec.crmNo || rec.id;
+  const what = sheet === 'OUT_Visits' ? `OUT ${no}: order ${rec.orderStatus || '-'}${rec.qty ? ', qty ' + rec.qty : ''}${rec.fabricFeedback ? ', ' + rec.fabricFeedback : ''}${rec.remarks ? ' — ' + rec.remarks : ''}`
+    : sheet === 'IN_Visits' ? `IN visit ${no}`
+    : sheet === 'Customer_Calling' ? `Call ${no}: ${[rec.customerComments, rec.salesPersonComments].filter(Boolean).join(' / ')}`
+    : `CRM ${no}: ${[rec.purpose, rec.outcome, rec.remarks].filter(Boolean).join(' — ')}${rec.nextFollowUpDate ? ' · next ' + fmtDateIN(rec.nextFollowUpDate) : ''}`;
+  const before = Object.assign({}, t);
+  t.status = 'Done'; t.doneVia = sheet; t.doneRefId = no; t.doneAt = getNowFormatted();
+  t.actionDetails = [t.actionDetails, `${getNowFormatted()} · ${what}`].filter(Boolean).join('\n').slice(-1500);
+  saveTask(t, before, 'DONE', `Task ${t.id} done by ${sheet} ${no}`);
+  taskSendNote(t.assignedBy, 'TASK_DONE', t, `✅ Task ${t.id} done: ${t.head} ${t.partyName} by ${t.personName} (${what.slice(0, 120)})`);
+  window._taskPick = '';
+  setTimeout(() => showToast(`✅ Task ${t.id} completed (${t.partyName}). Your leader is informed.`, 'success', 5000), 600);
+}
+// An OUT visit adds its result (order / feedback) to the task closed by its IN visit.
+function taskAddOutResult(rec) {
+  if (!rec || !rec.inNo) return false;
+  const t = allTasks().find(x => x.doneRefId === rec.inNo && x.doneVia === 'IN_Visits');
+  if (!t) return false;
+  const before = Object.assign({}, t);
+  t.actionDetails = [t.actionDetails, `${getNowFormatted()} · OUT ${rec.outNo || ''}: order ${rec.orderStatus || '-'}${rec.qty ? ', qty ' + rec.qty : ''}${rec.fabricFeedback ? ', ' + rec.fabricFeedback : ''}${rec.remarks ? ' — ' + rec.remarks : ''}`].filter(Boolean).join('\n').slice(-1500);
+  saveTask(t, before, 'UPDATE', `Task ${t.id}: OUT visit result added`);
+  return true;
+}
+// Called by enqueueSync for every new row.
+function taskHook(sheet, rec) {
+  if (!rec || !TASK_HEAD_OF[sheet]) return;
+  try {
+    if (sheet === 'OUT_Visits') { if (!taskAddOutResult(rec)) taskAutoComplete(sheet, rec); return; }
+    taskAutoComplete(sheet, rec);
+  } catch (e) { console.warn('task hook', e); }
+}
+// New tasks that arrived with a pull → phone notification for the sales person.
+function taskPullCheck() {
+  const me = getCurrentUserObj();
+  if (!me || !me.username) return;
+  const key = 'ambika_task_seen_' + me.username;
+  let seen = null;
+  try { seen = JSON.parse(localStorage.getItem(key) || 'null'); } catch (_) {}
+  const s = new Set(seen || []);
+  const fresh = allTasks().filter(t => t.username === me.username && taskIsOpen(t) && !s.has(t.id));
+  if (fresh.length && seen) notifyUser('New tasks for you', `${fresh.length} new task(s) from ${fresh[0].assignedByName || 'your leader'}. Open Daily Tasks.`, 'daily-tasks');
+  try { localStorage.setItem(key, JSON.stringify(allTasks().filter(t => t.username === me.username).map(t => t.id).slice(0, 2000))); } catch (_) {}
+}
+
+// ---- Task drop-down on the IN visit / Customer call / CRM forms ----
+const TASK_FORM = { 'in-visit': ['Visit', 'in-party'], 'customer-calling': ['Call', 'cc-party'], 'crm-calling': ['CRM', 'crm-party'] };
+function taskFormBar() {
+  const f = TASK_FORM[state.currentModule];
+  if (!f) return;
+  const sel = document.getElementById(f[1]);
+  if (!sel || document.getElementById('task-bar')) return;
+  const list = myOpenTasks().sort((a, b) => (a.head === f[0] ? 0 : 1) - (b.head === f[0] ? 0 : 1) || String(a.dueDate).localeCompare(String(b.dueDate)));
+  if (!list.length) return;
+  const form = sel.closest('form') || sel.closest('.glass-card');
+  if (!form) return;
+  const bar = document.createElement('div');
+  bar.id = 'task-bar'; bar.className = 'task-bar';
+  bar.innerHTML = `<label class="field-label">Task from your leader (optional) — ${list.length} open</label>
+    <select id="task-pick" class="input-dark" data-blank-ok onchange="taskPickInForm(this.value)"><option value="">— Not for a task —</option>
+    ${list.map(t => `<option value="${escapeHtml(t.id)}">${escapeHtml(t.id)} · ${escapeHtml(t.head)} · ${escapeHtml(t.partyName)}${t.city ? ' (' + escapeHtml(t.city) + ')' : ''} · by ${escapeHtml(fmtDateIN(t.dueDate))}${taskStatus(t) === 'Overdue' ? ' ⚠' : ''}</option>`).join('')}</select>
+    <div id="task-pick-info" class="text-[11px] text-slate-400 mt-1"></div>`;
+  form.insertBefore(bar, form.firstElementChild);
+  const pre = window._taskPick;
+  if (pre && list.some(t => t.id === pre)) { document.getElementById('task-pick').value = pre; taskPickInForm(pre); }
+}
+function taskPickInForm(id) {
+  window._taskPick = id || '';
+  const t = allTasks().find(x => x.id === id);
+  const info = document.getElementById('task-pick-info');
+  if (info) info.textContent = t ? `${t.head} · ${t.purpose || 'no purpose given'} · given by ${t.assignedByName || ''}` : '';
+  if (!t) return;
+  const f = TASK_FORM[state.currentModule];
+  const sel = f && document.getElementById(f[1]);
+  if (!sel) return;
+  let tries = 0;
+  (function set() {
+    if (![...sel.options].some(o => o.value === t.partyId)) {
+      if (sel.options.length < 2 && tries++ < 15) { setTimeout(set, 100); return; }
+      const o = document.createElement('option'); o.value = t.partyId; o.textContent = t.partyName; sel.appendChild(o);
+    }
+    sel.value = t.partyId;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  })();
+}
+function taskOpenForm(id) {
+  const t = allTasks().find(x => x.id === id);
+  if (!t) return;
+  window._taskPick = id;
+  navigate(t.head === 'Visit' ? 'in-visit' : t.head === 'CRM' ? 'crm-calling' : 'customer-calling');
+}
+
+// ---- Approve / send back / cancel / change date / done another way ----
+function taskCanLead(t) { const me = getCurrentUserObj(); return isAdmin() || t.assignedBy === me.username || (canGiveTasks() && canSeePerson(t.personName)); }
+function taskApprove(id, ok) {
+  const t = allTasks().find(x => x.id === id);
+  if (!t) return;
+  if (!taskCanLead(t)) { showToast('Only the leader who gave the task can approve it.', 'error'); return; }
+  const rem = ((document.getElementById('tk-rem-' + id) || {}).value || '').trim();
+  const before = Object.assign({}, t), me = getCurrentUserObj();
+  t.approval = ok ? 'Approved' : 'Sent back'; t.approvedBy = me.fullName; t.approvedAt = getNowFormatted(); t.remarks = rem;
+  if (ok) t.status = 'Approved';
+  else { t.status = 'Pending'; t.dueDate = addDaysISO(getTodayISO(), TASK_DAYS()); t.doneVia = ''; t.doneRefId = ''; }   // do it again
+  saveTask(t, before, ok ? 'APPROVE' : 'SEND_BACK');
+  taskSendNote(t.username, ok ? 'TASK_APPROVED' : 'TASK_SENT_BACK', t, ok ? `👍 Task ${t.id} (${t.partyName}) approved by ${me.fullName}.` : `↩ Task ${t.id} (${t.partyName}) sent back by ${me.fullName}: ${rem || 'please do it again'}. New date ${fmtDateIN(t.dueDate)}.`);
+  showToast(ok ? 'Task approved.' : 'Task sent back to the sales person.', ok ? 'success' : 'warn');
+  renderCurrentModule();
+}
+function taskCancel(id) {
+  const t = allTasks().find(x => x.id === id);
+  if (!t || !taskCanLead(t)) return;
+  confirmAction('Cancel this task?', `${escapeHtml(t.id)} — ${escapeHtml(t.partyName)} (${escapeHtml(t.personName)})`, () => {
+    const before = Object.assign({}, t); t.status = 'Cancelled'; saveTask(t, before, 'CANCEL'); renderCurrentModule();
+  }, 'Cancel task');
+}
+function taskSetDue(id, v) {
+  const t = allTasks().find(x => x.id === id);
+  if (!t || !v || !taskCanLead(t)) return;
+  const before = Object.assign({}, t); t.dueDate = v; saveTask(t, before, 'UPDATE', `Task ${t.id}: new date ${fmtDateIN(v)}`);
+  showToast('Date changed.', 'success'); renderCurrentModule();
+}
+function taskMarkDone(id) {
+  const t = allTasks().find(x => x.id === id);
+  if (!t) return;
+  const note = ((document.getElementById('tk-note-' + id) || {}).value || '').trim();
+  if (!note) { showToast('Write what was done (or make the call / visit / CRM entry — it closes the task by itself).', 'warn'); return; }
+  const before = Object.assign({}, t);
+  t.status = 'Done'; t.doneVia = 'Manual'; t.doneAt = getNowFormatted();
+  t.actionDetails = [t.actionDetails, `${getNowFormatted()} · ${note}`].filter(Boolean).join('\n').slice(-1500);
+  saveTask(t, before, 'DONE');
+  taskSendNote(t.assignedBy, 'TASK_DONE', t, `✅ Task ${t.id} done: ${t.head} ${t.partyName} by ${t.personName} — ${note.slice(0, 120)}`);
+  showToast('Task marked done. Your leader is informed.', 'success');
+  renderCurrentModule();
+}
+
+// Everything done for the party between the task date and its due date (+1 day).
+function taskActivity(t) {
+  const from = t.assignDate || '', to = addDaysISO(t.dueDate || t.assignDate || getTodayISO(), 1);
+  const ok = r => r.partyId === t.partyId && normStrict(r.personName) === normStrict(t.personName) && (d => d >= from && d <= to)(recDateISO(r));
+  const out = [];
+  (state.inVisits || []).filter(ok).forEach(r => out.push([r.tsIso || r.timestamp, 'IN visit', r.inNo, r.timestamp, r.status || '']));
+  (state.outVisits || []).filter(ok).forEach(r => out.push([r.tsIso || r.timestamp, 'OUT visit', r.outNo, r.timestamp, `Order ${r.orderStatus || '-'}${r.qty ? ', qty ' + r.qty : ''}${r.fabricFeedback ? ' · ' + r.fabricFeedback : ''}${r.remarks ? ' · ' + r.remarks : ''}`]));
+  (state.customerCalls || []).filter(ok).forEach(r => out.push([r.tsIso || r.timestamp, 'Call', r.callNo, r.timestamp, [r.callTime ? r.callTime + ' min' : '', r.customerComments, r.salesPersonComments].filter(Boolean).join(' · ')]));
+  (state.crmCalls || []).filter(ok).forEach(r => out.push([r.tsIso || r.timestamp, 'CRM', r.crmNo, r.timestamp, [r.purpose, r.outcome, r.remarks].filter(Boolean).join(' · ')]));
+  return out.sort((a, b) => String(a[0]).localeCompare(String(b[0])));
+}
+function taskRows() {
+  return taskFiltered().map(t => ({ 'Task ID': t.id, 'Time stamp': t.timestamp, 'Given by': t.assignedByName, 'Sales person': t.personName, 'Party name': t.partyName, 'ERP ID': t.erpId,
+    City: t.city, State: t.state, 'Broker ERP ID': t.brokerErpId, 'Broker name': t.brokerName, Purpose: t.purpose, Head: t.head, 'Task date': fmtDateIN(t.assignDate), 'Due date': fmtDateIN(t.dueDate),
+    Status: taskStatus(t), 'Done by': t.doneVia, 'Done ref': t.doneRefId, 'Done at': t.doneAt, 'Action taken': t.actionDetails, 'Approval': t.approval, 'Approved by': t.approvedBy, Remarks: t.remarks,
+    'Activity (visits / calls / CRM)': taskActivity(t).map(a => `${a[3]} ${a[1]} ${a[2]} ${a[4]}`).join(' | ') }));
+}
+function taskFiltered() {
+  const v = taskView, me = getCurrentUserObj(), q = (v.q || '').trim().toLowerCase();
+  return visibleTasks().filter(t => (v.tab !== 'mine' || t.username === me.username) && (!v.person || t.username === v.person) && (!v.status || taskStatus(t) === v.status)
+    && (!v.head || t.head === v.head) && (!v.from || t.assignDate >= v.from) && (!v.to || t.assignDate <= v.to)
+    && (!q || [t.id, t.partyName, t.erpId, t.city, t.brokerName, t.purpose, t.personName].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => String(b.tsIso || '').localeCompare(String(a.tsIso || '')));
+}
+const TASK_COLORS = { Pending: '#f59e0b', Overdue: '#f43f5e', Done: '#0ea5e9', Approved: '#10b981', Cancelled: '#94a3b8' };
+function taskPill(s) { return `<span class="tk-pill" style="--c:${TASK_COLORS[s] || '#94a3b8'}">${escapeHtml(s)}</span>`; }
+
+function renderDailyTasks(el) {
+  const lead = canGiveTasks();
+  if (!lead && taskView.tab !== 'mine') taskView.tab = 'mine';
+  const v = taskView;
+  const tabs = [['mine', 'My tasks']].concat(lead ? [['team', 'Team tasks'], ['give', 'Give tasks']] : []);
+  let body = '';
+  if (v.tab === 'give') {
+    const team = taskTeam();
+    if (!team.some(s => s.username === taskDraft.person)) taskDraft.person = team[0] ? team[0].username : '';
+    body = `<div class="glass-card rounded-2xl p-4 space-y-3">
+      <div><div class="fs-title">Give tasks</div><div class="fs-sub">Up to ${TASK_MAX()} parties a day per sales person. Open for ${TASK_DAYS()} days — change the date if needed. The sales person gets a notification.</div></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div><label class="field-label">Sales person *</label><select class="input-dark" data-blank-ok onchange="taskDraft.person=this.value; taskDraft.parties=[]; taskDrawPicker()">${team.map(s => `<option value="${escapeHtml(s.username)}" ${s.username === taskDraft.person ? 'selected' : ''}>${escapeHtml(s.fullName)} (${escapeHtml(normRole(s.role))})</option>`).join('') || '<option value="">No team member</option>'}</select></div>
+        <div><label class="field-label">Head *</label><div class="tk-seg">${TASK_HEADS.map(h => `<button type="button" class="${taskDraft.head === h ? 'on' : ''}" onclick="taskDraft.head='${h}'; this.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === this))">${h}</button>`).join('')}</div></div>
+        <div><label class="field-label">Purpose</label><input id="tk-purpose" class="input-dark" placeholder="e.g. Payment follow-up, new sample" value="${escapeHtml(taskDraft.purpose)}" oninput="taskDraft.purpose=this.value" /></div>
+        <div><label class="field-label">Complete by (flexible)</label><input id="tk-due" type="date" class="input-dark" value="${escapeHtml(taskDraft.due || addDaysISO(getTodayISO(), TASK_DAYS()))}" oninput="taskDraft.due=this.value" /></div>
+      </div>
+      <div><label class="field-label">Parties * <span class="font-normal text-slate-500">(tap to choose)</span></label>
+        <input class="input-dark" placeholder="Search party, ERP ID, city, broker…" value="${escapeHtml(taskDraft.q)}" oninput="taskDraft.q=this.value; clearTimeout(window._tkQ); window._tkQ=setTimeout(taskDrawPicker, 200)" />
+        <div id="tk-picker" class="space-y-2 mt-2"></div></div>
+      <div class="flex justify-end"><button type="button" class="btn-primary" onclick="taskGive()"><i data-lucide="send" class="w-4 h-4"></i> Give tasks</button></div>
+    </div>`;
+  } else {
+    const rows = taskFiltered();
+    const cnt = s => rows.filter(t => taskStatus(t) === s).length;
+    const people = v.tab === 'team' ? taskTeam() : [];
+    body = `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${['Pending', 'Overdue', 'Done', 'Approved'].map(s => `<button type="button" class="tk-kpi ${v.status === s ? 'on' : ''}" style="--c:${TASK_COLORS[s]}" onclick="taskView.status=taskView.status==='${s}'?'':'${s}'; renderCurrentModule()"><b>${cnt(s)}</b><span>${s === 'Done' ? 'Done — to approve' : s}</span></button>`).join('')}</div>
+      <div class="glass-card rounded-2xl p-3 space-y-2">
+        <div class="flex flex-wrap items-end gap-2">
+          ${v.tab === 'team' ? `<div><label class="field-label">Sales person</label><select class="input-dark !h-9" data-blank-ok onchange="taskView.person=this.value; renderCurrentModule()"><option value="">All</option>${people.map(s => `<option value="${escapeHtml(s.username)}" ${v.person === s.username ? 'selected' : ''}>${escapeHtml(s.fullName)}</option>`).join('')}</select></div>` : ''}
+          <div><label class="field-label">Head</label><select class="input-dark !h-9" data-blank-ok onchange="taskView.head=this.value; renderCurrentModule()"><option value="">All</option>${TASK_HEADS.map(h => `<option ${v.head === h ? 'selected' : ''}>${h}</option>`).join('')}</select></div>
+          <div><label class="field-label">From</label><input type="date" class="input-dark !h-9" value="${escapeHtml(v.from)}" onchange="taskView.from=this.value; renderCurrentModule()" /></div>
+          <div><label class="field-label">To</label><input type="date" class="input-dark !h-9" value="${escapeHtml(v.to)}" onchange="taskView.to=this.value; renderCurrentModule()" /></div>
+          <div class="flex-1 min-w-[160px]"><label class="field-label">Search</label><input class="input-dark !h-9" placeholder="Task ID, party, ERP ID, city…" value="${escapeHtml(v.q)}" oninput="taskView.q=this.value; clearTimeout(window._tkS); window._tkS=setTimeout(renderCurrentModule, 300)" /></div>
+          <div class="ml-auto flex flex-wrap items-center gap-1.5">${renderExportBar('dailyTasks', 'Daily Tasks')}
+            ${lead ? `<button type="button" class="btn !h-8 text-[11px]" onclick="taskImportOpen()"><i data-lucide="upload" class="w-3.5 h-3.5"></i> Bulk import</button>` : ''}</div>
+        </div>
+        <div class="text-[11px] text-slate-400">${rows.length} task(s). Tap a row to see what happened after the task.</div>
+        <div class="overflow-x-auto"><table class="tbl text-xs"><thead><tr><th>Task ID</th><th>Time stamp</th><th>Sales person</th><th>Party name</th><th>ERP ID</th><th>City</th><th>State</th><th>Broker ERP ID</th><th>Broker name</th><th>Purpose</th><th>Head</th><th>Duration (flexible date)</th><th>Status</th><th></th></tr></thead><tbody>
+        ${rows.slice(0, 400).map(t => taskRowHtml(t, lead)).join('') || '<tr><td colspan="14" class="text-center text-slate-500 py-6">No tasks.</td></tr>'}
+        </tbody></table></div>
+      </div>`;
+  }
+  el.innerHTML = `<div class="space-y-3">
+    <div class="glass-card rounded-2xl p-2 flex flex-wrap gap-1">${tabs.map(t => `<button type="button" class="tab-btn ${v.tab === t[0] ? 'active' : ''}" onclick="taskView.tab='${t[0]}'; taskView.open=''; renderCurrentModule()">${t[1]}${t[0] === 'mine' ? ` <span class="tk-count">${myOpenTasks().length}</span>` : ''}</button>`).join('')}</div>
+    ${body}</div>`;
+  if (v.tab === 'give') taskDrawPicker();
+  if (window.lucide) lucide.createIcons();
+}
+function taskRowHtml(t, lead) {
+  const s = taskStatus(t), open = taskView.open === t.id, me = getCurrentUserObj();
+  const mine = t.username === me.username;
+  const canLead = lead && taskCanLead(t);
+  const actions = [];
+  if (mine && taskIsOpen(t)) actions.push(`<button type="button" class="btn-primary !h-7 !px-2 text-[11px]" onclick="event.stopPropagation(); taskOpenForm(${jsArg(t.id)})">${t.head === 'Visit' ? 'IN visit' : t.head === 'CRM' ? 'CRM entry' : 'Call entry'}</button>`);
+  if (canLead && s === 'Done') actions.push(`<button type="button" class="btn !h-7 !px-2 text-[11px]" style="color:#10b981" onclick="event.stopPropagation(); taskApprove(${jsArg(t.id)}, true)">Approve</button>`);
+  let detail = '';
+  if (open) {
+    const act = taskActivity(t);
+    detail = `<tr class="tk-detail"><td colspan="14"><div class="grid grid-cols-1 lg:grid-cols-2 gap-3 p-1">
+      <div><div class="text-[11px] font-bold text-slate-300 mb-1">What happened after the task</div>
+        ${act.length ? `<div class="space-y-1">${act.map(a => `<div class="tk-act"><b>${escapeHtml(a[1])} ${escapeHtml(a[2] || '')}</b> <span class="text-slate-400">${escapeHtml(a[3] || '')}</span><div>${escapeHtml(a[4] || '')}</div></div>`).join('')}</div>` : '<div class="text-xs text-slate-500">No visit, call or CRM entry for this party yet.</div>'}
+        ${t.actionDetails ? `<pre class="tk-pre">${escapeHtml(t.actionDetails)}</pre>` : ''}
+        <div class="text-[11px] text-slate-400 mt-1">Given by ${escapeHtml(t.assignedByName || t.assignedBy || '')}${t.doneAt ? ' · done ' + escapeHtml(t.doneAt) + ' (' + escapeHtml(t.doneVia) + ' ' + escapeHtml(t.doneRefId || '') + ')' : ''}${t.approvedBy ? ' · ' + escapeHtml(t.approval || '') + ' by ' + escapeHtml(t.approvedBy) + ' ' + escapeHtml(t.approvedAt || '') : ''}${t.remarks ? ' · ' + escapeHtml(t.remarks) : ''}</div></div>
+      <div class="space-y-2" onclick="event.stopPropagation()">
+        ${mine && taskIsOpen(t) ? `<div class="flex gap-2"><input id="tk-note-${escapeHtml(t.id)}" class="input-dark !h-9" placeholder="Done another way? Write what was done" /><button type="button" class="btn !h-9" onclick="taskMarkDone(${jsArg(t.id)})">Mark done</button></div>` : ''}
+        ${canLead ? `<div class="flex flex-wrap gap-2 items-center"><label class="text-[11px] text-slate-400">Complete by</label><input type="date" class="input-dark !h-9 !w-40" value="${escapeHtml(t.dueDate || '')}" onchange="taskSetDue(${jsArg(t.id)}, this.value)" />
+          ${taskIsOpen(t) ? `<button type="button" class="btn !h-9 text-rose-300" onclick="taskCancel(${jsArg(t.id)})">Cancel task</button>` : ''}</div>
+          ${s === 'Done' ? `<div class="flex flex-wrap gap-2"><input id="tk-rem-${escapeHtml(t.id)}" class="input-dark !h-9 flex-1" placeholder="Remark (optional)" /><button type="button" class="btn !h-9" style="color:#10b981" onclick="taskApprove(${jsArg(t.id)}, true)">Approve</button><button type="button" class="btn !h-9 text-rose-300" onclick="taskApprove(${jsArg(t.id)}, false)">Send back</button></div>` : ''}` : ''}
+      </div></div></td></tr>`;
+  }
+  return `<tr class="cursor-pointer ${open ? 'tk-open' : ''}" onclick="taskView.open=taskView.open===${jsArg(t.id)}?'':${jsArg(t.id)}; renderCurrentModule()">
+    <td class="font-mono whitespace-nowrap">${escapeHtml(t.id)}</td><td class="whitespace-nowrap">${escapeHtml(t.timestamp || '')}</td><td class="whitespace-nowrap">${escapeHtml(t.personName)}</td>
+    <td class="font-bold min-w-[140px]">${escapeHtml(t.partyName)}</td><td>${escapeHtml(t.erpId || '')}</td><td>${escapeHtml(t.city || '')}</td><td>${escapeHtml(t.state || '')}</td>
+    <td>${escapeHtml(t.brokerErpId || '')}</td><td>${escapeHtml(t.brokerName || '')}</td><td class="min-w-[120px]">${escapeHtml(t.purpose || '')}</td><td>${escapeHtml(t.head)}</td>
+    <td class="whitespace-nowrap">${escapeHtml(fmtDateIN(t.assignDate))} → <b>${escapeHtml(fmtDateIN(t.dueDate))}</b></td><td>${taskPill(s)}</td><td class="whitespace-nowrap">${actions.join(' ')}</td></tr>${detail}`;
+}
+
+// ---- Bulk import (CSV / Excel): username, partyId or erpId, head, purpose, dueDate ----
+function taskImportOpen() {
+  openModal('Bulk import tasks', `<div class="space-y-3 text-xs">
+    <p class="text-slate-300">Columns: <b>username</b> (or sales person name), <b>partyId</b> or <b>erpId</b>, <b>head</b> (Call / Visit / CRM), <b>purpose</b>, <b>dueDate</b> (YYYY-MM-DD or DD/MM/YYYY; blank = ${TASK_DAYS()} days).</p>
+    <div class="flex flex-wrap gap-2"><button type="button" class="btn" onclick="exportToCSV('Daily_Tasks_template.csv', [{ username: 'rahul_m', partyId: 'PTY-1001', erpId: '', head: 'Call', purpose: 'Payment follow-up', dueDate: '' }])">Download template</button>
+      <label class="btn-primary cursor-pointer">Choose CSV / Excel file<input type="file" accept=".csv,.xlsx" class="hidden" onchange="taskImportFile(this.files[0])" /></label></div>
+    <div id="tk-imp-out"></div></div>`);
+}
+async function taskImportFile(file) {
+  if (!file || !canGiveTasks()) return;
+  const out = document.getElementById('tk-imp-out');
+  let rows = [];
+  try { rows = await readSpreadsheetFile(file); } catch (e) { showToast(e.message || 'Could not read the file.', 'error'); return; }
+  const me = getCurrentUserObj(), errs = [], users = new Set();
+  let made = 0;
+  const g = (r, ...names) => { const k = Object.keys(r).find(x => names.includes(String(x).replace(/[\s_]/g, '').toLowerCase())); return k ? String(r[k]).trim() : ''; };
+  rows.forEach((r, i) => {
+    const un = g(r, 'username', 'user', 'salesperson', 'salespersonname', 'name');
+    const u = (state.salespersons || []).find(s => s.username === un || normStrict(s.fullName) === normStrict(un));
+    const pid = g(r, 'partyid', 'appid'), erp = g(r, 'erpid', 'erpledgercode', 'erp');
+    const p = state.parties.find(x => (pid && x.partyId === pid) || (erp && String(x.erpLedgerCode || x.erpId || '') === erp));
+    let head = g(r, 'head', 'type'); head = TASK_HEADS.find(h => h.toLowerCase() === head.toLowerCase()) || 'Call';
+    let due = g(r, 'duedate', 'due', 'date'); const m = due.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/); if (m) due = `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(due)) due = addDaysISO(getTodayISO(), TASK_DAYS());
+    if (!u) { errs.push(`Row ${i + 2}: user "${un}" not found`); return; }
+    if (!p) { errs.push(`Row ${i + 2}: party "${pid || erp}" not found`); return; }
+    if (!isAdmin() && !canSeePerson(u.fullName)) { errs.push(`Row ${i + 2}: ${u.fullName} is not in your team`); return; }
+    saveTask(taskNew(u, p, head, g(r, 'purpose', 'remarks'), due), null, 'CREATE');
+    users.add(u.username); made++;
+  });
+  users.forEach(un => taskSendNote(un, 'TASK_NEW', {}, `${me.fullName} gave you new task(s). Open "Daily Tasks".`));
+  if (out) out.innerHTML = `<div class="p-3 rounded-xl border border-slate-700"><b>${made}</b> task(s) made.${errs.length ? `<div class="text-rose-300 mt-1">${errs.slice(0, 30).map(escapeHtml).join('<br>')}</div>` : ''}</div>`;
+  showToast(`${made} task(s) imported.`, made ? 'success' : 'warn');
+  if (state.currentModule === 'daily-tasks') setTimeout(renderCurrentModule, 50);
+}
+function parseCsvObjects(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const head = (rows.shift() || []).map(h => h.replace(/^﻿/, '').trim());
+  return rows.filter(r => r.some(x => String(x).trim())).map(r => Object.fromEntries(head.map((h, i) => [h, r[i] || ''])));
+}
+
+// ============================================================================
+// v11.36: DAILY TARGET. Sales person: visits + calls a day; CRM Department: CRM calls a day.
+// Default 5 visits, 5 calls, 10 CRM calls (Admin / leader can change per user). Shown on Home.
+// ============================================================================
+const DAY_TARGET_DEFAULT = { visits: 5, calls: 5, crm: 10 };   // crm is for the CRM Department
+function dayTargetFor(u) {
+  const all = (state.formSettings || {}).dailyTargets || {};
+  const own = (u && all[u.username]) || {};
+  const t = Object.assign({}, DAY_TARGET_DEFAULT, all._default || {}, own);
+  // Sales people: visits + calls. CRM Department: CRM calls. (Admin / leader can set any of them per user.)
+  if (u && normRole(u.role) === 'CRM Department') { if (own.visits === undefined) t.visits = 0; if (own.calls === undefined) t.calls = 0; }
+  else if (own.crm === undefined && !(all._default && all._default.crm !== undefined)) t.crm = 0;
+  return t;
+}
+function dayDone(u, day) {
+  day = day || getTodayISO();
+  const mine = r => normStrict(r.personName) === normStrict(u.fullName) && recDateISO(r) === day;
+  return { visits: (state.inVisits || []).filter(mine), calls: (state.customerCalls || []).filter(mine), crm: (state.crmCalls || []).filter(mine) };
+}
+function dayLeft(t, d) { return Math.max(0, t.visits - d.visits.length) + Math.max(0, t.calls - d.calls.length) + Math.max(0, t.crm - d.crm.length); }
+function dayTargetSet(username, key, val) {
+  if (!(isAdmin() || canGiveTasks())) return;
+  const n = Math.max(0, Math.min(200, parseInt(val, 10) || 0));
+  const all = Object.assign({}, (state.formSettings || {}).dailyTargets || {});
+  all[username] = Object.assign({}, all[username] || {}, { [key]: n });
+  state.formSettings.dailyTargets = all;
+  if (typeof markSettingEdited === 'function') markSettingEdited('formSettings');
+  saveState();
+  if (typeof pushSettingsToServer === 'function') pushSettingsToServer();
+  showToast('Daily target saved.', 'success');
+}
+function dayRing(done, target, label, color) {
+  const pct = target ? Math.min(100, Math.round(done / target * 100)) : 100;
+  return `<div class="dt-ring" style="--p:${pct};--c:${color}"><div class="dt-in"><b>${done}<small>/${target}</small></b><span>${label}</span></div></div>`;
+}
+function dayRings(t, d) {
+  return `<div class="dt-rings">${t.visits ? dayRing(d.visits.length, t.visits, 'Visits', '#0ea5e9') : ''}${t.calls ? dayRing(d.calls.length, t.calls, 'Calls', '#10b981') : ''}${t.crm ? dayRing(d.crm.length, t.crm, 'CRM calls', '#a855f7') : ''}</div>`;
+}
+function dayTargetUser(u) { const r = normRole(u && u.role); return SALES_ROLES.includes(r) || r === 'CRM Department'; }
+function dayTargetCardHtml() {
+  const u = getCurrentUserObj();
+  if (!u || !u.username) return '';
+  const tasks = myOpenTasks();
+  if (!dayTargetUser(u) && !tasks.length) return '';
+  const t = dayTargetFor(u), d = dayDone(u), left = dayLeft(t, d);
+  return `<div class="glass-card home-card dt-card mt-3">
+    ${dayTargetUser(u) ? `<div class="flex items-center gap-2"><div class="fs-title mr-auto">Today's target</div><button type="button" class="btn !h-8 text-[11px]" onclick="navigate('daily-target')">Details</button></div>
+    ${dayRings(t, d)}
+    <div class="text-xs text-center ${left ? 'text-amber-300' : 'text-emerald-300'} font-bold">${left ? `${left} more to finish today's target` : '🎉 Today\'s target complete!'}</div>` : ''}
+    ${tasks.length ? `<button type="button" class="dt-tasks" onclick="taskView.tab='mine'; taskView.status=''; navigate('daily-tasks')"><i data-lucide="list-checks" class="w-4 h-4"></i><span>${tasks.length} task(s) from your leader${tasks.some(x => taskStatus(x) === 'Overdue') ? ' · <b class="text-rose-300">some overdue</b>' : ''}</span><span class="ml-auto">Open →</span></button>` : ''}
+  </div>`;
+}
+let dtDay = '';
+function renderDailyTarget(el) {
+  const me = getCurrentUserObj(), day = dtDay || getTodayISO();
+  const lead = isAdmin() || canGiveTasks();
+  const people = lead ? visibleTeam().filter(s => dayTargetUser(s) && String(s.status || '').toLowerCase() !== 'inactive') : [];
+  const calc = u => { const t = dayTargetFor(u), d = dayDone(u, day); return { u, t, d, left: dayLeft(t, d) }; };
+  const mine = dayTargetUser(me) ? calc(me) : null;
+  const recs = x => [...x.d.visits.map(r => ['Visit', r.inNo, r.partyName, r.timestamp]), ...x.d.calls.map(r => ['Call', r.callNo, r.partyName, r.timestamp]), ...x.d.crm.map(r => ['CRM', r.crmNo, r.partyName, r.timestamp])];
+  el.innerHTML = `<div class="space-y-3">
+    <div class="glass-card rounded-2xl p-3 flex flex-wrap items-end gap-2"><div class="mr-auto"><div class="fs-title">Daily target</div><div class="fs-sub">Default: ${DAY_TARGET_DEFAULT.visits} visits and ${DAY_TARGET_DEFAULT.calls} calls a day; CRM Department: ${DAY_TARGET_DEFAULT.crm} CRM calls.${lead ? ' Change any user\'s target in the table below.' : ''}</div></div>
+      <div><label class="field-label">Day</label><input type="date" class="input-dark !h-9" value="${escapeHtml(day)}" onchange="dtDay=this.value; renderCurrentModule()" /></div>
+      ${renderExportBar('dailyTarget', 'Daily Target')}</div>
+    ${mine ? `<div class="glass-card rounded-2xl p-4">${dayRings(mine.t, mine.d)}
+      <div class="text-sm text-center font-bold ${mine.left ? 'text-amber-300' : 'text-emerald-300'}">${mine.left ? `${mine.left} pending` : 'Target complete'}</div>
+      <div class="mt-3 space-y-1">${recs(mine).map(r => `<div class="tk-act"><b>${r[0]} ${escapeHtml(r[1] || '')}</b> ${escapeHtml(r[2] || '')} <span class="text-slate-400">${escapeHtml(r[3] || '')}</span></div>`).join('') || '<div class="text-xs text-slate-500 text-center">Nothing done yet on this day.</div>'}</div></div>` : ''}
+    ${lead ? `<div class="glass-card rounded-2xl p-3"><div class="overflow-x-auto"><table class="tbl text-xs"><thead><tr><th>Sales person</th><th>Role</th><th>Visits</th><th>Calls</th><th>CRM calls</th><th>Pending</th><th>Target: visits / calls / CRM</th></tr></thead><tbody>
+      ${people.map(calc).sort((a, b) => b.left - a.left).map(x => `<tr><td class="font-bold">${escapeHtml(x.u.fullName)}</td><td>${escapeHtml(normRole(x.u.role))}</td>
+        <td>${x.d.visits.length} / ${x.t.visits}</td><td>${x.d.calls.length} / ${x.t.calls}</td><td>${x.d.crm.length} / ${x.t.crm}</td><td>${x.left ? `<b class="text-amber-300">${x.left}</b>` : '<span class="text-emerald-300">Done</span>'}</td>
+        <td class="whitespace-nowrap">${['visits', 'calls', 'crm'].map(k => `<input type="number" min="0" max="200" class="input-dark !h-8 !w-16 inline-block" value="${x.t[k]}" onchange="dayTargetSet(${jsArg(x.u.username)}, '${k}', this.value)" />`).join(' ')}</td></tr>`).join('') || '<tr><td colspan="7" class="text-center text-slate-500 py-6">No sales people.</td></tr>'}
+      </tbody></table></div></div>` : ''}
+  </div>`;
+}
+function dayTargetRows() {
+  const day = dtDay || getTodayISO();
+  const people = (isAdmin() || canGiveTasks()) ? visibleTeam().filter(dayTargetUser) : [getCurrentUserObj()];
+  return people.map(u => { const t = dayTargetFor(u), d = dayDone(u, day); return { Day: fmtDateIN(day), 'Sales person': u.fullName, Role: normRole(u.role), Visits: d.visits.length, 'Visit target': t.visits, Calls: d.calls.length, 'Call target': t.calls, 'CRM calls': d.crm.length, 'CRM target': t.crm, Pending: dayLeft(t, d) }; });
+}
+
+// ============================================================================
+// v11.36: SERVER QR CODE. Admin shows one QR that holds the Cloud server URL + API key (the Device code).
+// Another phone scans it on the login screen → connected. QR maker is built in (no download).
+// ============================================================================
+const QR_ECC = { L: [[-1, 7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24, 28, 30, 28, 28, 28, 28, 30, 30, 26, 28, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+  [-1, 1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6, 6, 6, 7, 8, 8, 9, 9, 10, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 19, 20, 21, 22, 24, 25], 1],
+  M: [[-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28],
+  [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49], 0] };
+function qrMake(text, ecl) {
+  const E = QR_ECC[ecl || 'M'];
+  const data = Array.from(new TextEncoder().encode(String(text)));
+  const rawModules = v => { let r = (16 * v + 128) * v + 64; if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; } return r; };
+  const dataCap = v => Math.floor(rawModules(v) / 8) - E[0][v] * E[1][v];
+  let ver = 1;
+  for (; ver <= 40; ver++) { const bits = 4 + (ver < 10 ? 8 : 16) + data.length * 8; if (bits <= dataCap(ver) * 8) break; }
+  if (ver > 40) throw new Error('Text too long for a QR code');
+  // bit stream
+  const bb = [];
+  const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bb.push((val >>> i) & 1); };
+  put(4, 4); put(data.length, ver < 10 ? 8 : 16); data.forEach(b => put(b, 8));
+  const capBits = dataCap(ver) * 8;
+  put(0, Math.min(4, capBits - bb.length));
+  put(0, (8 - bb.length % 8) % 8);
+  for (let pad = 0xEC; bb.length < capBits; pad ^= 0xEC ^ 0x11) put(pad, 8);
+  const cw = []; for (let i = 0; i < bb.length; i += 8) { let b = 0; for (let j = 0; j < 8; j++) b = (b << 1) | bb[i + j]; cw.push(b); }
+  // Reed-Solomon
+  const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z & 255; };
+  const eccLen = E[0][ver], nBlocks = E[1][ver];
+  const div = new Array(eccLen).fill(0); div[eccLen - 1] = 1;
+  for (let i = 0, root = 1; i < eccLen; i++) { for (let j = 0; j < eccLen; j++) { div[j] = mul(div[j], root); if (j + 1 < eccLen) div[j] ^= div[j + 1]; } root = mul(root, 2); }
+  const rem = d => { const r = new Array(eccLen).fill(0); d.forEach(b => { const f = b ^ r.shift(); r.push(0); for (let i = 0; i < eccLen; i++) r[i] ^= mul(div[i], f); }); return r; };
+  const raw = Math.floor(rawModules(ver) / 8), nShort = nBlocks - raw % nBlocks, shortLen = Math.floor(raw / nBlocks);
+  const blocks = [];
+  for (let i = 0, k = 0; i < nBlocks; i++) {
+    const d = cw.slice(k, k + shortLen - eccLen + (i < nShort ? 0 : 1)); k += d.length;
+    const e = rem(d); if (i < nShort) d.push(0); blocks.push(d.concat(e));
+  }
+  const all = [];
+  for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - eccLen || j >= nShort) all.push(b[i]); });
+  // matrix
+  const size = ver * 4 + 17;
+  const M = Array.from({ length: size }, () => new Array(size).fill(false));
+  const F = Array.from({ length: size }, () => new Array(size).fill(false));
+  const setF = (x, y, dark) => { M[y][x] = dark; F[y][x] = true; };
+  for (let i = 0; i < size; i++) { setF(6, i, i % 2 === 0); setF(i, 6, i % 2 === 0); }
+  const finder = (cx, cy) => { for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) { const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy; if (x >= 0 && x < size && y >= 0 && y < size) setF(x, y, d !== 2 && d !== 4); } };
+  finder(3, 3); finder(size - 4, 3); finder(3, size - 4);
+  const align = [];
+  if (ver > 1) { const n = Math.floor(ver / 7) + 2, step = ver === 32 ? 26 : Math.ceil((ver * 4 + 4) / (n * 2 - 2)) * 2; align.push(6); for (let pos = ver * 4 + 10; align.length < n; pos -= step) align.splice(1, 0, pos); }
+  align.forEach((ax, i) => align.forEach((ay, j) => {
+    if ((i === 0 && j === 0) || (i === 0 && j === align.length - 1) || (i === align.length - 1 && j === 0)) return;
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setF(ax + dx, ay + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+  }));
+  const fmt = mask => {
+    const d = (E[2] << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >>> 9) * 0x537);
+    const bits = ((d << 10) | r) ^ 0x5412, g = i => ((bits >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) setF(8, i, g(i));
+    setF(8, 7, g(6)); setF(8, 8, g(7)); setF(7, 8, g(8));
+    for (let i = 9; i < 15; i++) setF(14 - i, 8, g(i));
+    for (let i = 0; i < 8; i++) setF(size - 1 - i, 8, g(i));
+    for (let i = 8; i < 15; i++) setF(8, size - 15 + i, g(i));
+    setF(8, size - 8, true);
+  };
+  fmt(0);
+  if (ver >= 7) {
+    let r = ver; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >>> 11) * 0x1F25);
+    const bits = (ver << 12) | r;
+    for (let i = 0; i < 18; i++) { const b = ((bits >>> i) & 1) === 1, a = size - 11 + i % 3, c = Math.floor(i / 3); setF(a, c, b); setF(c, a, b); }
+  }
+  // data
+  let bi = 0;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) {
+      const x = right - j, up = ((right + 1) & 2) === 0, y = up ? size - 1 - v : v;
+      if (!F[y][x] && bi < all.length * 8) { M[y][x] = ((all[bi >>> 3] >>> (7 - (bi & 7))) & 1) === 1; bi++; }
+    }
+  }
+  const maskFn = [(x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+    (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+    (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+  const applyMask = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!F[y][x] && maskFn[m](x, y)) M[y][x] = !M[y][x]; };
+  const penalty = () => {
+    let p = 0, dark = 0;
+    for (let y = 0; y < size; y++) {
+      let rc = 1, cc = 1;
+      for (let x = 0; x < size; x++) {
+        if (M[y][x]) dark++;
+        if (x > 0) { if (M[y][x] === M[y][x - 1]) { rc++; if (rc === 5) p += 3; else if (rc > 5) p++; } else rc = 1; }
+        if (x > 0) { if (M[x][y] === M[x - 1][y]) { cc++; if (cc === 5) p += 3; else if (cc > 5) p++; } else cc = 1; }
+        if (x > 0 && y > 0 && M[y][x] === M[y][x - 1] && M[y][x] === M[y - 1][x] && M[y][x] === M[y - 1][x - 1]) p += 3;
+      }
+    }
+    const total = size * size, k = Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1;
+    return p + Math.max(0, k) * 10;
+  };
+  let best = 0, bestP = Infinity;
+  for (let m = 0; m < 8; m++) { applyMask(m); fmt(m); const p = penalty(); if (p < bestP) { bestP = p; best = m; } applyMask(m); }
+  applyMask(best); fmt(best);
+  return M;
+}
+function qrSvg(text, px) {
+  const M = qrMake(text, 'M'), n = M.length, q = 4, s = n + q * 2;
+  let d = '';
+  M.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x + q} ${y + q}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${s} ${s}" width="${px || 260}" height="${px || 260}" shape-rendering="crispEdges"><rect width="${s}" height="${s}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+// ---- Show the Server QR (Admin) ----
+function showServerQr() {
+  if (!isCloud()) { showToast('Connect the Cloud server first.', 'warn'); return; }
+  if (!isAdmin()) { showToast('Only Admin can show the server QR.', 'error'); return; }
+  const code = makeDeviceCode();
+  let svg = '';
+  try { svg = qrSvg(code, 280); } catch (e) { showToast('Could not make the QR: ' + e.message, 'error'); return; }
+  openModal('Server QR code', `<div class="space-y-3 text-center">
+    <p class="text-xs text-slate-300">On the other phone: open the app → login screen → <b>Server</b> → <b>Scan QR</b>. The Cloud server URL and API key are filled in at once. Then the user signs in with their own username + PIN.</p>
+    <div class="qr-frame">${svg}</div>
+    <div class="flex flex-wrap justify-center gap-2">
+      <button type="button" class="btn" onclick="qrDownload()"><i data-lucide="download" class="w-4 h-4"></i> Save as image</button>
+      <button type="button" class="btn" onclick="navigator.clipboard && navigator.clipboard.writeText(${jsArg(code)}).then(() => showToast('Device code copied','success'))">Copy code</button>
+      <button type="button" class="btn" onclick="window.print()">Print</button></div>
+    <p class="text-[10px] text-amber-300">The QR holds the API key (no PIN). Show it only to your own staff. If it leaks, change the API key and make a new QR.</p></div>`);
+  window._qrSvg = svg;
+  if (window.lucide) lucide.createIcons();
+}
+function qrDownload() {
+  const svg = window._qrSvg; if (!svg) return;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = c.height = 800;
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, 0, 0, 800, 800);
+    c.toBlob(b => { if (b) saveBlob(b, 'Ambika_Server_QR.png'); }, 'image/png');
+  };
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+// ---- Scan the Server QR (login screen) ----
+function qrApplyText(txt) {
+  const raw = String(txt || '').trim();
+  try {
+    if (/^AMB1:/.test(raw)) {
+      const obj = JSON.parse(decodeURIComponent(escape(atob(raw.replace(/^AMB1:/, '')))));
+      if (!obj.u || !obj.k) throw new Error('bad');
+      const u = document.getElementById('login-conn-url'), k = document.getElementById('login-conn-key');
+      if (u) u.value = obj.u; if (k) k.value = obj.k;
+      document.getElementById('device-connect-box')?.classList.remove('hidden');
+      qrScanStop();
+      showToast('QR read. Connecting…', 'success');
+      applyConnection(obj.u, obj.k, obj.f || '');
+      return true;
+    }
+  } catch (e) { /* not ours */ }
+  showToast('This is not an Ambika server QR.', 'error');
+  return false;
+}
+let _qrStream = null, _qrTimer = null;
+function qrScanStop() {
+  clearInterval(_qrTimer); _qrTimer = null;
+  if (_qrStream) { _qrStream.getTracks().forEach(t => t.stop()); _qrStream = null; }
+  const b = document.getElementById('qr-scan-box'); if (b) b.remove();
+}
+async function qrScanStart() {
+  const hasBD = 'BarcodeDetector' in window;
+  const box = document.createElement('div');
+  box.id = 'qr-scan-box'; box.className = 'qr-scan';
+  box.innerHTML = `<div class="qr-scan-card"><div class="flex items-center"><b class="mr-auto">Scan server QR</b><button type="button" class="btn !h-8" onclick="qrScanStop()">Close</button></div>
+    <div class="qr-view"><video id="qr-video" playsinline muted></video><div class="qr-aim"><span></span></div></div>
+    <div id="qr-msg" class="text-[11px] text-slate-400 text-center">${hasBD ? 'Point the camera at the QR on the Admin\'s screen.' : 'This phone cannot read QR codes in the app. Use the phone camera to read the QR, copy the text, and paste it in "Device code".'}</div>
+    <div class="flex flex-wrap justify-center gap-2"><label class="btn cursor-pointer">Photo of QR<input type="file" accept="image/*" capture="environment" class="hidden" onchange="qrFromPhoto(this.files[0])" /></label>
+      <button type="button" class="btn" onclick="qrPaste()">Paste code</button></div></div>`;
+  document.body.appendChild(box);
+  if (!hasBD || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  try {
+    const det = new BarcodeDetector({ formats: ['qr_code'] });
+    _qrStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    const v = document.getElementById('qr-video'); if (!v) { qrScanStop(); return; }
+    v.srcObject = _qrStream; await v.play();
+    _qrTimer = setInterval(async () => {
+      try { const r = await det.detect(v); if (r && r[0] && r[0].rawValue) { clearInterval(_qrTimer); qrApplyText(r[0].rawValue); } } catch (_) {}
+    }, 350);
+  } catch (e) {
+    const m = document.getElementById('qr-msg'); if (m) m.textContent = 'Camera not available here — use "Photo of QR" or "Paste code".';
+  }
+}
+async function qrFromPhoto(file) {
+  if (!file) return;
+  if (!('BarcodeDetector' in window)) { showToast('This phone cannot read QR codes in the app. Paste the code instead.', 'warn'); return; }
+  try {
+    const bmp = await createImageBitmap(file);
+    const r = await new BarcodeDetector({ formats: ['qr_code'] }).detect(bmp);
+    if (r && r[0]) qrApplyText(r[0].rawValue); else showToast('No QR found in the photo. Try again closer.', 'warn');
+  } catch (e) { showToast('Could not read the photo.', 'error'); }
+}
+async function qrPaste() {
+  let txt = '';
+  try { txt = await navigator.clipboard.readText(); } catch (_) {}
+  if (!txt) txt = prompt('Paste the Device code (AMB1:…)') || '';
+  if (txt) qrApplyText(txt);
+}
+
+// ============================================================================
+// v11.36: TAP GUARD. When the app is busy (a big page is being drawn), taps wait in a line and then
+// all run together, which feels like a hang. Taps that waited too long are dropped and "Please wait…"
+// is shown. The same button pressed twice quickly runs once. A form cannot be sent twice in a row.
+// ============================================================================
+(function tapGuard() {
+  const LATE_MS = 350, SAME_MS = 650;
+  let lastEl = null, lastAt = 0, busyUntil = 0, pwEl = null, pwT = null, recent = [];
+  function pleaseWait(msg) {
+    if (!pwEl) {
+      pwEl = document.createElement('div'); pwEl.id = 'please-wait';
+      pwEl.innerHTML = '<span class="pw-spin"></span><span class="pw-t"></span>';
+      document.body.appendChild(pwEl);
+    }
+    pwEl.querySelector('.pw-t').textContent = msg || 'Please wait…';
+    pwEl.classList.add('on');
+    clearTimeout(pwT); pwT = setTimeout(() => pwEl.classList.remove('on'), 1100);
+  }
+  window.pleaseWait = pleaseWait;
+  const TAP = 'button, a[onclick], [onclick], .nav-item, .mnav-btn, [role="button"], summary, label[for]';
+  function guard(e) {
+    const el = e.target && e.target.closest ? e.target.closest(TAP) : null;
+    if (!el || el.closest('#please-wait')) return;
+    // Text boxes, drop-down search and sliders are never blocked.
+    if (e.target.closest('input, textarea, select, .ss-panel')) return;
+    const now = performance.now();
+    const waited = now - (e.timeStamp || now);
+    recent = recent.filter(x => now - x < 1500); recent.push(now);
+    let block = false;
+    if (waited > LATE_MS || now < busyUntil) block = true;                 // tapped while the app was busy
+    else if (el === lastEl && now - lastAt < SAME_MS && !el.closest('.qty-step, [data-repeat], .ss-panel') && !/^stepInput|^qtyStep|^calc|^toggle/.test(el.getAttribute('onclick') || '')) block = true;   // double tap on the same button
+    else if (recent.length > 8) { block = true; busyUntil = now + 600; }     // tapping very fast everywhere
+    if (block) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      pleaseWait();
+      return;
+    }
+    lastEl = el; lastAt = now;
+    // After this tap runs: if it kept the app busy, drop taps that pile up behind it.
+    setTimeout(() => { const lag = performance.now() - now; if (lag > 250) busyUntil = performance.now() + 250; }, 0);
+  }
+  document.addEventListener('click', guard, true);
+  // A form that is being sent is not sent again.
+  document.addEventListener('submit', e => {
+    const f = e.target, now = performance.now();
+    if (f._sentAt && now - f._sentAt < 1500) { e.preventDefault(); e.stopImmediatePropagation(); pleaseWait('Saving… please wait'); return; }
+    f._sentAt = now;
+  }, true);
+})();
+
 // ---- WhatsApp templates (Settings → WhatsApp Templates) ----
 const WA_KINDS = [
   ['in', 'IN visit', '*IN visit* {inNo}\nParty: {partyName}, {city}\nTime: {timestamp}\nLocation: {mapLink}\n— {me}, {company}',
@@ -6826,8 +7867,29 @@ const WA_KINDS = [
   ['cc', 'Customer call', '*Call summary* {callNo}\nParty: {partyName}\nTime: {timestamp} ({callTime} min)\nCustomer: {customerComments}\nOur note: {salesPersonComments}\n— {me}, {company}',
     ['callNo', 'partyName', 'timestamp', 'callTime', 'customerComments', 'salesPersonComments', 'personName', 'me', 'company']],
   ['crm', 'CRM follow-up', '*Follow-up* {crmNo}\nParty: {partyName}\nPurpose: {purpose}\nOutcome: {outcome}\nNext follow-up: {nextFollowUp}\nRemarks: {remarks}\n— {me}, {company}',
-    ['crmNo', 'partyName', 'purpose', 'outcome', 'nextFollowUp', 'remarks', 'mobile', 'personName', 'me', 'company']]
+    ['crmNo', 'partyName', 'purpose', 'outcome', 'nextFollowUp', 'remarks', 'mobile', 'personName', 'me', 'company']],
+  // v11.36: more forms
+  ['tour', 'Tour Plan', '📍 *Tour Plan*\nSalesperson: {personName}\nDates: {startDateIN} to {endDateIN}\nState: {state}\nCity: {cities}\nNotes: {notes}\nStatus: {status}\n— {company}',
+    ['personName', 'startDateIN', 'endDateIN', 'state', 'cities', 'notes', 'status', 'me', 'company']],
+  ['exp', 'TA/DA bill', '*TA/DA bill* {expNo}\nName: {personName}\nAmount: ₹{amount}\nDates: {fromDate} to {toDate}\nStatus: {status}\n— {company}',
+    ['expNo', 'personName', 'amount', 'fromDate', 'toDate', 'status', 'me', 'company']],
+  ['task', 'Daily task', '*Task* {taskId}\nParty: {partyName} ({erpId}), {city}\nDo: {head} — {purpose}\nBy: {dueDateIN}\nGiven by: {assignedByName}\nStatus: {status}\n— {company}',
+    ['taskId', 'partyName', 'erpId', 'city', 'state', 'head', 'purpose', 'dueDateIN', 'assignedByName', 'status', 'personName', 'me', 'company']]
 ];
+const WA_SRC = { in: 'inVisits', out: 'outVisits', cc: 'customerCalls', crm: 'crmCalls', tour: 'tours', exp: 'expenses', task: 'dailyTasks' };
+const WA_SKIP = /^(payload|customFieldsJson|customFields|pinHash|pinSalt|__.*|_.*)$/;
+// Every field the template can use: the form's own fields, its extra (custom) fields, the party's details and {allFields}.
+function waFieldList(kind) {
+  const k = WA_KINDS.find(x => x[0] === kind) || [0, 0, 0, []];
+  const set = new Set(k[3]);
+  (state[WA_SRC[kind]] || []).slice(0, 30).forEach(r => {
+    Object.keys(r || {}).forEach(f => { if (!WA_SKIP.test(f)) set.add(f); });
+    Object.keys((r && r.customFields) || {}).forEach(f => set.add(f));
+  });
+  ['erpId', 'partyMobile', 'partyCity', 'partyState', 'partyArea', 'partyBroker', 'partySegment', 'partyType', 'allFields'].forEach(f => set.add(f));
+  return [...set];
+}
+function waLabel(f) { return String(f).replace(/IN$/, '').replace(/([a-z0-9])([A-Z])/g, '$1 $2').replace(/^./, c => c.toUpperCase()); }
 function waTemplate(kind) {
   const k = WA_KINDS.find(x => x[0] === kind);
   const t = ((state.formSettings || {}).waTemplates || {})[kind];
@@ -6843,14 +7905,22 @@ function waFill(tpl, data) {
   }).filter(l => l !== null).join('\n');
 }
 function waDataFor(kind, r) {
-  const d = Object.assign({}, r, { me: myName(), company: branding().name });
+  const d = Object.assign({}, (r && r.customFields) || {}, r, { me: myName(), company: branding().name });
+  const p = r && r.partyId ? (state.parties || []).find(x => x.partyId === r.partyId) : null;
+  if (p) Object.assign(d, { erpId: d.erpId || p.erpId || p.erpPartyId || '', partyMobile: p.mobile || '', partyCity: p.city || '', partyState: p.state || '', partyArea: p.area || '',
+    partyBroker: p.brokerName || '', partySegment: p.segment || '', partyType: p.partyType || '' });
+  if (d.city === undefined && p) d.city = p.city;
+  ['startDate', 'endDate', 'dueDate', 'date'].forEach(f => { if (d[f]) d[f + 'IN'] = fmtDateIN(d[f]); });
+  // {allFields}: every filled field, one per line
+  d.allFields = Object.keys(d).filter(f => !WA_SKIP.test(f) && !/(IN|Iso)$/.test(f) && !['me', 'company', 'allFields', 'lat', 'lng', 'id', 'username', 'assignedBy', 'updatedAt', 'gpsAccuracy', 'gpsSource', 'geoStatus'].includes(f) && d[f] !== '' && d[f] !== null && d[f] !== undefined && typeof d[f] !== 'object')
+    .map(f => `${waLabel(f)}: ${d[f]}`).join('\n');
   if (kind === 'in') d.mapLink = r.lat ? `https://maps.google.com/?q=${r.lat},${r.lng}` : '';
   if (kind === 'out') d.order = r.orderStatus === 'YES' ? `YES — ${r.itemType || ''} ${r.qty || ''}`.trim() : 'No';
   if (kind === 'crm') d.nextFollowUp = r.nextFollowUpDate ? fmtDateIN(r.nextFollowUpDate) : '';
   return d;
 }
 function waSampleRecord(kind) {
-  const src = { in: state.inVisits, out: state.outVisits, cc: state.customerCalls, crm: state.crmCalls }[kind] || [];
+  const src = state[WA_SRC[kind]] || [];
   return src[0] || null;
 }
 function setWaTemplate(kind, text) {
@@ -6883,7 +7953,8 @@ function renderWaTemplatesTab(panel) {
         ${ad ? `<button type="button" class="btn !h-8 text-[11px]" onclick="resetWaTemplate('${k[0]}')">Reset to original</button>` : ''}</div>
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
         <div><textarea id="wat-${k[0]}" class="input-dark font-mono text-xs" rows="8" ${ad ? '' : 'disabled'} oninput="waPreview('${k[0]}')" onchange="setWaTemplate('${k[0]}', this.value); showToast('Template saved.', 'success');">${escapeHtml(waTemplate(k[0]))}</textarea>
-          <div class="flex flex-wrap gap-1 mt-1">${k[3].map(f => `<button type="button" class="chip !h-6 text-[10px]" ${ad ? '' : 'disabled'} onclick="const t=document.getElementById('wat-${k[0]}'); const a=t.selectionStart||t.value.length; t.value=t.value.slice(0,a)+'{${f}}'+t.value.slice(a); t.focus(); waPreview('${k[0]}'); setWaTemplate('${k[0]}', t.value);">{${f}}</button>`).join('')}</div></div>
+          <div class="text-[10px] text-slate-500 mt-1">Tap a field to add it. {allFields} = every filled field of the form.</div>
+          <div class="flex flex-wrap gap-1 mt-1 max-h-40 overflow-y-auto">${waFieldList(k[0]).map(f => `<button type="button" class="chip !h-6 text-[10px]" ${ad ? '' : 'disabled'} onclick="const t=document.getElementById('wat-${k[0]}'); const a=t.selectionStart||t.value.length; t.value=t.value.slice(0,a)+'{${f}}'+t.value.slice(a); t.focus(); waPreview('${k[0]}'); setWaTemplate('${k[0]}', t.value);">{${f}}</button>`).join('')}</div></div>
         <div><div class="text-[11px] text-slate-400 mb-1">Preview (latest entry)</div><pre id="wap-${k[0]}" class="p-3 rounded-xl bg-slate-900 border border-slate-800 text-xs whitespace-pre-wrap" style="min-height:9rem"></pre></div>
       </div></div>`).join('')}
   </div>`;
@@ -6897,6 +7968,9 @@ function renderWaTemplatesTab(panel) {
 // (form values, required check and change handlers keep working); the panel only sets its value.
 // ============================================================================
 const SS_MIN = 12;
+// v11.36: every drop-down uses the app's own list (no plain phone dialog). The search box shows from 8 options.
+const SS_SEARCH_MIN = 8;
+function ssAll() { try { return navLook().dd !== 'native'; } catch (_) { return true; } }
 function ssBottomGap() {
   const nav = document.getElementById('mobile-nav');
   const r = nav && nav.offsetParent !== null ? nav.getBoundingClientRect() : null;
@@ -6939,7 +8013,9 @@ function ssClose() {
 }
 function ssLabel(sel) {
   const o = sel.options[sel.selectedIndex];
-  return o && o.value !== '' ? o.text : (sel.dataset.ssPh || 'Search & select…');
+  if (o && o.value !== '') return o.text;
+  if (o && o.text.trim() && !o.hidden) return o.text;          // "All", "— Select —"
+  return sel.dataset.ssPh || (sel.options.length >= SS_MIN ? 'Search & select…' : 'Select…');
 }
 function ssRefresh(sel) {
   const box = sel._ssBox; if (!box) return;
@@ -6957,7 +8033,9 @@ function ssOpenFor(sel) {
   const box = sel._ssBox;
   const panel = document.createElement('div');
   panel.className = 'ss-panel';
-  panel.innerHTML = `<input type="search" class="ss-q" placeholder="Type name, broker or city…" autocomplete="off" /><div class="ss-list"></div>`;
+  const few = sel.options.length < SS_SEARCH_MIN;
+  panel.innerHTML = `<input type="search" class="ss-q${few ? ' ss-q-off' : ''}" placeholder="${/party/i.test(sel.id) ? 'Type name, broker or city…' : 'Search…'}" autocomplete="off" /><div class="ss-list"></div>`;
+  if (few) panel.classList.add('ss-few');
   document.body.appendChild(panel);
   ssPlace(panel, box, 260);
   box.classList.add('ss-on');
@@ -6967,7 +8045,7 @@ function ssOpenFor(sel) {
   const draw = () => {
     const words = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const hit = opts.filter(o => !words.length || words.every(w => ssSearchText(sel, o).includes(w)));
-    list.innerHTML = hit.slice(0, 300).map(o => `<button type="button" class="ss-item ${o.value === sel.value ? 'ss-cur' : ''}" data-v="${escapeHtml(o.value)}">${escapeHtml(o.text)}</button>`).join('')
+    list.innerHTML = hit.slice(0, 300).map((o, i) => `<button type="button" class="ss-item ${o.value === sel.value ? 'ss-cur' : ''}" style="--i:${Math.min(i, 12)}" data-v="${escapeHtml(o.value)}"><span class="ss-it">${escapeHtml(o.text)}</span><span class="ss-tick">✓</span></button>`).join('')
       + (hit.length > 300 ? `<div class="ss-more">${hit.length - 300} more — type to narrow</div>` : '')
       + (!hit.length ? '<div class="ss-more">No match</div>' : '');
   };
@@ -6985,11 +8063,14 @@ function ssOpenFor(sel) {
     sel.dispatchEvent(new Event('change', { bubbles: true }));
     ssRefresh(sel);
   });
-  setTimeout(() => q.focus(), 30);
+  // Small lists: no keyboard popping up on phones.
+  if (!few) setTimeout(() => q.focus(), 30);
+  else setTimeout(() => { const c = list.querySelector('.ss-cur') || list.querySelector('.ss-item'); if (c) c.focus({ preventScroll: true }); }, 30);
 }
 function ssEnhance(sel) {
   if (sel._ssBox || sel.multiple || sel.dataset.noSearch !== undefined) return;
-  if (sel.options.length < SS_MIN) return;
+  if (sel.options.length < (ssAll() ? 2 : SS_MIN)) return;
+  if (sel.closest('#login-screen') && sel.options.length < SS_MIN) return;
   if (sel.classList.contains('hidden') || sel.style.display === 'none' || sel.closest('.ss-panel')) return;
   const box = document.createElement('div');
   box.className = 'ss-box ' + sel.className.replace(/\bhidden\b/g, '');
@@ -8668,7 +9749,68 @@ function setToggle(hiddenId, val, btn) {
 
 function stepInput(id, delta) {
   const el = document.getElementById(id);
-  if (el) el.value = Math.max(el.min !== '' ? Number(el.min) || 0 : 0, (parseInt(el.value, 10) || 0) + delta);
+  if (!el) return;
+  el.value = Math.max(el.min !== '' ? Number(el.min) || 0 : 0, (parseInt(el.value, 10) || 0) + delta);
+  el.classList.remove('qty-bump'); void el.offsetWidth; el.classList.add('qty-bump');
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+}
+// ============================================================================
+// v11.36: CONTROLS like the "UI LAB" videos (Settings → Bottom Bar, Login & Animation → Controls style).
+// Quantity: tactile − / + and quick presets. Upload: drop zone with file name, size and photo preview.
+// ============================================================================
+function ctlEnhance(root) {
+  const nl = navLook();
+  root = root || document;
+  if (nl.qty !== 'classic') root.querySelectorAll('button[onclick^="stepInput("]').forEach(b => {
+    const box = b.parentElement;
+    if (!box || box.classList.contains('qty-tactile')) return;
+    const m = /stepInput\('([^']+)'/.exec(b.getAttribute('onclick') || ''); if (!m) return;
+    const inp = document.getElementById(m[1]); if (!inp) return;
+    box.classList.add('qty-tactile');
+    const step = Math.abs(parseInt((/,\s*(-?\d+)/.exec(b.getAttribute('onclick')) || [])[1], 10)) || 1;
+    const pre = [1, 2, 5, 10].map(x => x * step * (step >= 10 ? 1 : 10)).filter((x, i, a) => a.indexOf(x) === i);
+    const row = document.createElement('div'); row.className = 'qty-presets';
+    row.innerHTML = pre.map(v => `<button type="button" data-v="${v}">${v}</button>`).join('') + '<button type="button" data-v="0" class="qty-clear">Clear</button>';
+    row.addEventListener('click', e => {
+      const x = e.target.closest('button'); if (!x) return;
+      inp.value = x.dataset.v === '0' ? '' : x.dataset.v;
+      row.querySelectorAll('button').forEach(y => y.classList.toggle('on', y === x && x.dataset.v !== '0'));
+      inp.classList.remove('qty-bump'); void inp.offsetWidth; inp.classList.add('qty-bump');
+      inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    box.insertAdjacentElement('afterend', row);
+  });
+  if (nl.up !== 'plain') root.querySelectorAll('input[type="file"]').forEach(inp => {
+    if (inp._upBox || inp.classList.contains('hidden') || inp.closest('label') || inp.closest('.qr-scan') || inp.disabled) return;
+    const img = /image/.test(inp.accept || ''), aud = /audio/.test(inp.accept || '');
+    const zone = document.createElement('div'); zone.className = 'up-zone'; zone.tabIndex = 0;
+    const hint = aud ? 'Audio: mp3, m4a, wav … up to 25 MB' : img ? 'Photo: JPG or PNG' : (inp.accept || 'Any file');
+    zone.innerHTML = `<div class="up-cloud"><i data-lucide="${aud ? 'mic' : img ? 'image-up' : 'upload-cloud'}"></i></div>
+      <div class="up-t"><b>Tap to choose</b> <span>or drag & drop here</span></div><div class="up-h">${escapeHtml(hint)}</div><div class="up-file"></div>`;
+    inp.classList.add('up-native');
+    inp.insertAdjacentElement('afterend', zone);
+    inp._upBox = zone;
+    zone.addEventListener('click', e => { if (!e.target.closest('.up-x')) inp.click(); });
+    zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inp.click(); } });
+    ['dragenter', 'dragover'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.add('up-over'); }));
+    ['dragleave', 'drop'].forEach(ev => zone.addEventListener(ev, e => { e.preventDefault(); zone.classList.remove('up-over'); }));
+    zone.addEventListener('drop', e => {
+      const f = e.dataTransfer && e.dataTransfer.files; if (!f || !f.length) return;
+      try { const dt = new DataTransfer(); dt.items.add(f[0]); inp.files = dt.files; inp.dispatchEvent(new Event('change', { bubbles: true })); } catch (_) {}
+    });
+    const show = () => {
+      const f = inp.files && inp.files[0], out = zone.querySelector('.up-file');
+      zone.classList.toggle('up-has', !!f);
+      if (!f) { out.innerHTML = ''; return; }
+      const kb = f.size > 1048576 ? (f.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(f.size / 1024)) + ' KB';
+      out.innerHTML = `<span class="up-thumb">${/^image\//.test(f.type) ? `<img src="${URL.createObjectURL(f)}" alt="" />` : '<i data-lucide="file-check"></i>'}</span><span class="up-n"><b>${escapeHtml(f.name)}</b><small>${kb} · ready</small></span><span class="up-bar"><span></span></span><button type="button" class="up-x" aria-label="Remove">×</button>`;
+      out.querySelector('.up-x').addEventListener('click', e => { e.stopPropagation(); inp.value = ''; inp.dispatchEvent(new Event('change', { bubbles: true })); });
+      if (window.lucide) lucide.createIcons();
+    };
+    inp.addEventListener('change', show);
+    show();
+  });
+  if (window.lucide) lucide.createIcons();
 }
 
 function autofillOutFromIn() {
@@ -8963,8 +10105,39 @@ function audioPicked(input, idKey, partySel, personSel, outId) {
   if (out) out.innerHTML = `Will be saved as <b class="font-mono break-all">${escapeHtml(recordingFileName(peekId(idKey), p ? p.partyName : 'PARTY', f.name, who))}</b> <span class="text-slate-500">(time = when you save)</span>`;
 }
 function audioPlayerHtml(r) {
-  if (r.recordingUrl) return `<div class="mt-0.5"><a href="${escapeHtml(r.recordingUrl)}" target="_blank" rel="noopener" class="text-[10px] text-cyan-400 underline" title="${escapeHtml(r.recordingName || '')}">▶ Audio</a></div>`;
+  if (r.recordingUrl) return `<div class="mt-0.5"><button type="button" class="aud-btn" onclick="event.stopPropagation(); playRecording(${jsArg(r.recordingUrl)}, ${jsArg(r.recordingName || '')})" title="${escapeHtml(r.recordingName || '')}"><i data-lucide="play" class="w-3 h-3"></i> Play</button></div>`;
   return r.addRecording === 'YES' ? `<div class="text-[10px] text-amber-300 mt-0.5" title="${escapeHtml(r.recordingName || '')}">Audio (uploading)</div>` : '';
+}
+// v11.36: recordings play inside the app (phone app too). The file is fetched through the Cloud server,
+// so it works even when the phone is not signed in to Google. Kept for this session.
+const _audCache = new Map();
+async function playRecording(url, name) {
+  openModal('Call recording', `<div class="space-y-3"><div class="text-xs text-slate-400 break-all">${escapeHtml(name || '')}</div>
+    <div id="aud-box" class="aud-box"><div class="aud-wave"><span></span><span></span><span></span><span></span><span></span></div><div class="text-xs text-slate-400">Loading recording…</div></div>
+    <div class="flex justify-end"><button type="button" class="btn !h-8 text-[11px]" onclick="openExternal(${jsArg(url)})">Open in Drive</button></div></div>`);
+  const box = () => document.getElementById('aud-box');
+  try {
+    let src = _audCache.get(url);
+    if (!src) {
+      if (/^(blob:|data:)/.test(url)) src = url;
+      else {
+        if (!isCloud()) throw new Error('Connect the Cloud server to play recordings.');
+        const res = await apiCall('media_get', { url }, 120000);
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Could not load the recording.');
+        const bin = atob(res.base64), arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        src = URL.createObjectURL(new Blob([arr], { type: res.mime || 'audio/mpeg' }));
+      }
+      _audCache.set(url, src);
+    }
+    const b = box(); if (!b) return;
+    b.innerHTML = `<audio controls autoplay preload="auto" class="w-full" src="${escapeHtml(src)}"></audio>
+      <div class="flex gap-1.5 justify-center">${[0.75, 1, 1.25, 1.5, 2].map(s => `<button type="button" class="chip !h-7 text-[11px] ${s === 1 ? 'on' : ''}" onclick="const a=document.querySelector('#aud-box audio'); a.playbackRate=${s}; this.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === this))">${s}×</button>`).join('')}</div>`;
+    const au = b.querySelector('audio');
+    au.addEventListener('error', () => { const x = box(); if (x) x.insertAdjacentHTML('beforeend', '<div class="text-xs text-rose-300">This phone cannot play this audio type. Use "Open in Drive".</div>'); });
+  } catch (e) {
+    const b = box(); if (b) b.innerHTML = `<div class="text-xs text-rose-300">${escapeHtml(e.message || String(e))}</div>`;
+  }
 }
 async function submitCustomerCall(e) {
   e.preventDefault();
@@ -9279,7 +10452,7 @@ function renderTourPlan(el) {
             </div>
           </div>
           <div><label class="field-label">Sales Leader WhatsApp No. (Auto Share)</label>
-            <input type="tel" id="tr-leader-wa" class="input-dark font-mono" value="${escapeHtml(state.formSettings.salesLeaderWhatsApp || getAdminWhatsApp())}" placeholder="e.g. 9825100001" />
+            <input type="tel" id="tr-leader-wa" class="input-dark font-mono" value="${escapeHtml(leaderWaFor(getCurrentUserObj()))}" placeholder="${escapeHtml(defaultLeaderWa())}" />
           </div>
           <div><label class="field-label">Notes</label><input id="tr-notes" class="input-dark" value="${escapeHtml(ed ? ed.notes || '' : '')}" /></div>
           <button type="submit" class="btn-primary w-full justify-center !py-2.5">${ed ? 'Update tour' : 'Save tour'}</button>
@@ -9377,10 +10550,10 @@ function submitTour(e) {
   editingTourId = null;
   saveState();
   const leaderWa = (document.getElementById('tr-leader-wa')?.value || '').trim();
-  if (leaderWa) { state.formSettings.salesLeaderWhatsApp = leaderWa; saveState(); }
+  // v11.36: the number comes from Users → user → "Sales leader WhatsApp No." (default 9825977521); typing here changes only this share.
   showToast(ed ? 'Tour updated! Opening WhatsApp link for Sales Leader...' : `Tour saved for ${rec.personName}!`, 'success');
   renderCurrentModule();
-  openTourWhatsAppPrompt(rec);
+  openTourWhatsAppPrompt(Object.assign({}, rec, leaderWa ? { _leaderWa: leaderWa.replace(/\D/g, '').slice(-10) } : {}));
 }
 function cancelTour(id) {
   const t = (state.tours || []).find(x => x.id === id);
@@ -11177,6 +12350,7 @@ function userFormHtml(ed) {
             <div><label class="field-label">Segment</label><select id="sp-seg" class="input-dark" onchange="masterListPick(this, 'segments')"><option value="">—</option>${(state.formSettings.segments || []).concat(ed?.segment && !(state.formSettings.segments || []).includes(ed.segment) ? [ed.segment] : []).map(d => `<option ${ed?.segment === d ? 'selected' : ''}>${escapeHtml(d)}</option>`).join('')}<option value="__add">＋ Add new segment…</option></select></div>
           <div><label class="field-label">Reports to (Sales Leader / HOD)</label><select id="sp-reports" class="input-dark"><option value="">— nobody —</option>${state.salespersons.filter(x => ['Sales Leader', 'HOD', 'Admin'].includes(normRole(x.role)) && (!ed || x.id !== ed.id)).map(x => `<option value="${escapeHtml(x.username)}" ${ed?.reportsTo === x.username ? 'selected' : ''}>${escapeHtml(x.fullName)} (${escapeHtml(normRole(x.role))})</option>`).join('')}</select></div>
           <div><label class="field-label">Email</label><input type="text" inputmode="email" id="sp-email" class="input-dark" placeholder="name@company.com (optional)" value="${escapeHtml(ed?.email || '')}" /></div>
+          <div class="sm:col-span-2"><label class="field-label">Sales leader WhatsApp No. for Tour Plan <span class="font-normal text-slate-500">(blank = default ${escapeHtml(defaultLeaderWa())})</span></label><input type="tel" id="sp-leader-wa" inputmode="numeric" maxlength="10" class="input-dark font-mono" placeholder="${escapeHtml(defaultLeaderWa())}" value="${escapeHtml(ed?.leaderWhatsApp || '')}" /><p class="text-[10px] text-slate-500 mt-1">The Tour Plan of this user is shared on WhatsApp to this number.</p></div>
           <div class="sm:col-span-2 p-3 rounded-xl border border-amber-500/30 bg-amber-500/5"><div class="text-[11px] font-bold text-amber-200 mb-1">🔑 OTP (forgot PIN)</div>
             <label class="field-label">Send this user's OTP to WhatsApp number <span class="font-normal text-slate-500">(blank = default ${escapeHtml(otpNumberFor({}))})</span></label>
             <input type="tel" id="sp-otp" inputmode="numeric" maxlength="10" class="input-dark font-mono" placeholder="${escapeHtml(otpNumberFor({}))}" value="${escapeHtml(ed?.otpMobile || '')}" /></div>
@@ -11191,8 +12365,10 @@ function renderSalespersonBook(el) {
   const ed = editingSpId ? state.salespersons.find(s => s.id === editingSpId) : null;
   if (!ed) editingSpId = null;
   const dot = st => st === 'Active' ? 'bg-emerald-400' : st === 'On Trip' ? 'bg-amber-400' : 'bg-slate-500';
+  setTimeout(masterPwStatus, 50);
   el.innerHTML = `
     <div class="space-y-4">
+      ${masterPwCardHtml()}
       <div class="glass-card rounded-2xl p-4">
         <div class="flex flex-wrap items-center gap-2 mb-3">
           <div class="fs-title mr-auto flex items-center gap-2">${admin ? selAllBox('users', state.salespersons.map(s => s.id)) : ''}Users <span class="text-slate-500 font-normal">(${state.salespersons.length})</span></div>
@@ -11352,8 +12528,10 @@ function submitSalesperson(e) {
     department: document.getElementById('sp-dept').value,
     segment: document.getElementById('sp-seg').value,
     reportsTo: document.getElementById('sp-reports').value,
-    otpMobile: String((document.getElementById('sp-otp') || {}).value || '').replace(/\D/g, '').slice(-10)
+    otpMobile: String((document.getElementById('sp-otp') || {}).value || '').replace(/\D/g, '').slice(-10),
+    leaderWhatsApp: String((document.getElementById('sp-leader-wa') || {}).value || '').replace(/\D/g, '').slice(-10)
   };
+  if (rec.leaderWhatsApp && rec.leaderWhatsApp.length !== 10) { showToast('Sales leader WhatsApp must be a 10-digit mobile number (or blank for the default).', 'error'); return; }
   if (rec.otpMobile && rec.otpMobile.length !== 10) { showToast('OTP number must be a 10-digit mobile number (or blank for the default).', 'error'); return; }
   const dupErr = checkDuplicateEntry('salesperson', { name: rec.fullName, id: rec.username, ignoreInternalId: ed ? ed.id : '' });
   if (dupErr) { showToast(dupErr, 'error'); return; }
@@ -14812,6 +15990,7 @@ function renderCloudSyncTab(panel) {
             <button type="button" onclick="testCloudConnection()" class="px-4 py-2 rounded-xl bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 font-bold text-xs">Test</button>
             <button type="button" onclick="createDriveFiles()" class="px-4 py-2 rounded-xl bg-indigo-500/20 border border-indigo-500/40 text-indigo-300 font-bold text-xs">+ Create files &amp; folders</button>
             <button type="button" onclick="showDeviceCode()" ${connected ? '' : 'disabled'} class="px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-xs disabled:opacity-40">Device code</button>
+            <button type="button" onclick="showServerQr()" ${connected ? '' : 'disabled'} class="px-4 py-2 rounded-xl bg-cyan-500 text-slate-950 font-extrabold text-xs disabled:opacity-40">Server QR code</button>
           </div>
         </div>` : `<div class="text-xs text-slate-400">Connection is managed by the Admin.</div>`}
 
@@ -16346,8 +17525,8 @@ function waOpen(phone, text) {
   openExternal(`https://wa.me/${num}?text=${encodeURIComponent(text)}`);
 }
 function shareTextFor(kind, id) {
-  const src = { out: state.outVisits, in: state.inVisits, cc: state.customerCalls, crm: state.crmCalls }[kind];
-  const r = (src || []).find(x => x.id === id); if (!r) return null;
+  const src = state[WA_SRC[kind]];
+  const r = (src || []).find(x => x.id === id || x.taskId === id); if (!r) return null;
   const p = state.parties.find(x => x.partyId === r.partyId);
   return { party: p, person: r.personName, mobile: kind === 'crm' ? r.mobile : undefined, text: waFill(waTemplate(kind), waDataFor(kind, r)) };
 }
@@ -16412,6 +17591,7 @@ async function runDataAudit(kind = 'Manual') {
     const seen = new Set();
     const fullCopy = {};
     logs.forEach(l => { if (l.action === 'CREATE' && l.afterJson) fullCopy[l.module + '|' + l.recordId] = l.afterJson; });
+    Object.values(journalLoad()).forEach(e => { if (!fullCopy[e.s + '|' + e.k]) fullCopy[e.s + '|' + e.k] = JSON.stringify(e.r); });
     (state.createdIndex || []).forEach(c => {
       const rid = c.r;
       if (!rid || deleted.has(rid) || (c.id && deleted.has(c.id)) || seen.has(c.m + rid)) return;
@@ -16459,7 +17639,8 @@ async function runDataAudit(kind = 'Manual') {
       enqueueSync('Data_Audit', send);
     }
     saveState();
-    if (status !== 'OK') {
+    // v11.36: only Admin gets the popup and the log file. Users' rows are put back and sent quietly.
+    if (status !== 'OK' && isAdmin()) {
       downloadAuditLog(res.id);
       notifyUser(status === 'LOST' ? 'Data lost — log file made' : 'Data check warning', summary, 'history-log');
     } else if (kind === 'Manual') showToast('Data check OK — all records present.', 'success');
@@ -17307,6 +18488,9 @@ function getMyDeviceId() {
   return id;
 }
 
+// v11.36: Tour Plan "Sales Leader WhatsApp" number: the user's own setting, else the company default.
+function defaultLeaderWa() { return String((state.formSettings && state.formSettings.defaultLeaderWhatsApp) || '9825977521'); }
+function leaderWaFor(u) { return String((u && u.leaderWhatsApp) || defaultLeaderWa()).replace(/\D/g, '').slice(-10); }
 function getAdminWhatsApp() {
   const adm = (state.salespersons || []).find(s => isAdminRole(s.role) && s.mobile) || (state.salespersons || [])[0];
   return (state.formSettings && state.formSettings.adminWhatsApp) || (adm && adm.mobile) || '9825100001';
@@ -17868,17 +19052,21 @@ if (_origRenderUserSwitcher) {
 }
 
 // ---- 3. Tour Plan WhatsApp Share to Sales Leader ----
+function tourLeaderPhone(t) {
+  const u = (state.salespersons || []).find(x => (t.username && x.username === t.username) || normStrict(x.fullName) === normStrict(t.personName));
+  return leaderWaFor(u);
+}
 function shareTourToWhatsApp(tourId) {
   const t = (state.tours || []).find(x => x.id === tourId);
   if (!t) return;
-  const leaderPhone = (state.formSettings && state.formSettings.salesLeaderWhatsApp) || getAdminWhatsApp();
-  const msg = `📍 *Ambika Sales CRM — Tour Plan*\nSalesperson: ${t.personName}\nDates: ${fmtDateIN(t.startDate)} to ${fmtDateIN(t.endDate)}\nState: ${t.state}\nCity: ${t.cities}\nNotes: ${t.notes || '—'}\nStatus: ${t.status || 'Planned'}\nApp Link: ${location.href}`;
+  const leaderPhone = tourLeaderPhone(t);
+  const msg = waFill(waTemplate('tour'), waDataFor('tour', t));
   openExternalWa(buildWaUrl(leaderPhone, msg));
 }
 
 function openTourWhatsAppPrompt(rec) {
-  const leaderPhone = (state.formSettings && state.formSettings.salesLeaderWhatsApp) || getAdminWhatsApp();
-  const msg = `📍 *Ambika Sales CRM — Tour Plan*\nSalesperson: ${rec.personName}\nDates: ${fmtDateIN(rec.startDate)} to ${fmtDateIN(rec.endDate)}\nState: ${rec.state}\nCity: ${rec.cities}\nNotes: ${rec.notes || '—'}\nApp Link: ${location.href}`;
+  const leaderPhone = rec._leaderWa || tourLeaderPhone(rec);
+  const msg = waFill(waTemplate('tour'), waDataFor('tour', rec));
   const url = buildWaUrl(leaderPhone, msg);
   openModal('Tour Plan Saved — Share to Sales Leader', `
     <div class="space-y-3">
