@@ -343,6 +343,186 @@
     .bp-line { margin-top: 5px; font-size: 11px; color: #94a3b8; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .bp-card:not(.bp-more) .bp-grid { display: none; }
     .bp-note:empty { display: none; }
+    /* v11.52: Party Master — small rows, header stays on top, scrolls both ways inside the card */
+    .mb-card .input-dark { height: 34px !important; font-size: 12px; }
+    .mb-compact { max-height: calc(100vh - 230px); min-height: 240px; overflow: auto; border-radius: 12px; border: 1px solid var(--line); -webkit-overflow-scrolling: touch; }
+    .mb-compact table { min-width: max-content; }
+    .mb-compact th { position: sticky; top: 0; z-index: 2; background: var(--surface, #fff); font-size: 10.5px !important; padding: 7px 8px !important; }
+    .mb-compact td { padding: 5px 8px !important; font-size: 12px !important; white-space: nowrap; vertical-align: middle; }
+    .mb-compact td div { white-space: nowrap; }
+    .mb-compact tr:hover td { background: rgba(127, 127, 127, .07); }
+    .mb-compact input[type=checkbox] { transform: scale(.8); }
+    .da-box { padding: 10px 6px; border-radius: 12px; border: 1px solid var(--line); }
+    .da-n { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .da-l { font-size: 11px; opacity: .7; }
+    .ag-wrap { max-height: calc(100vh - 300px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .ag-table th { position: sticky; top: 0; z-index: 1; background: var(--surface, #fff); font-size: 10px; text-transform: uppercase; opacity: .9; padding: 7px 8px; }
+    .ag-table td { padding: 6px 8px; border-top: 1px solid var(--line); }
+    .ag-table tfoot td { position: sticky; bottom: 0; background: var(--surface, #fff); border-top: 2px solid var(--line); }
+    .ag-group td { background: rgba(6, 182, 212, .07); cursor: pointer; }
+    .ag-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border-radius: 99px; font-size: 10.5px; border: 1px solid var(--line); }
+    .ag-pill.ag-bad b { color: #f43f5e; } .ag-pill.ag-mid b { color: #f59e0b; } .ag-pill.ag-ok b { color: #10b981; }
+    .perm-wrap { max-height: calc(100vh - 260px); overflow: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .perm-tbl th { position: sticky; top: 0; z-index: 1; background: var(--surface, #fff); padding: 7px 8px !important; }
+    .perm-tbl td { padding: 4px 8px !important; }
+    .perm-tbl tbody tr:nth-child(even) td { background: rgba(127, 127, 127, .04); }
+    .perm-tbl td:first-child { font-weight: 600; font-size: 12px; }
+    #perm-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 91; display: flex; align-items: center; gap: 8px;
+      padding: 8px 10px 8px 14px; border-radius: 14px; background: var(--surface, #fff); border: 1px solid var(--accent, #3b82f6); box-shadow: 0 12px 40px rgba(0, 0, 0, .3); font-size: 12px; animation: amb-fade-up .25s ease-out both; }
+    @media (min-width: 1024px) { #perm-bar { bottom: 20px; } }
+    .ap { display: flex; flex-direction: column; gap: 10px; padding: 6px 4px; width: 100%; align-self: stretch; }
+    .ap .ap-seek, .ap .ap-small { align-self: stretch; }
+    .ap-row { display: flex; align-items: center; justify-content: center; gap: 18px; }
+    .ap-small { justify-content: space-between; gap: 8px; font-size: 11px; opacity: .85; font-variant-numeric: tabular-nums; }
+    .ap-play { width: 56px; height: 56px; border-radius: 50%; background: var(--accent, #3b82f6); color: #fff; font-size: 18px; display: grid; place-items: center; box-shadow: 0 8px 22px rgba(59, 130, 246, .35); transition: transform .15s; }
+    .ap-play:active { transform: scale(.93); }
+    .ap-sk { font-size: 12px; font-weight: 700; opacity: .75; padding: 6px 8px; border-radius: 10px; } .ap-sk:hover { opacity: 1; background: rgba(127, 127, 127, .12); }
+    .ap-chip { min-width: 34px; height: 26px; padding: 0 8px; border-radius: 99px; border: 1px solid var(--line); font-weight: 700; font-size: 11px; }
+    .ap-seek { -webkit-appearance: none; appearance: none; width: 100%; height: 5px; border-radius: 99px; background: linear-gradient(90deg, var(--accent, #3b82f6) var(--p, 0%), rgba(127, 127, 127, .25) var(--p, 0%)); outline: none; }
+    .ap-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: var(--accent, #3b82f6); border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+    .ap-seek::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--accent, #3b82f6); border: 2px solid #fff; }
+
+/* ===== v11.52 UI Studio ===== */
+.fs-tabs { flex-wrap: wrap; }
+.uis-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.uis-tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 104px; border-radius: 16px; border: 1px solid var(--line); background: var(--surface-2, rgba(127,127,127,.06)); cursor: pointer; user-select: none; }
+.uis-tile b { font-size: 11px; font-weight: 600; opacity: .8; }
+.d-tg { width: 40px; height: 22px; border-radius: 99px; background: rgba(127,127,127,.35); position: relative; transition: background .25s; }
+.d-tg i { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .3s cubic-bezier(.34,1.56,.64,1); }
+.d-tg.on { background: var(--accent, #3b82f6); } .d-tg.on i { transform: translateX(18px); }
+.d-like { font-size: 26px; color: rgba(127,127,127,.5); line-height: 1; } .d-like.on { color: #f43f5e; } .d-like.go { animation: uis-burst .45s cubic-bezier(.34,1.56,.64,1); }
+@keyframes uis-burst { 0% { transform: scale(1); } 40% { transform: scale(1.45); filter: drop-shadow(0 0 8px #f43f5e); } 100% { transform: scale(1); } }
+.d-ck { width: 26px; height: 26px; border-radius: 8px; border: 2px solid rgba(127,127,127,.45); display: grid; place-items: center; color: transparent; font-weight: 900; transition: all .2s; }
+.d-ck.on { background: #10b981; border-color: #10b981; color: #fff; animation: uis-pop .35s cubic-bezier(.34,1.56,.64,1); }
+@keyframes uis-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+.d-send { padding: 6px 16px; border-radius: 99px; background: var(--accent, #3b82f6); color: #fff; font-size: 12px; font-weight: 800; transition: background .25s, transform .2s; }
+.d-send.sent { background: #10b981; animation: uis-pop .35s; }
+.d-rip { padding: 7px 16px; border-radius: 12px; background: #ec4899; color: #fff; font-size: 12px; font-weight: 800; position: relative; overflow: hidden; }
+.d-bell { font-size: 24px; position: relative; display: inline-block; transform-origin: 50% 0; }
+.d-bell::after { content: attr(data-n); position: absolute; top: -4px; right: -10px; min-width: 16px; height: 16px; border-radius: 99px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 800; display: grid; place-items: center; padding: 0 3px; }
+.d-bell.go { animation: uis-ring .7s ease; }
+@keyframes uis-ring { 0%,100% { transform: rotate(0); } 15% { transform: rotate(18deg); } 30% { transform: rotate(-16deg); } 45% { transform: rotate(10deg); } 60% { transform: rotate(-8deg); } 75% { transform: rotate(4deg); } }
+.d-stars i { font-style: normal; font-size: 17px; color: rgba(127,127,127,.4); cursor: pointer; transition: transform .2s, color .2s; display: inline-block; }
+.d-stars i.on { color: #f59e0b; transform: scale(1.18); }
+.d-dots { display: flex; gap: 5px; } .d-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent, #3b82f6); animation: uis-dot 1s infinite ease-in-out; }
+.d-dots i:nth-child(2) { animation-delay: .15s; background: #ec4899; } .d-dots i:nth-child(3) { animation-delay: .3s; background: #f59e0b; }
+@keyframes uis-dot { 0%,80%,100% { transform: translateY(0); opacity: .5; } 40% { transform: translateY(-7px); opacity: 1; } }
+.d-num { font-size: 20px; font-weight: 800; }
+.d-skel { display: flex; flex-direction: column; gap: 5px; width: 64px; } .d-skel i { height: 9px; border-radius: 6px; background: linear-gradient(90deg, rgba(127,127,127,.15) 25%, rgba(127,127,127,.35) 50%, rgba(127,127,127,.15) 75%); background-size: 200% 100%; animation: uis-shim 1.2s infinite linear; }
+.d-skel i:last-child { width: 70%; }
+@keyframes uis-shim { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+/* ripple + press (whole app when Icon motion is on) */
+.rip-w { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.rip { position: absolute; border-radius: 50%; background: currentColor; opacity: .22; transform: scale(0); animation: uis-rip .55s ease-out forwards; pointer-events: none; }
+@keyframes uis-rip { to { transform: scale(1); opacity: 0; } }
+.ui-motion .btn, .ui-motion .btn-primary { transition: transform .12s ease, box-shadow .2s, background .2s; }
+.ui-motion .btn:active, .ui-motion .btn-primary:active { transform: scale(.96); }
+.ui-motion input[type=checkbox]:checked, .ui-motion input[type=radio]:checked { animation: uis-pop .3s cubic-bezier(.34,1.56,.64,1); }
+.ui-motion .kpi { transition: transform .2s cubic-bezier(.34,1.56,.64,1), box-shadow .2s; } .ui-motion .kpi:hover { transform: translateY(-2px); }
+.ui-motion .kpi:hover .kpi-icon { animation: uis-ring .6s ease; }
+.ui-motion #toast-container > div { animation: uis-toast .35s cubic-bezier(.34,1.56,.64,1) both !important; }
+@keyframes uis-toast { from { opacity: 0; transform: translateY(-12px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ui-motion * { animation-duration: .01ms !important; } }
+
+/* scrolling styles: .sv-pre = waiting, .sv-in = seen */
+.sv-pre { transition: opacity .55s ease, transform .55s cubic-bezier(.2,.8,.2,1), filter .55s ease, clip-path .6s ease; transition-delay: var(--sv-d, 0ms); }
+[data-sfx=fade] .sv-pre:not(.sv-in) { opacity: 0; transform: translateY(14px); }
+[data-sfx=blur] .sv-pre:not(.sv-in) { opacity: 0; filter: blur(10px); transform: translateY(8px); }
+[data-sfx=zoom] .sv-pre:not(.sv-in) { opacity: 0; transform: scale(1.08); }
+[data-sfx=tilt] .sv-pre:not(.sv-in) { opacity: 0; transform: perspective(700px) rotateX(18deg) translateY(24px); transform-origin: 50% 100%; }
+[data-sfx=stack] .sv-pre:not(.sv-in) { opacity: 0; transform: translateY(40px) scale(.94); }
+[data-sfx=mask] .sv-pre:not(.sv-in) { clip-path: inset(0 0 100% 0 round 16px); }
+[data-sfx=mask] .sv-pre.sv-in { clip-path: inset(0 0 0 0 round 16px); }
+.ui-shrink .app-header { transition: height .25s ease, box-shadow .25s; }
+.ui-shrink.hdr-small .app-header { height: 44px !important; box-shadow: 0 6px 20px -12px rgba(0,0,0,.4); }
+.ui-shrink.hdr-small .app-header h1 { font-size: 14px !important; transition: font-size .25s; }
+
+.uis-split { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 12px; align-items: start; }
+@media (max-width: 560px) { .uis-split { grid-template-columns: 1fr; } .uis-phone { margin: 0 auto; } }
+.uis-opts { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; align-content: start; }
+.uis-opt { text-align: left; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); display: flex; flex-direction: column; gap: 1px; }
+.uis-opt b { font-size: 12px; } .uis-opt span { font-size: 10.5px; opacity: .65; }
+.uis-opt.on, .uis-bn.on { border-color: var(--accent, #3b82f6); background: var(--accent-soft, rgba(59,130,246,.1)); box-shadow: 0 0 0 1px var(--accent, #3b82f6) inset; }
+.uis-phone { width: 210px; height: 340px; border-radius: 28px; border: 6px solid #111; background: #0b1220; overflow: hidden; box-shadow: 0 18px 40px -18px rgba(0,0,0,.6); }
+.uis-screen { height: 100%; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; scrollbar-width: none; }
+.uis-card { display: flex; gap: 8px; align-items: center; padding: 10px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.08); min-height: 54px; }
+.uis-card > span { width: 30px; height: 30px; border-radius: 10px; flex: none; } .uis-card > div { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.uis-card > div i { display: block; height: 7px; border-radius: 4px; background: rgba(255,255,255,.25); }
+
+/* bottom menu previews (same classes as the real bar) */
+.uis-bn-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.uis-bn { text-align: left; padding: 10px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2, rgba(127,127,127,.05)); display: flex; flex-direction: column; gap: 8px; }
+.uis-bn-l { display: flex; flex-direction: column; } .uis-bn-l b { font-size: 12px; } .uis-bn-l span { font-size: 10.5px; opacity: .65; }
+.uis-bn-big { padding: 22px 12px 14px; border-radius: 16px; background: linear-gradient(160deg, rgba(127,127,127,.10), rgba(127,127,127,.02)); }
+.bnp { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: center; gap: 2px; padding: 5px; border-radius: 18px; background: var(--surface, #fff); border: 1px solid var(--line); pointer-events: none; }
+.bnp .mnav-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 2px; border-radius: 12px; color: var(--muted, #64748b); font-size: 9px; font-weight: 700; }
+.bnp .mnav-btn svg { width: 16px; height: 16px; } .bnp-big .mnav-btn svg { width: 20px; height: 20px; } .bnp-big .mnav-btn { font-size: 10px; padding: 7px 2px; }
+.bnp .mnav-btn.mnav-active { color: var(--accent-text, #2563eb); }
+.bnp .mnav-plus { display: flex; justify-content: center; } .bnp .mnav-plus .fab-b { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--accent, #6d28d9); margin-top: -18px; box-shadow: 0 8px 18px -6px var(--accent, #6d28d9); }
+.bnp .mnav-plus svg { width: 18px; height: 18px; }
+.bnp.nav-style-classic { border-radius: 0; border-width: 1px 0 0; }
+.bnp.nav-style-pill { border-radius: 999px; } .bnp.nav-style-pill .mnav-btn { border-radius: 999px; }
+.bnp.nav-style-float .mnav-btn.mnav-active { background: var(--accent-soft, rgba(59,130,246,.12)); }
+.bnp.nav-style-dock { background: rgba(18,18,20,.92); border-color: rgba(255,255,255,.08); } .bnp.nav-style-dock .mnav-btn { color: #cbd5e1; background: rgba(255,255,255,.06); }
+.bnp.nav-style-dock .mnav-btn.mnav-active { background: #fff; color: #0b0b0c; }
+/* new styles: on the preview and on the real bar */
+:is(nav#mobile-nav, .bnp).nav-style-glass { background: linear-gradient(135deg, rgba(255,255,255,.42), rgba(255,255,255,.14)) !important; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%); border: 1px solid rgba(255,255,255,.45) !important; border-radius: 24px !important; }
+html[data-theme="dark"] :is(nav#mobile-nav, .bnp).nav-style-glass, html:not([data-theme="light"]) .bnp.nav-style-glass { background: linear-gradient(135deg, rgba(255,255,255,.16), rgba(255,255,255,.05)) !important; border-color: rgba(255,255,255,.18) !important; }
+.uis-bn:has(.nav-style-glass), .uis-bn-big:has(.nav-style-glass) { background: radial-gradient(circle at 20% 30%, #a78bfa, transparent 60%), radial-gradient(circle at 85% 70%, #f472b6, transparent 60%), #312e81; }
+.bnp.nav-style-glass .mnav-btn { color: #fff; } .uis-bn:has(.nav-style-glass) .uis-bn-l { color: #fff; }
+:is(nav#mobile-nav, .bnp).nav-style-glass .mnav-btn.mnav-active { background: rgba(255,255,255,.28) !important; }
+:is(nav#mobile-nav, .bnp).nav-style-neu { background: var(--surface-2, #eef1f6) !important; border: 0 !important; border-radius: 22px !important; box-shadow: 8px 8px 18px rgba(0,0,0,.14), -6px -6px 16px rgba(255,255,255,.7) !important; }
+:is(nav#mobile-nav, .bnp).nav-style-neu .mnav-btn.mnav-active { background: transparent !important; box-shadow: inset 3px 3px 7px rgba(0,0,0,.14), inset -3px -3px 7px rgba(255,255,255,.7); }
+:is(nav#mobile-nav, .bnp).nav-style-neu .mnav-btn.mnav-active::after { display: none; }
+html:not([data-theme="light"]) :is(nav#mobile-nav, .bnp).nav-style-neu { box-shadow: 7px 7px 16px rgba(0,0,0,.55), -5px -5px 12px rgba(255,255,255,.04) !important; }
+html:not([data-theme="light"]) :is(nav#mobile-nav, .bnp).nav-style-neu .mnav-btn.mnav-active { box-shadow: inset 3px 3px 7px rgba(0,0,0,.5), inset -3px -3px 7px rgba(255,255,255,.05); }
+:is(nav#mobile-nav, .bnp).nav-style-highlight .mnav-btn.mnav-active { background: var(--accent-soft, rgba(109,40,217,.14)) !important; border-radius: 16px !important; }
+:is(nav#mobile-nav, .bnp).nav-style-highlight .mnav-btn.mnav-active::after { display: none; }
+:is(nav#mobile-nav, .bnp).nav-style-fab { border-radius: 22px !important; }
+:is(nav#mobile-nav, .bnp).nav-style-fab .mnav-plus :is(button, .fab-b) { width: 56px !important; height: 56px !important; border-radius: 50% !important; margin-top: -30px !important; box-shadow: 0 10px 24px -6px var(--accent, #6d28d9), 0 0 0 5px var(--surface, #fff) !important; }
+:is(nav#mobile-nav, .bnp).nav-style-fab .mnav-btn.mnav-active { background: transparent !important; }
+:is(nav#mobile-nav, .bnp).nav-style-gradient { background: linear-gradient(90deg, #6d28d9, #c026d3, #db2777) !important; border: 0 !important; border-radius: 22px !important; }
+:is(nav#mobile-nav, .bnp).nav-style-gradient .mnav-btn, :is(nav#mobile-nav, .bnp).nav-style-gradient .mnav-btn span { color: rgba(255,255,255,.78) !important; }
+:is(nav#mobile-nav, .bnp).nav-style-gradient .mnav-btn.mnav-active { color: #fff !important; background: rgba(255,255,255,.2) !important; }
+:is(nav#mobile-nav, .bnp).nav-style-gradient .mnav-btn.mnav-active::after { background: #fff !important; }
+:is(nav#mobile-nav, .bnp).nav-style-outline .mnav-btn svg { stroke-width: 1.5; }
+:is(nav#mobile-nav, .bnp).nav-style-outline .mnav-btn.mnav-active { background: transparent !important; }
+:is(nav#mobile-nav, .bnp).nav-style-outline .mnav-btn.mnav-active::after { content: ''; position: absolute; top: auto !important; bottom: 0; width: 16px; height: 2px; border-radius: 2px; background: var(--accent, #6d28d9); display: block; }
+:is(nav#mobile-nav, .bnp).nav-style-topline { border-radius: 0 !important; }
+:is(nav#mobile-nav, .bnp).nav-style-topline .mnav-btn.mnav-active { background: transparent !important; }
+:is(nav#mobile-nav, .bnp).nav-style-topline .mnav-btn.mnav-active::after { content: ''; position: absolute; top: -6px !important; width: 70% !important; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent, #6d28d9); display: block; }
+:is(nav#mobile-nav, .bnp).nav-style-curved { background: linear-gradient(135deg, #7c3aed, #a855f7) !important; border: 0 !important; border-radius: 28px !important; }
+:is(nav#mobile-nav, .bnp).nav-style-curved .mnav-btn, :is(nav#mobile-nav, .bnp).nav-style-curved .mnav-btn span { color: rgba(255,255,255,.75) !important; }
+:is(nav#mobile-nav, .bnp).nav-style-curved .mnav-btn.mnav-active { color: #fff !important; background: rgba(255,255,255,.18) !important; }
+:is(nav#mobile-nav, .bnp).nav-style-curved .mnav-btn.mnav-active::after { display: none; }
+@media (max-width: 1023px) { nav#mobile-nav.nav-style-topline { left: 0 !important; right: 0 !important; bottom: 0 !important; padding-bottom: max(6px, env(safe-area-inset-bottom)) !important; } }
+
+/* login: glass card + PIN boxes */
+.uis-login-ph { background: radial-gradient(circle at 25% 25%, #f59e0b, transparent 55%), radial-gradient(circle at 80% 70%, #0ea5e9, transparent 55%), #1e293b; display: grid; place-items: center; padding: 14px; }
+.uis-lg-card { width: 100%; display: flex; flex-direction: column; gap: 7px; padding: 14px; border-radius: 18px; background: rgba(15,23,42,.92); color: #fff; font-size: 12px; }
+.uis-login-ph.g .uis-lg-card { background: rgba(255,255,255,.12); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.25); }
+.uis-lg-logo { width: 28px; height: 28px; border-radius: 9px; background: #f97316; display: grid; place-items: center; font-size: 10px; font-weight: 900; }
+.uis-lg-in { padding: 7px 9px; border-radius: 9px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); font-size: 11px; }
+.uis-lg-btn { padding: 8px; border-radius: 10px; background: #fff; color: #0f172a; text-align: center; font-weight: 800; }
+.pinbox-wrap { position: relative; }
+.pinbox-wrap .pin-ghost { position: absolute; inset: 0; opacity: 0; z-index: 2; width: 100%; height: 100%; cursor: text; }
+.pinbox-wrap.pin-long .pin-ghost { position: static; opacity: 1; } .pinbox-wrap.pin-long .pinbox-row { display: none; }
+.pinbox-row { display: flex; justify-content: center; gap: 10px; min-height: 48px; align-items: center; }
+.pinbox { width: 44px; height: 48px; border-radius: 12px; display: grid; place-items: center; border: 1px solid transparent; transition: all .28s cubic-bezier(.34,1.56,.64,1); }
+.pinbox i { width: 10px; height: 10px; border-radius: 50%; background: rgba(148,163,184,.55); transition: all .28s cubic-bezier(.34,1.56,.64,1); }
+.pinbox.full { background: rgba(255,255,255,.1); border-color: var(--lg-a, #22d3ee); box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-a, #22d3ee) 22%, transparent); }
+.pinbox.full i { width: 12px; height: 12px; background: var(--lg-a, #22d3ee); }
+.pinbox.cur { border-color: rgba(148,163,184,.6); } .pinbox.cur i { animation: uis-dot 1s infinite; }
+.pinbox-row.demo .pinbox { width: 32px; height: 36px; animation: uis-swell 2.4s infinite; }
+.pinbox-row.demo .pinbox:nth-child(2) { animation-delay: .3s; } .pinbox-row.demo .pinbox:nth-child(3) { animation-delay: .6s; } .pinbox-row.demo .pinbox:nth-child(4) { animation-delay: .9s; }
+@keyframes uis-swell { 0%, 10% { border-color: transparent; background: transparent; } 30%, 80% { border-color: #f59e0b; background: rgba(255,255,255,.12); } 100% { border-color: transparent; background: transparent; } }
+#login-screen.lgs-glass { background: radial-gradient(circle at 20% 20%, color-mix(in srgb, var(--lg-a) 60%, transparent), transparent 55%), radial-gradient(circle at 85% 80%, color-mix(in srgb, var(--lg-b) 55%, transparent), transparent 55%), #0b1220 !important; }
+#login-screen.lgs-glass > .glass-card { background: rgba(255,255,255,.10) !important; backdrop-filter: blur(22px) saturate(150%) !important; -webkit-backdrop-filter: blur(22px) saturate(150%) !important; border: 1px solid rgba(255,255,255,.22) !important; border-radius: 26px !important; box-shadow: 0 30px 80px -30px rgba(0,0,0,.7) !important; }
+#login-screen.lgs-glass > .glass-card::before { display: none; }
+#login-screen.lgs-glass .input-dark { background: rgba(255,255,255,.08) !important; border-color: rgba(255,255,255,.2) !important; }
+#login-screen.lgs-glass #login-submit { background: #fff !important; color: #0b1220 !important; }
+    .mb-info { opacity: .45; font-size: 11px; margin-left: 2px; } .mb-info:hover { opacity: 1; }
     .bp-grid { margin-top: 7px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 10px; font-size: 11px; color: #94a3b8; }
     .bp-grid b { display: block; color: #e2e8f0; font-variant-numeric: tabular-nums; font-size: 11.5px; overflow-wrap: anywhere; }
     .bp-ok .bp-fill { background: #10b981; } .bp-bad .bp-fill { background: #f59e0b; }
@@ -363,6 +543,9 @@
       #print-area table { width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 12px; }
       #print-area th, #print-area td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; color: #0f172a !important; }
       #print-area th { background: #f1f5f9 !important; font-weight: 700; }
+      /* v11.52: long reports print on many pages: the column names repeat on every page, a row is never cut */
+      #print-area thead { display: table-header-group; } #print-area tfoot { display: table-footer-group; }
+      #print-area tr { page-break-inside: avoid; break-inside: avoid; }
       #print-area .tada-bill th { background: #bfbfbf !important; }
       #print-area .tada-bill table { margin-top: 6px; font-size: 11px; }
       @page { size: A4; margin: 10mm; }
@@ -2359,6 +2542,10 @@ function recentPartiesHtml() {
 function pickInParty(pid) {
   const p = partyById(pid);
   if (!p) return;
+  if (inPlaceLocked()) {
+    const st0 = document.getElementById('in-state')?.value || '', ok = inLockedCities();
+    if ((st0 && normStrict(p.state) !== normStrict(st0)) || (ok.length && !ok.includes(String(p.city || '').toUpperCase()))) { showToast(`${p.partyName} is in ${p.city}, ${p.state} — not in today's place. Ask Admin to change your tour.`, 'warn', 7000); return; }
+  }
   const st = document.getElementById('in-state');
   const opt = [...st.options].find(o => normStrict(o.value) === normStrict(p.state));
   st.value = opt ? opt.value : '';
@@ -2573,7 +2760,7 @@ function exportDashboard(fmt) {
 }
 
 // ---- App version and updates ("App Updates" menu).
-const APP_VERSION = '11.51.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
+const APP_VERSION = '11.52.0'; // keep equal to Code.gs APP_BACKEND_VERSION and the APK versionName
 function appPlatform() {
   // v11.30: the iPhone app (WKWebView shell) loads this same web app; its bridge also answers to AndroidBridge.
   if (/AmbikaCRM-iOS/.test(navigator.userAgent)) return 'ios';
@@ -3617,8 +3804,19 @@ function userOverride(username, moduleId) {
 const ID_PREFIX = { party: 'PTY-', broker: 'BRK-', allotment: 'ALT-', inNo: 'IN_', outNo: 'OUT_', ccNo: 'CUS_CALL_', crmNo: 'CRM_CALL_', expNo: 'EXP_' };
 const ID_SEQ_KEY = { party: 'partySeq', broker: 'brokerSeq', allotment: 'allotmentSeq', inNo: 'inSeq', outNo: 'outSeq', ccNo: 'ccSeq', crmNo: 'crmSeq', expNo: 'expSeq' };
 const ID_DEFAULT_SEQ = { party: 1005, broker: 1003, allotment: 1005, inNo: 4372, outNo: 1000, ccNo: 1000, crmNo: 1000, expNo: 1000 };
+// v11.52: entry numbers (IN, OUT, calls, CRM, expenses, parties, brokers) are given by the server when the entry
+// arrives, one after another under its lock — so they are always in order with no gaps. Until then the entry
+// carries a temporary number (…T…) that the server replaces; links (an OUT's IN No) are updated with it.
+const SERVER_NUMBERED = { party: 1, broker: 1, inNo: 1, outNo: 1, ccNo: 1, crmNo: 1, expNo: 1 };
+// T + time (5) + counter (2) + random (3): two entries made in the same millisecond (bulk upload) never share one.
+let _tmpCtr = Math.floor(Math.random() * 1296);
+function tempSuffix() { _tmpCtr = (_tmpCtr + 1) % 1296; return 'T' + (Date.now().toString(36).slice(-5) + _tmpCtr.toString(36).padStart(2, '0') + Math.random().toString(36).slice(2, 5).padEnd(3, '0')).toUpperCase(); }
+// The temporary number keeps the prefix set in Settings (e.g. P_), so the server's number has the same prefix.
+function idPrefixOf(kind) { const fs = (state && state.formSettings) || {}; return ({ inNo: fs.prefixIn, outNo: fs.prefixOut, ccNo: fs.prefixCall, crmNo: fs.prefixCrm, party: fs.prefixParty, broker: fs.prefixBroker })[kind] || ID_PREFIX[kind]; }
+function tempId(kind) { return idPrefixOf(kind) + tempSuffix(); }
 function takeId(kind) {
   if (!state.idPool) state.idPool = {};
+  if (isCloud() && SERVER_NUMBERED[kind]) return tempId(kind);
   const pool = state.idPool[kind] || (state.idPool[kind] = []);
   if (pool.length) {
     const id = pool.shift();
@@ -3632,9 +3830,10 @@ function takeId(kind) {
   }
   refillIdPool();
   // Offline and pool empty: unique temporary ID (still never collides with another device).
-  return ID_PREFIX[kind] + 'T' + Date.now().toString(36).toUpperCase().slice(-6) + Math.random().toString(36).slice(2, 4).toUpperCase();
+  return idPrefixOf(kind) + tempSuffix();
 }
 function peekId(kind) {
+  if (isCloud() && SERVER_NUMBERED[kind]) return ID_PREFIX[kind] + '(auto)';
   const pool = (state.idPool || {})[kind] || [];
   if (pool.length) return pool[0];
   if (!isCloud()) return ID_PREFIX[kind] + ((state[ID_SEQ_KEY[kind]] || ID_DEFAULT_SEQ[kind]) + 1);
@@ -3645,7 +3844,7 @@ async function refillIdPool() {
   if (_refillBusy || !isCloud() || !state.session || !navigator.onLine) return;
   _refillBusy = true;
   try {
-    const want = { party: 15, broker: 5, allotment: 10, inNo: 25, outNo: 25, ccNo: 25, crmNo: 25, expNo: 10 };
+    const want = { allotment: 10 };   // v11.52: the others are numbered by the server
     const counts = {};
     Object.keys(want).forEach(k => { const have = (state.idPool[k] || []).length; if (have < want[k]) counts[k] = want[k] - have; });
     if (!Object.keys(counts).length) return;
@@ -4164,6 +4363,7 @@ function showToast(msg, type = 'success', ms = 4400) {
   const gone = x => { if (!x.isConnected) return; x.style.opacity = '0'; x.style.transform = 'translateY(-6px)'; setTimeout(() => x.remove(), 200); };
   if (same) { clearTimeout(same._tm); same._tm = setTimeout(() => gone(same), ms); return; }
   while (container.children.length >= 3) container.firstElementChild.remove();
+  try { if (type !== 'info') sfx(type === 'success' ? 'ok' : type); } catch (e) { /* ignore */ }
   const el = document.createElement('div');
   el.dataset.key = key;
   el.className = `pointer-events-auto px-4 py-3 rounded-xl border text-xs font-semibold shadow-2xl flex items-center justify-between gap-2 transition-all ${colors[type] || colors.info}`;
@@ -4273,14 +4473,18 @@ async function exportToExcel(filename, reportTitle, rawRows) {
   } catch (e) { pb.close('Export failed', 'error'); showToast('Export failed: ' + (e.message || e), 'error'); }
 }
 
+let _pdfTok = 0;
 async function printReportPDF(reportTitle, rawRows) {
   if (!(rawRows || []).length) { showToast('No records to print', 'warn'); return; }
+  const tok = ++_pdfTok;   // v11.52: a newer PDF asked meanwhile wins; this one stops (it never overwrites the newer one)
   const pb = progressOpen('Preparing PDF: ' + reportTitle, rawRows.length);
   const prep = await exportRowsPrep(pb, rawRows);
+  if (tok !== _pdfTok) { pb.close('Stopped — a newer PDF was asked', 'error'); return; }
   const rows = prep.rows;
   const headers = prep.headers.slice(0, 10);
   pb.set(0, 'Building pages…');
   const pRows = (await bulkMap(pb, rows, r => `<tr>${headers.map(h => `<td>${escapeHtml(r[h] ?? '')}</td>`).join('')}</tr>`)).join('');
+  if (tok !== _pdfTok) { pb.close('Stopped — a newer PDF was asked', 'error'); return; }
   pb.close(`${rows.length} rows ready`);
   const tableHtml = `
     <div style="font-family:Inter,sans-serif;">
@@ -4847,7 +5051,7 @@ function renderDevTools(el) {
     body = `<div class="text-xs">${q.length} waiting · ${failed.length} failed</div>
       <div class="flex flex-wrap gap-2"><button type="button" onclick="syncOfflineQueue(false)" class="btn-primary h-9 px-3 rounded-lg text-[12px] font-bold" ${isCloud() ? '' : 'disabled'}>Send now</button>
         <button type="button" onclick="state.offlineQueue.forEach(x => { x.failed = false; x.attempts = 0; }); saveState(); renderCurrentModule();" class="btn !h-9">Retry failed</button>
-        <button type="button" onclick="confirmAction('Remove failed items?', 'They are not sent to Cloud server. This cannot be undone.', () => { state.offlineQueue = state.offlineQueue.filter(x => !x.failed); saveState(); renderCurrentModule(); }, 'Remove')" class="btn !h-9 text-rose-400">Remove failed</button></div>
+        ${isAdmin() ? `<button type="button" onclick="confirmAction('Remove failed items?', 'These entries are NOT on the Cloud server. A file with them is downloaded first; then they are removed from this phone.', () => { const f = state.offlineQueue.filter(x => x.failed); saveBlob(new Blob([JSON.stringify(f, null, 1)], { type: 'application/json' }), 'Failed_entries_' + Date.now() + '.json'); state.offlineQueue = state.offlineQueue.filter(x => !x.failed); saveState(); renderCurrentModule(); }, 'Save file and remove')" class="btn !h-9 text-rose-400">Remove failed</button>` : ''}</div>
       <div class="overflow-x-auto max-h-96"><table class="tbl"><thead><tr><th>Table</th><th>Key</th><th>Op</th><th>Queued</th><th>Error</th></tr></thead><tbody>
       ${q.slice(0, 300).map(x => `<tr class="${x.failed ? 'text-rose-300' : ''}"><td class="font-mono">${escapeHtml(x.sheet)}</td><td class="font-mono">${escapeHtml(String(x.key || ''))}</td><td>${escapeHtml(x.op || '')}${x.bulk ? ' · bulk' : ''}</td><td>${escapeHtml(x.queuedAt || '')}</td><td>${escapeHtml(x.lastError || '')}</td></tr>`).join('') || '<tr><td colspan="5" class="text-center text-slate-500 py-4">Queue is empty.</td></tr>'}
       </tbody></table></div>`;
@@ -4988,38 +5192,39 @@ function createDevUser(e) {
 
 function runReportExport(key, fmt, title) {
   if (!canAccess(state.currentModule, 'exp') && !isAdmin()) { showToast('Export permission is not given to your user.', 'error'); return; }
+  // v11.52: only the asked report is built (before, every report was built for every export — slow with big data).
   const map = {
-    inVisits: stdExportRows('IN_Visits', visibleInVisits()),
-    outVisits: stdExportRows('OUT_Visits', visibleOutVisits()),
-    customerCalls: stdExportRows('Customer_Calling', state.customerCalls.filter(c => canSeePerson(c.personName))),
-    crmCalls: stdExportRows('CRM_Calling', state.crmCalls.filter(c => canSeePerson(c.personName))),
-    parties: isAdmin() ? state.parties : reportParties(),
-    brokers: state.brokers,
-    salespersons: state.salespersons.map(({ pin, pinHash, pinSalt, ...rest }) => rest),
-    locations: state.locations,
-    ledgerMappings: state.ledgerMappings,
-    mergeHistory: state.mergeHistory,
-    erpMasters: state.erpMasters,
-    erpBrokers: state.erpBrokers,
-    erpAllotments: state.erpAllotments,
-    appAllotments: state.parties.map(p => ({ AllotmentAppID: p.allotmentId || '—', PartyAppID: p.partyId, PartyName: p.partyName, City: p.city, Salesperson: p.allottedTo || 'Unassigned', ERPAllotmentID: p.erpAllotmentId || 'Unmapped', ERPSalesmanCode: p.erpSalesmanCode || '—', Status: p.allotmentMappingStatus || 'Pending' })),
-    auditLogs: state.auditLogs,
-    historyLog: historyRows(),
-    expenses: expenseRows(),
-    dayLogs: dayLogRows(),
-    ageing: ageingRows(),
-    targets: targetRows(),
-    dailyTasks: state.currentModule === 'daily-tasks' ? taskRows() : [],
-    dailyTarget: state.currentModule === 'daily-target' ? dayTargetRows() : [],
-    dataAudit: dataAuditRows(),
-    snapshots: state.snapshots.map(({ payload, ...rest }) => rest),
-    allotment: (isAdmin() ? state.parties : reportParties()).map(p => ({ PartyID: p.partyId, PartyName: p.partyName, City: p.city, State: p.state, Broker: p.brokerName, AllottedSP: p.allottedTo || 'Unassigned', MappingStatus: p.mappingStatus }))
+    inVisits: () => stdExportRows('IN_Visits', visibleInVisits()),
+    outVisits: () => stdExportRows('OUT_Visits', visibleOutVisits()),
+    customerCalls: () => stdExportRows('Customer_Calling', state.customerCalls.filter(c => canSeePerson(c.personName))),
+    crmCalls: () => stdExportRows('CRM_Calling', state.crmCalls.filter(c => canSeePerson(c.personName))),
+    parties: () => isAdmin() ? state.parties : reportParties(),
+    brokers: () => state.brokers,
+    salespersons: () => state.salespersons.map(({ pin, pinHash, pinSalt, ...rest }) => rest),
+    locations: () => state.locations,
+    ledgerMappings: () => state.ledgerMappings,
+    mergeHistory: () => state.mergeHistory,
+    erpMasters: () => state.erpMasters,
+    erpBrokers: () => state.erpBrokers,
+    erpAllotments: () => state.erpAllotments,
+    appAllotments: () => state.parties.map(p => ({ AllotmentAppID: p.allotmentId || '—', PartyAppID: p.partyId, PartyName: p.partyName, City: p.city, Salesperson: p.allottedTo || 'Unassigned', ERPAllotmentID: p.erpAllotmentId || 'Unmapped', ERPSalesmanCode: p.erpSalesmanCode || '—', Status: p.allotmentMappingStatus || 'Pending' })),
+    auditLogs: () => state.auditLogs,
+    historyLog: () => historyRows(),
+    expenses: () => expenseRows(),
+    dayLogs: () => dayLogRows(),
+    ageing: () => ageingRows(),
+    targets: () => targetRows(),
+    dailyTasks: () => state.currentModule === 'daily-tasks' ? taskRows() : [],
+    dailyTarget: () => state.currentModule === 'daily-target' ? dayTargetRows() : [],
+    dataAudit: () => dataAuditRows(),
+    snapshots: () => state.snapshots.map(({ payload, ...rest }) => rest),
+    allotment: () => (isAdmin() ? state.parties : reportParties()).map(p => ({ PartyID: p.partyId, PartyName: p.partyName, City: p.city, State: p.state, Broker: p.brokerName, AllottedSP: p.allottedTo || 'Unassigned', MappingStatus: p.mappingStatus }))
   };
-  const rows = map[key] || [];
+  const rows = map[key] ? (map[key]() || []) : [];
   const safeName = title.replace(/[^a-zA-Z0-9]+/g, '_');
   if (fmt === 'csv') exportToCSV(safeName + '.csv', rows);
   else if (fmt === 'excel') exportToExcel(safeName + '.xls', title, rows);
-  else printReportPDF(title, rows);
+  else return printReportPDF(title, rows);
 }
 
 // ============================================================================
@@ -5810,6 +6015,22 @@ function compactQueue() {
   return drop.size;
 }
 
+// v11.52: Admin hears once about every entry the server refused (so nothing is lost without anyone knowing).
+function qTellAdmin(q) {
+  if (q.told || q.sheet === 'Admin_Notifications' || q.sheet === 'Audit_Log') return;
+  q.told = true;
+  const me = getCurrentUserObj() || {};
+  const r = q.record || {};
+  const what = [r.inNo || r.outNo || r.callNo || r.crmNo || q.key, r.partyName].filter(Boolean).join(' · ');
+  try { enqueueSync('Admin_Notifications', { id: uid('N-REJ-'), timestamp: getNowFormatted(), type: 'ENTRY_REJECTED', createdBy: me.fullName || '', read: false,
+    message: `⚠ ${me.fullName || 'A user'}'s ${q.sheet.replace(/_/g, ' ')} entry ${what} was not saved on the server: ${q.lastError}. It is kept on the phone and sent again by itself — check this user's permissions.` }); } catch (_) {}
+}
+// Parked (refused) entries are tried again after every sync, at most once in 15 minutes each (Admin may have fixed the permission).
+function qRetryParked() {
+  const now = Date.now(); let n = 0;
+  (state.offlineQueue || []).forEach(q => { if (q.failed && now - (q.failedAt || 0) > 900000) { q.failed = false; q.attempts = 0; q.nextTry = 0; n++; } });
+  return n;
+}
 async function runSyncPass(silent) {
   if (!isCloud()) {
     if (!silent) showToast('Demo mode: nothing to sync. Connect Cloud Drive in Settings → Cloud Account.', 'info');
@@ -5831,7 +6052,8 @@ async function runSyncPass(silent) {
   async function lane(isBulk) {
     let rounds = 0;
     while (!stop && rounds < 3000) {
-      const ready = state.offlineQueue.filter(q => !q.failed && !_inFlight.has(q.qid) && !!q.bulk === isBulk);
+      const nowT = Date.now();
+      const ready = state.offlineQueue.filter(q => !q.failed && !(q.nextTry > nowT) && !_inFlight.has(q.qid) && !!q.bulk === isBulk);
       if (spb) { const tot = synced + failed + state.offlineQueue.filter(q => !q.failed).length; if (tot > spb.total) spb.total = tot; spb.set(synced + failed); }
       if (!ready.length) {
         // The hand-entry lane keeps watching while the bulk lane is still sending.
@@ -5900,7 +6122,12 @@ async function runSyncPass(silent) {
           failed++; batchFailed++;
           q.attempts = (q.attempts || 0) + 1;
           q.lastError = r.error || 'Rejected';
-          if (q.attempts >= 3 || /denied|Only Admin|Unknown sheet|needs a PIN|must be|belongs to another|cannot approve|part of this claim|already decided/i.test(q.lastError)) q.failed = true;
+          // v11.52: a passing error (network, timeout, "Sheet write failed") is NEVER final: the row is sent again later.
+          // Only a refusal (permission, rule) is parked — kept on the phone, Admin is told, and it is tried again after each sync.
+          if (/denied|Only Admin|Unknown sheet|needs a PIN|must be|belongs to another|cannot approve|part of this claim|already decided/i.test(q.lastError)) {
+            q.failed = true; q.failedAt = Date.now();
+            qTellAdmin(q);
+          } else q.nextTry = Date.now() + Math.min(600000, 15000 * q.attempts);
         }
       }
       if (done.size) state.offlineQueue = state.offlineQueue.filter(x => !done.has(x.qid));
@@ -5928,11 +6155,19 @@ function applyServerRenames(q, renamed) {
   const local = coll && coll.find(x => x.id === q.key);
   renamed.forEach(rn => {
     if (local) local[rn.field] = rn.to;
-    Object.values(SHEET_TO_COLLECTION).forEach(c => (state[c] || []).forEach(x => {
-      ['inNo', 'partyId', 'brokerId'].forEach(f => { if (x[f] === rn.from) x[f] = rn.to; });
+    // v11.52: an entry that is already on the server with the old number (e.g. its OUT got there first) is sent
+    // again with the new link, so the server never keeps a link to a temporary number.
+    Object.entries(SHEET_TO_COLLECTION).forEach(([sh, c]) => (state[c] || []).forEach(x => {
+      ['inNo', 'partyId', 'brokerId'].forEach(f => {
+        if (x[f] !== rn.from || x === local) return;
+        x[f] = rn.to;
+        const kf = SHEET_KEY[sh] || 'id';
+        if (sh !== q.sheet || f !== rn.field) { if (x[kf]) try { enqueueSync(sh, { [kf]: x[kf], [f]: rn.to }); } catch (e) { /* ignore */ } }
+      });
     }));
     (state.offlineQueue || []).forEach(x => { if (x.record) ['inNo', 'partyId', 'brokerId'].forEach(f => { if (x.record[f] === rn.from) x.record[f] = rn.to; }); });
-    try { recordAudit(q.sheet, 'ID Change', q.key, `${rn.from} → ${rn.to}: number was already used, the server gave the next free one`); } catch (e) { /* ignore */ }
+    const temp = /^[A-Z_\-]*T[0-9A-Z]{6,10}$/i.test(String(rn.from)) || /\(auto\)/.test(String(rn.from));   // v11.52: normal numbering, not a clash
+    if (!temp) try { recordAudit(q.sheet, 'ID Change', q.key, `${rn.from} → ${rn.to}: number was already used, the server gave the next free one`); } catch (e) { /* ignore */ }
   });
 }
 
@@ -6084,6 +6319,7 @@ async function pullFromServer(silent = true) {
     // v11.36: rows this device sent that the server does not have → back on screen and sent again.
     try { journalCheck(pullStarted); } catch (e) { console.warn('journal', e); }
     try { taskPullCheck(); } catch (e) { console.warn('tasks', e); }
+    try { if (qRetryParked()) setTimeout(() => syncOfflineQueue(true), 3000); } catch (_) {}
     state.cloudConfig.lastPullAt = getNowFormatted();
     state.cloudConfig.lastPullTs = Date.now();
     saveState();
@@ -6453,6 +6689,7 @@ function setNavLook(k, v) {
   renderCurrentModule();
 }
 function navAnimPage(main) {
+  try { uisScrollScan(main); uisCountUp(main); } catch (e) { /* ignore */ }
   const a = navLook().pageAnim;
   if (!main || a === 'none' || window.__pgAnimMod === state.currentModule) return;
   window.__pgAnimMod = state.currentModule;
@@ -6463,8 +6700,10 @@ function navAnimPage(main) {
 function renderNavLookTab(panel) {
   const n = navLook();
   const opt = (k, val, label, sub) => `<button type="button" onclick="setNavLook('${k}', ${typeof val === 'string' ? `'${val}'` : val})" class="text-left p-3 rounded-xl border ${n[k] === val ? 'border-cyan-400 bg-cyan-500/10 opt-on' : 'border-slate-700'}"><div class="text-xs font-extrabold text-white">${label}${n[k] === val ? ' ✓' : ''}</div>${sub ? `<div class="text-[10px] text-slate-400 mt-0.5">${sub}</div>` : ''}</button>`;
+  setTimeout(uisAfterRender, 30);
   panel.innerHTML = `
   <div class="space-y-4">
+    ${uisStudioHtml()}
     <div class="glass-card rounded-2xl p-4">
       <h2 class="text-base font-extrabold text-white flex items-center gap-2"><i data-lucide="panel-bottom" class="w-5 h-5 text-cyan-400"></i>Bottom Bar & Animation</h2>
       <p class="text-[11px] text-slate-400">The tab bar at the bottom of the phone screen. Saved on this device. Which tabs show: Settings → Menu.</p>
@@ -6474,7 +6713,7 @@ function renderNavLookTab(panel) {
     <div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-xs font-bold text-slate-300">Tap animation</div>
       <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">${opt('anim', 'pop', 'Pop', 'Icon bounces')}${opt('anim', 'glow', 'Glow', 'Icon shines')}${opt('anim', 'lift', 'Lift', 'Tab rises up')}${opt('anim', 'slide', 'Slide', 'Line under tab')}${opt('anim', 'magnetic', 'Magnetic', 'Icons grow like a dock')}${opt('anim', 'spring', 'Spring', 'Icon jumps up')}${opt('anim', 'indicator', 'Sliding pill', 'Pill moves to the tab')}${opt('anim', 'none', 'Off', 'No animation')}</div></div>
     <div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-xs font-bold text-slate-300">Bar style</div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${opt('style', 'float', 'Floating', 'Rounded, glass')}${opt('style', 'classic', 'Classic', 'Full width, flat')}${opt('style', 'pill', 'Compact', 'Small pill')}${opt('style', 'dock', 'Dock', 'Dark dock, icon tiles')}</div>
+      <div class="text-[11px] text-slate-500">12 styles with preview: UI Studio → Bottom menu (above). Now: <b>${escapeHtml((BN_STYLES.find(s => s[0] === n.style) || [, n.style])[1])}</b></div>
       <label class="flex items-center gap-2 text-xs mt-2"><input type="checkbox" class="accent-cyan-400" ${n.labels ? 'checked' : ''} onchange="setNavLook('labels', this.checked)" /> Show names under icons</label></div>
     <div class="glass-card rounded-2xl p-4 space-y-2"><div class="text-xs font-bold text-slate-300">Page change animation</div>
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">${opt('pageAnim', 'fade', 'Fade')}${opt('pageAnim', 'slide', 'Slide up')}${opt('pageAnim', 'zoom', 'Zoom')}${opt('pageAnim', 'none', 'Off')}</div></div>
@@ -6535,7 +6774,7 @@ const LOGIN_THEMES = {
   cyber: ['Cyber', '#22d3ee', '#e879f9', '#facc15', '#05020c']
 };
 // v11.35: login card styles. "Spotlight": dark glass card in a soft glow, icon tile on the left, solid glowing button.
-const LOGIN_STYLES = [['spotlight', 'Spotlight', 'Glow behind the card, icon on the left'], ['classic', 'Classic', 'Centred, moving colour ring'], ['minimal', 'Minimal', 'Flat and calm']];
+const LOGIN_STYLES = [['glass', 'Glass card', 'Frosted card on a soft colour background'], ['spotlight', 'Spotlight', 'Glow behind the card, icon on the left'], ['classic', 'Classic', 'Centred, moving colour ring'], ['minimal', 'Minimal', 'Flat and calm']];
 const LOGIN_ANIMS = [['blobs', 'Floating lights'], ['stars', 'Stars'], ['waves', 'Waves'], ['grid', 'Moving grid'], ['bubbles', 'Rising bubbles'], ['none', 'Off']];
 // Colours of a login theme: [name, a, b, c, dark background]. "Same as app" follows the app's accent colour.
 // Text colour that reads on a coloured button (dark on light colours like orange / lime, white on deep ones).
@@ -6556,7 +6795,7 @@ function loginThemeColors(k) {
 }
 function loginLook() {
   let l = {}; try { l = JSON.parse(localStorage.getItem('ambika_login_look') || '{}') || {}; } catch (_) {}
-  return { style: LOGIN_STYLES.some(x => x[0] === l.style) ? l.style : 'spotlight', theme: LOGIN_THEMES[l.theme] ? l.theme : 'app', anim: LOGIN_ANIMS.some(a => a[0] === l.anim) ? l.anim : 'blobs' };
+  return { style: LOGIN_STYLES.some(x => x[0] === l.style) ? l.style : 'spotlight', theme: LOGIN_THEMES[l.theme] ? l.theme : 'app', anim: LOGIN_ANIMS.some(a => a[0] === l.anim) ? l.anim : 'blobs', pin: !!l.pin };
 }
 function setLoginLook(k, v) {
   if (!lookAdminOnly()) return;
@@ -6571,6 +6810,7 @@ function applyLoginLook() {
   s.className = s.className.replace(/\s*\blg[tas]-\S+/g, '') + ' lg-screen lgt-' + l.theme + ' lga-' + l.anim + ' lgs-' + l.style;
   s.style.setProperty('--lg-on', onColor(c[1]));
   s.style.setProperty('--lg-a', c[1]); s.style.setProperty('--lg-b', c[2]); s.style.setProperty('--lg-c', c[3]); s.style.setProperty('--lg-bg', c[4]);
+  try { uisPinBoxes(); } catch (e) { /* ignore */ }
   if (!s.querySelector(':scope > .lg-bg')) {
     const b = document.createElement('div');
     b.className = 'lg-bg'; b.setAttribute('aria-hidden', 'true');
@@ -6611,6 +6851,236 @@ function loginLookPreview() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applyLoginLook); else applyLoginLook();
 
+// ============================================================================
+// v11.52 — UI Studio (Settings → Bottom Bar, Login & Animation): look at a live preview, then Apply.
+//   1. Icon motion  (ripple tap, press, tick pop, success check, numbers count up)
+//   2. Scrolling    (cards appear with Blur in / Zoom out / Tilt in / Stacking / Mask reveal; header shrinks)
+//   3. Bottom menu  (11 styles)
+//   4. Login        (Glass card + PIN boxes: password dots swell into boxes)
+//   + Sound & vibration (tap tick, success / error tones, vibration) — all per device.
+// ============================================================================
+const UIS_DEFAULT = { motion: true, scroll: 'none', shrink: false, count: true, sound: true, tapSound: true, vibe: true, vol: 0.5 };
+function uisGet() { let l = {}; try { l = JSON.parse(localStorage.getItem('ambika_uis') || '{}') || {}; } catch (_) {} return Object.assign({}, UIS_DEFAULT, l); }
+function uisSet(k, v, quiet) {
+  if (!['sound', 'tapSound', 'vibe', 'vol'].includes(k) && !lookAdminOnly()) return;   // sound and vibration: anyone, for own phone
+  const u = uisGet(); u[k] = v; localStorage.setItem('ambika_uis', JSON.stringify(u));
+  uisApply();
+  if (!quiet && state.currentModule === 'set-bottombar') renderCurrentModule();
+}
+function uisApply() {
+  const u = uisGet(), h = document.documentElement;
+  h.classList.toggle('ui-motion', !!u.motion);
+  h.dataset.sfx = u.scroll || 'none';
+  h.classList.toggle('ui-shrink', !!u.shrink);
+}
+
+// ---------- Sound & vibration (made in the browser, no sound files) ----------
+let _sfxCtx = null, _sfxLast = 0;
+function sfx(kind) {
+  const u = uisGet();
+  if (u.vibe && navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) {   // only after the first tap (browsers block it before)
+    try { navigator.vibrate({ tap: 8, ok: [14, 40, 22], error: [60, 50, 60], warn: [35], nav: 6, on: 12, off: 8 }[kind] || 0); } catch (_) {}
+  }
+  if (!u.sound || (kind === 'tap' || kind === 'nav') && !u.tapSound) return;
+  const now = Date.now(); if (now - _sfxLast < 35) return; _sfxLast = now;
+  try {
+    _sfxCtx = _sfxCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (_sfxCtx.state === 'suspended') _sfxCtx.resume();
+    const c = _sfxCtx, vol = Math.max(0, Math.min(1, Number(u.vol) || 0.5)) * 0.22;
+    const tone = (f, at, len, type, v) => {
+      const o = c.createOscillator(), g = c.createGain(); o.type = type || 'sine'; o.frequency.value = f;
+      const t0 = c.currentTime + at; g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v * vol, t0 + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t0 + len);
+      o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + len + 0.02);
+    };
+    if (kind === 'tap') tone(1800, 0, 0.035, 'triangle', 0.5);
+    else if (kind === 'nav') tone(1200, 0, 0.05, 'sine', 0.6);
+    else if (kind === 'on') { tone(900, 0, 0.06, 'sine', 0.7); tone(1350, 0.05, 0.07, 'sine', 0.6); }
+    else if (kind === 'off') { tone(1100, 0, 0.06, 'sine', 0.6); tone(750, 0.05, 0.07, 'sine', 0.5); }
+    else if (kind === 'ok') { tone(880, 0, 0.12, 'sine', 0.8); tone(1320, 0.09, 0.18, 'sine', 0.7); }
+    else if (kind === 'error') { tone(320, 0, 0.16, 'square', 0.35); tone(240, 0.14, 0.22, 'square', 0.35); }
+    else if (kind === 'warn') tone(560, 0, 0.16, 'triangle', 0.7);
+    else if (kind === 'notify') { tone(1046, 0, 0.12, 'sine', 0.7); tone(1568, 0.11, 0.2, 'sine', 0.6); }
+  } catch (_) {}
+}
+// One tap listener for the whole app: tick sound + vibration + ripple.
+document.addEventListener('pointerdown', ev => {
+  const b = ev.target.closest && ev.target.closest('button, .btn, .btn-primary, .chip, .fx-chip, [role=button], a, input[type=checkbox], input[type=radio], select, summary');
+  if (!b || b.disabled) return;
+  if (b.matches('input[type=checkbox], input[type=radio]')) return;   // their own on / off sound on change
+  sfx(b.classList.contains('mnav-btn') ? 'nav' : 'tap');
+  if (document.documentElement.classList.contains('ui-motion') && b.matches('button, .btn, .btn-primary, .chip, .fx-chip')) uisRipple(b, ev);
+}, { passive: true, capture: true });
+document.addEventListener('change', ev => {
+  const t = ev.target; if (t && t.matches && t.matches('input[type=checkbox], input[type=radio]')) sfx(t.checked ? 'on' : 'off');
+}, true);
+function uisRipple(b, ev) {
+  const r = b.getBoundingClientRect(); if (r.width < 8 || r.height < 8) return;
+  if (getComputedStyle(b).position === 'static') b.style.position = 'relative';
+  let w = b.querySelector(':scope > .rip-w');
+  if (!w) { w = document.createElement('span'); w.className = 'rip-w'; b.appendChild(w); }
+  const s = document.createElement('span'), d = Math.max(r.width, r.height) * 2.2;
+  s.className = 'rip'; s.style.cssText = `width:${d}px;height:${d}px;left:${ev.clientX - r.left - d / 2}px;top:${ev.clientY - r.top - d / 2}px`;
+  w.appendChild(s); setTimeout(() => s.remove(), 600);
+}
+
+// ---------- Scrolling: cards appear as they come into view ----------
+let _sfxIO = null;
+function uisScrollScan(root, scrollRoot, style) {
+  const st = style || uisGet().scroll;
+  if (!root) return;
+  const items = root.querySelectorAll(':scope .glass-card, :scope .kpi, :scope .sv-item');
+  if (!st || st === 'none') { items.forEach(x => x.classList.remove('sv-pre', 'sv-in')); return; }
+  const io = scrollRoot ? new IntersectionObserver(seen, { root: scrollRoot, threshold: 0.08 })
+    : (_sfxIO = _sfxIO || new IntersectionObserver(seen, { threshold: 0.08 }));
+  function seen(list, obs) { list.forEach(e => { if (e.isIntersecting) { e.target.classList.add('sv-in'); obs.unobserve(e.target); } }); }
+  let i = 0;
+  items.forEach(x => { if (x.classList.contains('sv-in')) return; if (x.closest('#app-modal')) return; x.classList.add('sv-pre'); x.style.setProperty('--sv-d', Math.min(i++, 6) * 45 + 'ms'); io.observe(x); });
+}
+// Numbers in the Dashboard boxes count up from 0.
+function uisCountUp(root) {
+  if (!uisGet().count || !root) return;
+  root.querySelectorAll('.kpi-value, .da-n').forEach(el => {
+    if (el.dataset.cu) return; el.dataset.cu = '1';
+    const txt = el.textContent.trim(), m = txt.match(/^([\d,]+)(.*)$/); if (!m) return;
+    const end = Number(m[1].replace(/,/g, '')); if (!(end > 1)) return;
+    const t0 = performance.now(), dur = Math.min(900, 300 + end * 2);
+    const step = t => { const p = Math.min(1, (t - t0) / dur), v = Math.round(end * (1 - Math.pow(1 - p, 3))); el.textContent = v.toLocaleString('en-IN') + m[2]; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+// Header gets smaller once the page is scrolled.
+window.addEventListener('scroll', () => {
+  if (!document.documentElement.classList.contains('ui-shrink')) return;
+  document.documentElement.classList.toggle('hdr-small', window.scrollY > 40);
+}, { passive: true });
+
+// ---------- Login: PIN boxes (password dots swell into boxes) ----------
+function uisPinBoxes() {
+  const inp = document.getElementById('login-pin'); if (!inp) return;
+  const on = !!loginLook().pin;
+  let wrap = document.getElementById('pinbox-wrap');
+  if (!on) { if (wrap) { wrap.replaceWith(inp); } inp.classList.remove('pin-ghost'); return; }
+  if (!wrap) {
+    wrap = document.createElement('div'); wrap.id = 'pinbox-wrap'; wrap.className = 'pinbox-wrap';
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+    const row = document.createElement('div'); row.className = 'pinbox-row'; row.setAttribute('aria-hidden', 'true'); wrap.appendChild(row);
+    inp.addEventListener('input', uisPinDraw); inp.addEventListener('focus', uisPinDraw); inp.addEventListener('blur', uisPinDraw);
+  }
+  inp.classList.add('pin-ghost'); uisPinDraw();
+}
+function uisPinDraw() {
+  const inp = document.getElementById('login-pin'), wrap = document.getElementById('pinbox-wrap'); if (!inp || !wrap) return;
+  const row = wrap.querySelector('.pinbox-row'), v = inp.value || '';
+  const long = v.length > 6 || /[^0-9]/.test(v);          // master password / text: show the normal box
+  wrap.classList.toggle('pin-long', long);
+  const n = Math.max(4, Math.min(6, v.length + (v.length < 6 ? 1 : 0)));
+  row.innerHTML = Array.from({ length: n }, (_, i) => `<span class="pinbox ${i < v.length ? 'full' : ''} ${i === v.length && document.activeElement === inp ? 'cur' : ''}"><i></i></span>`).join('');
+}
+
+// ---------- The page: previews + Apply ----------
+const BN_STYLES = [
+  ['float', 'Floating', 'Rounded, glass'], ['classic', 'Minimal clean', 'Full width, flat'], ['glass', 'Glassmorphism', 'Blurred, see-through'],
+  ['pill', 'Compact pill', 'Small pill'], ['neu', 'Neumorphism', 'Soft raised'], ['highlight', 'Pill highlight', 'Active tab in a soft pill'],
+  ['fab', 'Center FAB', 'Big + in the middle'], ['gradient', 'Gradient bold', 'Purple → pink'], ['outline', 'Outline icons', 'Thin icons, line under'],
+  ['topline', 'Tab with indicator', 'Line on top of the tab'], ['curved', 'Curved background', 'Rounded colour bar'], ['dock', 'Dock (iOS style)', 'Dark dock, icon tiles']];
+const SCROLL_STYLES = [['none', 'Off', 'No animation'], ['blur', 'Blur in', 'Cards come into focus'], ['zoom', 'Zoom out', 'Cards settle from big'], ['tilt', 'Tilt in', 'Cards tilt up into place'],
+  ['stack', 'Stacking', 'Cards slide up and stack'], ['mask', 'Mask reveal', 'Cards open from the top'], ['fade', 'Soft fade', 'Simple fade up']];
+let uisTab = 'icons', uisPrev = { scroll: null, nav: null, login: null };
+function bnPreview(style, big) {
+  const ic = ['home', 'search', 'plus', 'bell', 'user'], lab = ['Home', 'Search', 'Create', 'Inbox', 'Profile'];
+  return `<div class="bnp nav-style-${style} ${big ? 'bnp-big' : ''}">${ic.map((x, i) => i === 2 && (style === 'fab')
+    ? `<div class="mnav-plus"><span class="fab-b"><i data-lucide="plus"></i></span></div>`
+    : `<span class="mnav-btn ${i === 0 ? 'mnav-active' : ''}"><i data-lucide="${x}"></i><span>${lab[i]}</span></span>`).join('')}</div>`;
+}
+function uisStudioHtml() {
+  const u = uisGet(), n = navLook(), l = loginLook();
+  const tabs = [['icons', '✨ Icon motion'], ['scroll', '↕ Scrolling'], ['nav', '▭ Bottom menu'], ['login', '🔐 Login'], ['sound', '🔊 Sound & vibration']];
+  const applyBtn = (on, js, label) => `<button type="button" class="${on ? 'btn' : 'btn-primary'} !h-9" onclick="${js}">${on ? '✓ Applied' : label || 'Apply'}</button>`;
+  let body = '';
+  if (uisTab === 'icons') {
+    body = `<div class="fs-hint">Tap the tiles to try them. <b>Apply</b> turns these small animations on in the whole app (buttons ripple, ticks pop, numbers count up).</div>
+      <div class="uis-grid">
+        <div class="uis-tile" onclick="this.querySelector('.d-tg').classList.toggle('on'); sfx(this.querySelector('.d-tg').classList.contains('on') ? 'on' : 'off')"><span class="d-tg"><i></i></span><b>Toggle</b></div>
+        <div class="uis-tile" onclick="const h=this.querySelector('.d-like'); h.classList.remove('go'); void h.offsetWidth; h.classList.add('go'); h.classList.toggle('on'); sfx('tap')"><span class="d-like">♥</span><b>Like burst</b></div>
+        <div class="uis-tile" onclick="const c=this.querySelector('.d-ck'); c.classList.toggle('on'); sfx(c.classList.contains('on') ? 'on' : 'off')"><span class="d-ck">✓</span><b>Checkbox</b></div>
+        <div class="uis-tile" onclick="const s=this.querySelector('.d-send'); s.classList.add('sent'); s.textContent='✓ Saved'; sfx('ok'); setTimeout(() => { s.classList.remove('sent'); s.textContent='Save'; }, 1400)"><span class="d-send">Save</span><b>Save button</b></div>
+        <div class="uis-tile" onpointerdown="uisRipple(this.querySelector('.d-rip'), event)"><button type="button" class="d-rip">Tap me</button><b>Ripple tap</b></div>
+        <div class="uis-tile" onclick="const b=this.querySelector('.d-bell'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); b.dataset.n=(+b.dataset.n||0)+1; sfx('notify')"><span class="d-bell" data-n="3">🔔</span><b>Notification</b></div>
+        <div class="uis-tile"><span class="d-stars">${[1, 2, 3, 4, 5].map(i => `<i onclick="this.parentNode.querySelectorAll('i').forEach((s,j)=>s.classList.toggle('on', j<${i})); sfx('tap')">★</i>`).join('')}</span><b>Star rating</b></div>
+        <div class="uis-tile"><span class="d-dots"><i></i><i></i><i></i></span><b>Dot loader</b></div>
+        <div class="uis-tile" onclick="const k=this.querySelector('.d-num'); delete k.dataset.cu; k.textContent='1,250'; uisCountUp(this)"><span class="d-num da-n">1,250</span><b>Count up</b></div>
+        <div class="uis-tile"><span class="d-skel"><i></i><i></i></span><b>Skeleton</b></div>
+      </div>
+      <div class="flex flex-wrap gap-2 items-center">${applyBtn(u.motion, "uisSet('motion', true)", 'Apply icon motion')}${u.motion ? `<button type="button" class="btn !h-9" onclick="uisSet('motion', false)">Turn off</button>` : ''}
+        <label class="fs-mini cursor-pointer"><input type="checkbox" ${u.count ? 'checked' : ''} onchange="uisSet('count', this.checked)" /> Numbers count up</label></div>`;
+  } else if (uisTab === 'scroll') {
+    const pv = uisPrev.scroll || (u.scroll !== 'none' ? u.scroll : 'blur');
+    body = `<div class="fs-hint">Pick a style — the phone below shows it. Scroll inside the phone. Then <b>Apply</b>.</div>
+      <div class="uis-split">
+        <div class="uis-opts">${SCROLL_STYLES.map(s => `<button type="button" onclick="uisPrev.scroll='${s[0]}'; renderCurrentModule();" class="uis-opt ${pv === s[0] ? 'on' : ''}"><b>${s[1]}${u.scroll === s[0] ? ' ✓' : ''}</b><span>${s[2]}</span></button>`).join('')}
+          <label class="fs-mini cursor-pointer mt-1"><input type="checkbox" ${u.shrink ? 'checked' : ''} onchange="uisSet('shrink', this.checked)" /> Shrink header on scroll</label></div>
+        <div class="uis-phone"><div id="uis-scroll-box" class="uis-screen" data-sfx="${pv}">${Array.from({ length: 12 }, (_, i) => `<div class="sv-item uis-card"><span style="background:hsl(${200 + i * 12} 80% 60%)"></span><div><i></i><i style="width:55%"></i></div></div>`).join('')}</div></div>
+      </div>
+      <div class="flex gap-2">${applyBtn(u.scroll === pv, `uisSet('scroll', '${pv}')`, `Apply “${(SCROLL_STYLES.find(s => s[0] === pv) || [])[1]}”`)}<button type="button" class="btn !h-9" onclick="uisReplayScroll()">↻ Replay</button></div>`;
+  } else if (uisTab === 'nav') {
+    const pv = uisPrev.nav || n.style;
+    body = `<div class="fs-hint">Tap a style to see it big at the bottom of this card. <b>Apply</b> puts it on the phone's bottom bar.</div>
+      <div class="uis-bn-grid">${BN_STYLES.map(s => `<button type="button" onclick="uisPrev.nav='${s[0]}'; renderCurrentModule();" class="uis-bn ${pv === s[0] ? 'on' : ''}">${bnPreview(s[0])}<div class="uis-bn-l"><b>${s[1]}${n.style === s[0] ? ' ✓' : ''}</b><span>${s[2]}</span></div></button>`).join('')}</div>
+      <div class="uis-bn-big">${bnPreview(pv, true)}</div>
+      <div class="flex gap-2">${applyBtn(n.style === pv, `uisApplyNav('${pv}')`, `Apply “${(BN_STYLES.find(s => s[0] === pv) || [])[1]}”`)}</div>`;
+  } else if (uisTab === 'login') {
+    const pv = uisPrev.login || { style: l.style, pin: l.pin };
+    body = `<div class="fs-hint">Glass card on a soft photo-like background. With <b>PIN boxes</b>, every digit you type swells from a dot into its own box (a long master password still shows as normal text).</div>
+      <div class="uis-split">
+        <div class="uis-opts">
+          ${LOGIN_STYLES.map(x => `<button type="button" class="uis-opt ${pv.style === x[0] ? 'on' : ''}" onclick="uisPrev.login=Object.assign(${jsArg(pv)}, {style:'${x[0]}'}); renderCurrentModule();"><b>${x[1]}${l.style === x[0] ? ' ✓' : ''}</b><span>${x[2]}</span></button>`).join('')}
+          <label class="fs-mini cursor-pointer mt-1"><input type="checkbox" ${pv.pin ? 'checked' : ''} onchange="uisPrev.login=Object.assign(${jsArg(pv)}, {pin:this.checked}); renderCurrentModule();" /> PIN boxes</label>
+        </div>
+        <div class="uis-phone uis-login-ph ${pv.style === 'glass' ? 'g' : ''}"><div class="uis-lg-card">
+          <div class="uis-lg-logo">AO</div><b>Welcome back</b><span class="text-[10px] opacity-70">Sign in to continue</span>
+          <div class="uis-lg-in">rahul_m</div>
+          ${pv.pin ? `<div class="pinbox-row demo">${[1, 2, 3, 4].map(i => `<span class="pinbox"><i></i></span>`).join('')}</div>` : `<div class="uis-lg-in" style="text-align:center;letter-spacing:.3em">••••</div>`}
+          <div class="uis-lg-btn">Sign In</div></div></div>
+      </div>
+      <div class="flex flex-wrap gap-2">${applyBtn(l.style === pv.style && !!l.pin === !!pv.pin, `uisApplyLogin(${jsArg(pv)})`, 'Apply to login')}<button type="button" class="btn !h-9" onclick="uisApplyLogin(${jsArg(pv)}, true)">👁 Full preview</button></div>`;
+  } else {
+    body = `<div class="fs-hint">For this phone only. Every user can set their own.</div>
+      <div class="space-y-2">
+        <label class="fs-row cursor-pointer"><span class="flex-1"><b>Sound effects</b><div class="fs-hint">Success, error, warning and notification tones</div></span><input type="checkbox" ${u.sound ? 'checked' : ''} onchange="uisSet('sound', this.checked)" /></label>
+        <label class="fs-row cursor-pointer"><span class="flex-1"><b>Tap sound</b><div class="fs-hint">Soft tick on every button</div></span><input type="checkbox" ${u.tapSound ? 'checked' : ''} ${u.sound ? '' : 'disabled'} onchange="uisSet('tapSound', this.checked)" /></label>
+        <label class="fs-row cursor-pointer"><span class="flex-1"><b>Vibration</b><div class="fs-hint">Short buzz on tap, save and errors (phones only)</div></span><input type="checkbox" ${u.vibe ? 'checked' : ''} onchange="uisSet('vibe', this.checked)" /></label>
+        <div class="fs-row"><span class="flex-1"><b>Volume</b></span><input type="range" min="0.1" max="1" step="0.1" value="${u.vol}" oninput="uisSet('vol', Number(this.value), true)" onchange="sfx('ok')" style="width:150px" /></div>
+      </div>
+      <div class="flex flex-wrap gap-2">${[['tap', 'Tap'], ['ok', 'Saved'], ['error', 'Error'], ['warn', 'Warning'], ['notify', 'Notification']].map(x => `<button type="button" class="btn !h-8 text-[12px]" onclick="sfx('${x[0]}')">▶ ${x[1]}</button>`).join('')}</div>`;
+  }
+  return `<div class="glass-card rounded-2xl p-4 space-y-3" id="uis-card">
+    <div><h2 class="text-base font-extrabold flex items-center gap-2"><i data-lucide="sparkles" class="w-5 h-5 text-cyan-400"></i>UI Studio — preview, then apply</h2>
+      <div class="fs-hint">${isAdmin() ? 'Saved on the server: the web app, Android, Windows and iPhone all get the same look at their next sync (sound and vibration stay per phone).' : 'Set by Admin for every device · sound and vibration are yours to set.'}</div></div>
+    ${isAdmin() ? `<button type="button" class="btn !h-8 text-[12px] self-start" onclick="lookPushNow()">⇪ Send this look to all devices now</button>` : ''}
+    <div class="fs-tabs">${tabs.map(t => `<button type="button" class="${uisTab === t[0] ? 'on' : ''}" onclick="uisTab='${t[0]}'; renderCurrentModule();">${t[1]}</button>`).join('')}</div>
+    ${body}</div>`;
+}
+function uisAfterRender() {
+  const box = document.getElementById('uis-scroll-box');
+  if (box) uisScrollScan(box, box, box.dataset.sfx);
+}
+function uisReplayScroll() { const box = document.getElementById('uis-scroll-box'); if (!box) return; box.querySelectorAll('.sv-item').forEach(x => x.classList.remove('sv-in', 'sv-pre')); box.scrollTop = 0; uisScrollScan(box, box, box.dataset.sfx); }
+function uisApplyNav(style) {
+  if (!lookAdminOnly()) return;
+  if (style === 'fab') { const nl = navLook(); if (!nl.plus) { state.navLook = Object.assign(nl, { plus: true }); } }
+  setNavLook('style', style); sfx('ok'); showToast('Bottom menu style applied.', 'success', 2500);
+}
+function uisApplyLogin(pv, previewOnly) {
+  if (!lookAdminOnly()) return;
+  if (!previewOnly) { const l = loginLook(); l.style = pv.style; l.pin = !!pv.pin; localStorage.setItem('ambika_login_look', JSON.stringify(l)); applyLoginLook(); sfx('ok'); showToast('Login look applied.', 'success', 2500); renderCurrentModule(); return; }
+  const keep = localStorage.getItem('ambika_login_look');
+  const l = loginLook(); l.style = pv.style; l.pin = !!pv.pin; localStorage.setItem('ambika_login_look', JSON.stringify(l)); applyLoginLook(); loginLookPreview();
+  localStorage.setItem('ambika_login_look', keep || '{}');   // only a preview: the saved look stays as it was
+  const x = document.getElementById('lg-preview-close'); if (x) { const old = x.onclick; x.onclick = () => { old && old(); applyLoginLook(); }; }
+}
+uisApply();
+
+
 function quickAddItems() {
   return [['in-visit', 'IN Visit', 'log-in'], ['out-visit', 'OUT Visit', 'log-out'], ['customer-calling', 'Customer Call', 'phone-call'],
     ['crm-calling', 'CRM Follow-up', 'phone-call'], ['party-add', 'New Party', 'user-plus'], ['expenses', 'Expense', 'receipt-indian-rupee']]
@@ -6648,6 +7118,7 @@ function renderFastActions() {
 }
 
 function navigate(moduleId, subTab = null) {
+  if (typeof _permDirty !== 'undefined' && _permDirty) permSaveAll(true);   // leaving with unsaved permission ticks: keep them
   if (!canAccess(moduleId, 'view')) {
     showToast('Access denied for your current user/role. Check User Permissions.', 'error');
     return;
@@ -6936,6 +7407,7 @@ function renderDashboard(el) {
         ${kpiCard('Order Qty', totalOrderQty.toLocaleString('en-IN'), convRate + '% Conversion', 'shopping-bag', 'from-emerald-500/20 to-teal-600/10 border-emerald-500/30 text-emerald-300', "navigate('out-visit')")}
         ${kpiCard('Pending Mapping', pendingMap.length, dParties().length + ' parties', 'git-merge', 'from-rose-500/20 to-fuchsia-600/10 border-rose-500/35 text-rose-300', "navigate('ledger-mapping')")}
       </div>
+      ${dashAllotHtml()}
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div class="glass-card rounded-2xl p-4 lg:col-span-2">
@@ -7301,7 +7773,7 @@ function renderVisitRulesTab(panel) {
 // ============================================================================
 // v11.20 — IN / OUT conditions (Settings → IN / OUT Conditions). Stored in formSettings.ioc (synced to every phone).
 // ============================================================================
-const IOC_DEFAULT = { gpsOn: true, outDistOn: true, outDistM: 500, nearOn: true, nearM: 50, nearWaitMin: 10, samePartyOn: true, adminSkip: false, autoOut: true, pendingHours: 12 };
+const IOC_DEFAULT = { gpsOn: true, outDistOn: true, outDistM: 500, nearOn: true, nearM: 50, nearWaitMin: 10, samePartyOn: true, adminSkip: false, autoOut: true, pendingHours: 12, lockPlace: true };
 function iocGet() { return Object.assign({}, IOC_DEFAULT, (state.formSettings || {}).ioc || {}); }
 function iocSet(k, v) {
   if (!isAdmin()) return;
@@ -7370,6 +7842,7 @@ function renderInOutConditionsTab(panel) {
     ${item(4, 'samePartyOn', 'Same party only once a day', 'A second IN for the same party on the same day is not saved.')}
     ${item(5, 'adminSkip', 'Admin skips these conditions', 'Off = Admin also follows them.')}
     ${item(6, 'autoOut', 'Auto check OUT if OUT is pending', `An IN with no OUT after the hours below is checked OUT automatically (OUT No. AUTO_…, remark "Auto check OUT"). Off = it goes to Pending OUT and the person does the OUT later.`)}
+    ${item(7, 'lockPlace', 'State and City cannot be changed on IN', "Users see only today's tour state and cities (or the local place). Admin can still change them.")}
     <div class="glass-card rounded-2xl p-4 flex flex-wrap items-center gap-2 text-xs"><span class="font-bold text-slate-100">Hours after IN:</span>${num('pendingHours', 1)}<span class="text-slate-400">h — after this, ${c.autoOut ? 'auto check OUT' : 'move to Pending OUT'}. Also checked by the server (needs Code.gs v11.21).</span></div>
     <div class="fs-hint px-1">All conditions are for each salesperson's own entries.</div>
   </div>`;
@@ -9756,13 +10229,21 @@ function inApplyTour() {
   }
   inStateChanged(t ? splitList(t.cities)[0] : localPlace().cities[0]);
 }
+// v11.52: a field user cannot change the State / City of an IN: they come from today's tour (or the local place).
+// Admin can; Settings → IN / OUT Conditions can switch the lock off (ioc.lockPlace = false).
+function inPlaceLocked() { return !isAdmin() && ((state.formSettings || {}).ioc || {}).lockPlace !== false; }
+function inLockedCities() {
+  const t = activeTourFor(inPersonName());
+  return (t ? splitList(t.cities) : (localPlace().cities || [])).map(c => String(c).toUpperCase()).filter(Boolean);
+}
 function inStateChanged(prefCity) {
   const st = document.getElementById('in-state')?.value || '';
   const citySel = document.getElementById('in-city');
   if (!citySel) return;
   const t = activeTourFor(inPersonName());
   const scope = partyScope();
-  const all = [...new Set(scope.filter(p => !st || normStrict(p.state) === normStrict(st)).map(p => String(p.city || '').toUpperCase()).filter(Boolean))].sort();
+  let all = [...new Set(scope.filter(p => !st || normStrict(p.state) === normStrict(st)).map(p => String(p.city || '').toUpperCase()).filter(Boolean))].sort();
+  if (inPlaceLocked()) { const ok = inLockedCities(); if (ok.length) all = all.filter(c => ok.includes(c)); }
   const tourCities = t && (!st || normStrict(t.state) === normStrict(st)) ? splitList(t.cities).map(c => c.toUpperCase()) : [];
   const others = all.filter(c => !tourCities.includes(c));
   const opt = c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`;
@@ -9771,6 +10252,13 @@ function inStateChanged(prefCity) {
     : all.map(opt).join(''));
   const want = String(prefCity || '').toUpperCase();
   citySel.value = want && [...citySel.options].some(o => o.value === want) ? want : (all.length === 1 && !tourCities.length ? all[0] : '');
+  if (inPlaceLocked()) {
+    const stSel = document.getElementById('in-state');
+    if (stSel) { stSel.disabled = !!stSel.value; stSel.title = 'Set by today\'s tour / your local place'; if (stSel._ssBox) ssRefresh(stSel); }
+    const opts = [...citySel.options].filter(o => o.value);
+    citySel.disabled = opts.length === 1 && !!citySel.value;
+    if (citySel._ssBox) ssRefresh(citySel);
+  }
   filterInPartiesByCity();
 }
 function visibleInVisits() {
@@ -9840,6 +10328,10 @@ function submitInVisit(e) {
   const pid = document.getElementById('in-party').value;
   const party = partyById(pid);
   if (!party) { showToast('Select a party.', 'warn'); return; }
+  if (inPlaceLocked()) {
+    const okC = inLockedCities(), st0 = document.getElementById('in-state')?.value || '';
+    if ((st0 && normStrict(party.state) !== normStrict(st0)) || (okC.length && !okC.includes(String(party.city || '').toUpperCase()))) { showToast(`${party.partyName} (${party.city}) is not in today's place. Ask Admin to change your tour.`, 'error', 7000); return; }
+  }
   const lat = parseFloat(document.getElementById('in-lat').value);
   const lng = parseFloat(document.getElementById('in-lng').value);
   const g = state.liveGeo || {};
@@ -11398,6 +11890,52 @@ function audioPlayerHtml(r) {
 // v11.36: recordings play inside the app (phone app too). The file is fetched through the Cloud server,
 // so it works even when the phone is not signed in to Google. Kept for this session.
 const _audCache = new Map();
+// v11.52: small, clean player — play / pause, −10 s / +10 s, seek line with times, speed, mute, download; Space and ← → keys.
+function audFmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+function audWire(b, src, name) {
+  const speeds = [1, 1.25, 1.5, 2, 0.75];
+  b.innerHTML = `<audio preload="auto" src="${escapeHtml(src)}"></audio>
+    <div class="ap">
+      <div class="ap-row"><button type="button" class="ap-sk" data-a="back" title="Back 10 s">↺ 10</button>
+        <button type="button" class="ap-play" data-a="play" aria-label="Play">▶</button>
+        <button type="button" class="ap-sk" data-a="fwd" title="Forward 10 s">10 ↻</button></div>
+      <input type="range" class="ap-seek" min="0" max="1000" value="0" aria-label="Position" />
+      <div class="ap-row ap-small"><span class="ap-t">0:00</span>
+        <span class="flex gap-1"><button type="button" class="ap-chip" data-a="speed">1×</button><button type="button" class="ap-chip" data-a="mute" title="Mute">🔊</button><button type="button" class="ap-chip" data-a="dl" title="Download">⬇</button></span>
+        <span class="ap-d">0:00</span></div>
+    </div>`;
+  const au = b.querySelector('audio'), play = b.querySelector('.ap-play'), seek = b.querySelector('.ap-seek'), tEl = b.querySelector('.ap-t'), dEl = b.querySelector('.ap-d');
+  let si = 0, drag = false;
+  const draw = () => { play.textContent = au.paused ? '▶' : '❚❚'; play.setAttribute('aria-label', au.paused ? 'Play' : 'Pause'); };
+  au.addEventListener('loadedmetadata', () => { dEl.textContent = audFmt(au.duration); });
+  au.addEventListener('timeupdate', () => { tEl.textContent = audFmt(au.currentTime); if (!drag && au.duration) { seek.value = Math.round(au.currentTime / au.duration * 1000); seek.style.setProperty('--p', (seek.value / 10) + '%'); } });
+  au.addEventListener('play', draw); au.addEventListener('pause', draw); au.addEventListener('ended', draw);
+  au.addEventListener('error', () => { b.insertAdjacentHTML('beforeend', '<div class="text-xs text-rose-300 mt-2">This phone cannot play this audio type. Use "Open in Drive".</div>'); });
+  seek.addEventListener('input', () => { drag = true; seek.style.setProperty('--p', (seek.value / 10) + '%'); if (au.duration) tEl.textContent = audFmt(seek.value / 1000 * au.duration); });
+  seek.addEventListener('change', () => { if (au.duration) au.currentTime = seek.value / 1000 * au.duration; drag = false; });
+  b.addEventListener('click', ev => {
+    const a = ev.target.closest('[data-a]'); if (!a) return;
+    const k = a.dataset.a;
+    if (k === 'play') au.paused ? au.play().catch(() => {}) : au.pause();
+    if (k === 'back') au.currentTime = Math.max(0, au.currentTime - 10);
+    if (k === 'fwd') au.currentTime = Math.min(au.duration || 1e9, au.currentTime + 10);
+    if (k === 'speed') { si = (si + 1) % speeds.length; au.playbackRate = speeds[si]; a.textContent = speeds[si] + '×'; }
+    if (k === 'mute') { au.muted = !au.muted; a.textContent = au.muted ? '🔇' : '🔊'; }
+    if (k === 'dl') { const x = document.createElement('a'); x.href = src; x.download = name || 'recording.mp3'; document.body.appendChild(x); x.click(); x.remove(); }
+  });
+  const key = ev => {
+    if (!b.isConnected) { document.removeEventListener('keydown', key); au.pause(); return; }
+    if (['INPUT', 'TEXTAREA'].includes((ev.target || {}).tagName) && ev.target !== seek) return;
+    if (ev.code === 'Space') { ev.preventDefault(); au.paused ? au.play().catch(() => {}) : au.pause(); }
+    if (ev.code === 'ArrowLeft') au.currentTime = Math.max(0, au.currentTime - 5);
+    if (ev.code === 'ArrowRight') au.currentTime = au.currentTime + 5;
+  };
+  document.addEventListener('keydown', key);
+  // stop the sound when the window closes
+  const mo = new MutationObserver(() => { if (!b.isConnected) { au.pause(); mo.disconnect(); document.removeEventListener('keydown', key); } });
+  mo.observe(document.body, { childList: true, subtree: true });
+  au.play().catch(() => {});
+}
 async function playRecording(url, name) {
   openModal('Call recording', `<div class="space-y-3"><div class="text-xs text-slate-400 break-all">${escapeHtml(name || '')}</div>
     <div id="aud-box" class="aud-box"><div class="aud-wave"><span></span><span></span><span></span><span></span><span></span></div><div class="text-xs text-slate-400">Loading recording…</div></div>
@@ -11418,10 +11956,7 @@ async function playRecording(url, name) {
       _audCache.set(url, src);
     }
     const b = box(); if (!b) return;
-    b.innerHTML = `<audio controls autoplay preload="auto" class="w-full" src="${escapeHtml(src)}"></audio>
-      <div class="flex gap-1.5 justify-center">${[0.75, 1, 1.25, 1.5, 2].map(s => `<button type="button" class="chip !h-7 text-[11px] ${s === 1 ? 'on' : ''}" onclick="const a=document.querySelector('#aud-box audio'); a.playbackRate=${s}; this.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === this))">${s}×</button>`).join('')}</div>`;
-    const au = b.querySelector('audio');
-    au.addEventListener('error', () => { const x = box(); if (x) x.insertAdjacentHTML('beforeend', '<div class="text-xs text-rose-300">This phone cannot play this audio type. Use "Open in Drive".</div>'); });
+    audWire(b, src, name);
   } catch (e) {
     const b = box(); if (b) b.innerHTML = `<div class="text-xs text-rose-300">${escapeHtml(e.message || String(e))}</div>`;
   }
@@ -11924,8 +12459,8 @@ function renderMasterBook(el) {
       </div>
 
       ${masterViewMode === 'book' ? `
-        <div class="glass-card rounded-2xl p-4 sm:p-5">
-          <div class="flex flex-wrap items-center gap-2.5 mb-4">
+        <div class="glass-card rounded-2xl p-3 mb-card">
+          <div class="flex flex-wrap items-center gap-2 mb-2">
             <input type="text" id="master-search" oninput="renderMasterTable()" placeholder="Search App ID, ERP ID, party, GSTIN, city..." class="input-dark !w-72 text-xs" />
             <select id="master-state-filter" onchange="renderMasterTable()" class="input-dark !w-36 text-xs">
               <option value="">All states</option>${states.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('')}
@@ -11941,7 +12476,7 @@ function renderMasterBook(el) {
             </select>
             <div class="ml-auto">${SALES_ROLES.includes(getCurrentUserObj().role) ? '' : colChooserHtml('master-all', MASTER_COLS(), 'renderMasterTable')}</div>
           </div>
-          <div id="master-table-wrap" class="overflow-x-auto"></div>
+          <div id="master-table-wrap" class="mb-compact"></div>
         </div>
       ` : `
         <div class="glass-card rounded-2xl p-4 sm:p-6 max-w-4xl">
@@ -12201,11 +12736,17 @@ function masterExtraCols() {
   cfKeys.forEach(k => add(k, p => (p.customFields || {})[k] !== undefined && (p.customFields || {})[k] !== '' ? p.customFields[k] : p[Object.keys(p).find(x => norm(x) === norm(k))]));
   return cols;
 }
+// v11.52: tap a party name → its edit screen (if the user may edit), ⓘ → its profile.
+function mbNameBtn(p) {
+  const canEdit = canAccess('master-book', 'edit');
+  const go = canEdit ? `editingPartyId=${jsArg(p.id)}; masterViewMode='add'; renderCurrentModule(); window.scrollTo(0, 0);` : `openPartyProfile(${jsArg(p.id)})`;
+  return `<button type="button" onclick="${go}" class="font-semibold hover:underline text-left" title="${canEdit ? 'Edit party' : 'Party profile'}">${escapeHtml(partyLabel(p))}</button>${canEdit ? ` <button type="button" class="mb-info" onclick="openPartyProfile(${jsArg(p.id)})" title="Profile" aria-label="Profile">ⓘ</button>` : ''}`;
+}
 function MASTER_COLS() {
   const canEdit = canAccess('master-book', 'edit');
   const canMap = isAdmin() || canAccess('party-allotment', 'edit');
   if (SALES_ROLES.includes(getCurrentUserObj().role)) return [
-    { k: 'party', label: 'Party', html: p => `<button type="button" onclick="openPartyProfile(${jsArg(p.id)})" class="font-semibold hover:underline text-left">${escapeHtml(partyLabel(p))}</button>` },
+    { k: 'party', label: 'Party', html: p => `${mbNameBtn(p)}` },
     { k: 'city', label: 'City', html: p => escapeHtml(p.city || '') },
     { k: 'state', label: 'State', html: p => escapeHtml(p.state || '') },
     { k: 'grpApp', label: 'Group', html: p => { const g = grpOwnerOf('party', p.partyId); return g ? `<span class="font-mono text-[11px] text-violet-300">${escapeHtml(g.groupId)}</span> ${escapeHtml(g.groupName)}${g.erpGroupId ? ` <span class="font-mono text-[10px] text-emerald-300">${escapeHtml(g.erpGroupId)}</span>` : ''}` : '—'; } },
@@ -12214,7 +12755,7 @@ function MASTER_COLS() {
   return [
     { k: 'appId', label: 'App ID', html: p => `<span class="font-mono text-[11px] font-bold text-cyan-300">${escapeHtml(p.partyId)}</span>` },
     { k: 'erpId', label: 'ERP ID', html: p => p.erpLedgerCode ? `<span class="font-mono text-[11px] font-bold text-emerald-300">${escapeHtml(p.erpLedgerCode)}</span>` : `<span class="text-[11px] text-amber-300">Not mapped</span>` },
-    { k: 'party', label: 'Party', html: p => `<button type="button" onclick="openPartyProfile(${jsArg(p.id)})" class="font-semibold hover:underline text-left">${escapeHtml(partyLabel(p))}</button>${p.erpLedgerName && normStrict(p.erpLedgerName) !== normStrict(p.partyName) ? `<div class="text-[10px] text-slate-500">App name: ${escapeHtml(p.partyName)}</div>` : ''}` },
+    { k: 'party', label: 'Party', html: p => `${mbNameBtn(p)}${p.erpLedgerName && normStrict(p.erpLedgerName) !== normStrict(p.partyName) ? `<div class="text-[10px] text-slate-500">App name: ${escapeHtml(p.partyName)}</div>` : ''}` },
     { k: 'city', label: 'City', html: p => escapeHtml(p.city || '') + (p.area ? `<div class="text-[10px] text-slate-500">${escapeHtml(p.area)}</div>` : '') },
     { k: 'state', label: 'State', html: p => escapeHtml(p.state || '') },
     { k: 'mobile', label: 'Mobile', html: p => escapeHtml(p.mobile || '') },
@@ -12230,6 +12771,28 @@ function MASTER_COLS() {
     ...masterExtraCols(),
     { k: 'act', label: '', fixed: true, cls: 'text-right', html: p => `${canMap ? `<button type="button" onclick="openQuickMap(${jsArg(p.id)})" class="btn !h-7 !px-2 text-[11px]">Map</button>` : ''} ${canEdit ? `<button type="button" onclick="editingPartyId=${jsArg(p.id)}; masterViewMode='add'; renderCurrentModule();" class="btn !h-7 !px-2 text-[11px]">Edit</button>` : ''}` }
   ];
+}
+// v11.52: Dashboard — how many parties are allotted, how many still wait, and per salesperson.
+function dashAllotHtml() {
+  const list = typeof dParties === 'function' ? dParties() : partyScope();
+  const tot = list.length;
+  const done = list.filter(p => allottedList(p).length).length, wait = tot - done;
+  const pct = tot ? Math.round(done * 100 / tot) : 0;
+  const per = {};
+  list.forEach(p => allottedList(p).forEach(n => { per[n] = (per[n] || 0) + 1; }));
+  const top = Object.entries(per).sort((a, b) => b[1] - a[1]);
+  const can = isAdmin() || canAccess('party-allotment', 'edit');
+  return `<div class="glass-card rounded-2xl p-4 space-y-3">
+    <div class="flex flex-wrap items-center gap-2"><div class="section-title mr-auto flex items-center gap-2"><i data-lucide="user-plus" class="w-4 h-4"></i> Party allotment</div>
+      ${can && wait ? `<button type="button" class="btn-primary !h-8" onclick="navigate('party-allotment')">Allot ${wait.toLocaleString('en-IN')} parties</button>` : ''}</div>
+    <div class="grid grid-cols-3 gap-2 text-center">
+      <div class="da-box"><div class="da-n">${tot.toLocaleString('en-IN')}</div><div class="da-l">Total parties</div></div>
+      <div class="da-box"><div class="da-n text-emerald-400">${done.toLocaleString('en-IN')}</div><div class="da-l">Allotted</div></div>
+      <div class="da-box" ${can && wait ? `onclick="navigate('party-allotment')" style="cursor:pointer"` : ''}><div class="da-n ${wait ? 'text-amber-400' : ''}">${wait.toLocaleString('en-IN')}</div><div class="da-l">Pending — to allot</div></div>
+    </div>
+    <div class="bp-track" style="height:6px"><div class="bp-fill" style="width:${pct}%;background:#10b981"></div></div>
+    ${top.length ? `<div class="flex flex-wrap gap-1.5">${top.slice(0, 30).map(([n, c]) => `<span class="chip !h-7 text-[11px]">${escapeHtml(n)} <b class="ml-1">${c.toLocaleString('en-IN')}</b></span>`).join('')}</div>` : ''}
+  </div>`;
 }
 function renderMasterTable() {
   const wrap = document.getElementById('master-table-wrap');
@@ -17134,8 +17697,9 @@ function renderUserPermissionsTab(panel) {
         </div>
       </div>
 
-      <div class="overflow-x-auto">
-        <table class="w-full text-left text-xs border-collapse">
+      <input type="search" class="input-dark !h-8 text-xs !w-56" placeholder="Find a page…" oninput="const q=this.value.toUpperCase(); this.nextElementSibling.querySelectorAll('tbody tr').forEach(r => r.style.display = r.cells[0].textContent.toUpperCase().includes(q) ? '' : 'none')" />
+      <div class="perm-wrap">
+        <table class="w-full text-left text-xs border-collapse perm-tbl">
           <thead>
             <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
               <th class="py-2 pr-4">Module</th>
@@ -17171,6 +17735,7 @@ function renderUserPermissionsTab(panel) {
 
 function togglePermission(mode, target, modId, act, val) {
   if (!isAdmin()) { showToast('Only Admin can change permissions.', 'error'); return; }
+  permSnap();
   if (isAdminRole(target) || (mode === 'user' && isAdminRole((state.salespersons.find(s => s.username === target) || {}).role))) { showToast('Admin always has full access.', 'info'); renderCurrentModule(); return; }
   if (mode === 'user') {
     if (!state.userPermissions[target]) state.userPermissions[target] = {};
@@ -17184,10 +17749,30 @@ function togglePermission(mode, target, modId, act, val) {
     if (!state.permissions[target][modId]) state.permissions[target][modId] = Object.fromEntries(['view', 'create', 'edit', 'del', 'exp'].map(a => [a, permFor({ username: '\u0000role', role: target }, modId, a)]));
     state.permissions[target][modId][act] = val;
   }
-  saveState();
-  pushSettingsToServer();
-  renderSidebar();
-  showToast(`Saved ${mode === 'user' ? '@' + target : target} → ${modId} (${act}: ${val ? 'ON' : 'OFF'})`, 'success');
+  // v11.52: changes are collected; one "Save all" sends them together (no message after every tick).
+  if (typeof markSettingEdited === 'function') markSettingEdited(['permissions', 'userPermissions']);
+  _permDirty++;
+  permBar();
+}
+let _permDirty = 0, _permSnap = null;
+function permSnap() { if (!_permSnap) _permSnap = JSON.stringify({ p: state.permissions, u: state.userPermissions }); }
+function permBar() {
+  let bar = document.getElementById('perm-bar');
+  if (!_permDirty) { if (bar) bar.remove(); return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'perm-bar'; document.body.appendChild(bar); }
+  bar.innerHTML = `<span><b>${_permDirty}</b> change${_permDirty > 1 ? 's' : ''} not saved</span><button type="button" class="btn !h-8" onclick="permUndo()">Undo</button><button type="button" class="btn-primary !h-8" onclick="permSaveAll()">Save all</button>`;
+}
+function permSaveAll(quiet) {
+  if (!_permDirty) return;
+  const n = _permDirty;
+  _permDirty = 0; _permSnap = null;
+  if (typeof markSettingEdited === 'function') markSettingEdited(['permissions', 'userPermissions']);
+  saveState(); pushSettingsToServer(); renderSidebar(); permBar();
+  showToast(quiet ? `${n} permission change(s) saved.` : `Saved — ${n} permission change(s) sent to every phone.`, 'success');
+}
+function permUndo() {
+  if (_permSnap) { const s = JSON.parse(_permSnap); state.permissions = s.p; state.userPermissions = s.u; }
+  _permDirty = 0; _permSnap = null; permBar(); renderCurrentModule();
 }
 
 function resetUserOverride(username) {
@@ -18748,36 +19333,63 @@ function ageingData() {
 }
 function renderPartyAgeing(el) {
   const f = state.ageFilter || (state.ageFilter = { bucket: '', person: '', city: '', q: '' });
+  if (f.group === undefined) f.group = true;
   const data = ageingData();
-  const rows = data.filter(r => (!f.bucket || r.b === f.bucket) && (!f.person || isAllottedTo(r.p, f.person)) && (!f.city || normStrict(r.p.city) === normStrict(f.city))
-    && (!f.q || (partyLabel(r.p) + ' ' + r.p.partyId).toUpperCase().includes(f.q.toUpperCase())))
-    .sort((x, y) => (y.days === null ? 1e9 : y.days) - (x.days === null ? 1e9 : x.days));
-  const cities = [...new Set(data.map(r => String(r.p.city || '').toUpperCase()).filter(Boolean))].sort();
+  // v11.52: filters (salesperson, state, city, search) first; the buckets above count what the filters leave.
+  const base = data.filter(r => (!f.person || isAllottedTo(r.p, f.person)) && (!f.city || normStrict(r.p.city) === normStrict(f.city)) && (!f.st || normStrict(r.p.state) === normStrict(f.st))
+    && (!f.q || (partyLabel(r.p) + ' ' + r.p.partyId + ' ' + (r.p.erpLedgerCode || '')).toUpperCase().includes(f.q.toUpperCase())));
+  const rows = base.filter(r => !f.bucket || r.b === f.bucket).sort((x, y) => (y.days === null ? 1e9 : y.days) - (x.days === null ? 1e9 : x.days));
+  const pool = f.st ? data.filter(r => normStrict(r.p.state) === normStrict(f.st)) : data;
+  const cities = [...new Set(pool.map(r => String(r.p.city || '').toUpperCase()).filter(Boolean))].sort();
+  const states = [...new Set(data.map(r => String(r.p.state || '').toUpperCase()).filter(Boolean))].sort();
   const many = visiblePeople() === null || visiblePeople().size > 1;
-  el.innerHTML = `<div class="space-y-4">
-    <div class="grid grid-cols-2 md:grid-cols-5 gap-2">${AGE_BUCKETS.map(b => { const n = data.filter(r => r.b === b[0]).length; return `<button type="button" onclick="state.ageFilter.bucket=${jsArg(f.bucket === b[0] ? '' : b[0])}; renderCurrentModule();" class="glass-card rounded-2xl p-3 text-left ${f.bucket === b[0] ? 'ring-2 ring-cyan-400' : ''}">
-      <div class="text-[11px] text-slate-400">${b[1]}</div><div class="text-xl font-extrabold ${b[0] === '90+' || b[0] === 'never' ? 'text-rose-400' : b[0] === '61-90' ? 'text-amber-400' : ''}">${n}</div></button>`; }).join('')}</div>
-    <div class="glass-card rounded-2xl p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-end justify-between gap-2">
-        <div class="flex flex-wrap items-end gap-2">
-          <div><label class="field-label">Search</label><input type="text" class="input-dark !py-1.5 text-xs" value="${escapeHtml(f.q)}" placeholder="Party / ID" onchange="state.ageFilter.q=this.value; renderCurrentModule();" /></div>
-          ${many ? `<div><label class="field-label">Salesperson</label><select class="input-dark !py-1.5 text-xs" onchange="state.ageFilter.person=this.value; renderCurrentModule();"><option value="">All</option>${visibleTeam().map(s => `<option ${f.person === s.fullName ? 'selected' : ''}>${escapeHtml(s.fullName)}</option>`).join('')}</select></div>` : ''}
-          <div><label class="field-label">City</label><select class="input-dark !py-1.5 text-xs" onchange="state.ageFilter.city=this.value; renderCurrentModule();"><option value="">All</option>${cities.map(c => `<option ${f.city === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>
-        </div>
-        ${renderExportBar('ageing', 'Party Ageing')}
+  const set = (k, v) => `state.ageFilter.${k}=${v}; renderCurrentModule();`;
+  const cnt = list => { const c = {}; AGE_BUCKETS.forEach(b => { c[b[0]] = 0; }); list.forEach(r => { c[r.b]++; }); return c; };
+  const bucketCells = c => AGE_BUCKETS.map(b => `<span class="ag-pill ag-${b[0] === 'never' || b[0] === '90+' ? 'bad' : b[0] === '61-90' ? 'mid' : 'ok'}" title="${b[1]}">${b[0] === 'never' ? 'Never' : b[1].replace(' days', 'd')}: <b>${c[b[0]]}</b></span>`).join('');
+  const rowHtml = r => `<tr>
+    <td class="font-semibold">${escapeHtml(partyLabel(r.p))}<div class="text-[10px] font-mono text-cyan-400">${escapeHtml(r.p.partyId)}</div></td>
+    <td>${escapeHtml(r.p.city || '')}</td><td>${escapeHtml(allottedList(r.p).join(', ') || '—')}</td>
+    <td>${r.a ? `${fmtDateIN(r.a.date)}<div class="text-[10px] text-slate-400">${escapeHtml(r.a.type)} · ${escapeHtml(r.a.by || '')}</div>` : '<span class="text-rose-400">Never</span>'}</td>
+    <td class="font-bold ${r.days === null || r.days > 90 ? 'text-rose-400' : r.days > 60 ? 'text-amber-400' : 'text-emerald-400'}">${r.days === null ? '—' : r.days}</td>
+    <td class="text-right whitespace-nowrap">${r.p.mobile ? `<button type="button" onclick="waOpen(${jsArg(r.p.mobile)}, ${jsArg('Namaste ' + partyLabel(r.p) + ' ji,\n')})" class="btn !h-7 !px-2 text-[11px]">WhatsApp</button>` : ''}
+      ${canAccess('tour-plan', 'create') ? `<button type="button" onclick="navigate('tour-plan')" class="btn !h-7 !px-2 text-[11px]">Plan visit</button>` : ''}</td></tr>`;
+  let body = '', shownRows = 0;
+  const LIMIT = 1500;
+  if (f.group) {
+    const groups = new Map();
+    rows.forEach(r => {
+      const names = allottedList(r.p).filter(n => !f.person || normStrict(n) === normStrict(f.person));
+      (names.length ? names : ['— Not allotted —']).forEach(n => { if (!groups.has(n)) groups.set(n, []); groups.get(n).push(r); });
+    });
+    [...groups.entries()].sort((a, b) => a[0] === '— Not allotted —' ? 1 : b[0] === '— Not allotted —' ? -1 : a[0].localeCompare(b[0])).forEach(([n, list]) => {
+      const open = state.ageOpen && state.ageOpen[n];
+      body += `<tr class="ag-group" onclick="state.ageOpen = state.ageOpen || {}; state.ageOpen[${jsArg(n)}] = !state.ageOpen[${jsArg(n)}]; renderCurrentModule();"><td colspan="6">
+        <div class="flex flex-wrap items-center gap-1.5"><b class="mr-1">${open ? '▾' : '▸'} ${escapeHtml(n)}</b><span class="ag-pill">Total: <b>${list.length}</b></span>${bucketCells(cnt(list))}</div></td></tr>`;
+      if (open && shownRows < LIMIT) { const part = list.slice(0, LIMIT - shownRows); shownRows += part.length; body += part.map(rowHtml).join(''); }
+    });
+  } else { const part = rows.slice(0, LIMIT); shownRows = part.length; body = part.map(rowHtml).join(''); }
+  const tc = cnt(rows);
+  el.innerHTML = `<div class="space-y-3">
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-2">${AGE_BUCKETS.map(b => { const n = base.filter(r => r.b === b[0]).length; return `<button type="button" onclick="${set('bucket', jsArg(f.bucket === b[0] ? '' : b[0]))}" class="glass-card rounded-xl p-3 text-left ${f.bucket === b[0] ? 'ring-2 ring-cyan-400' : ''}">
+      <div class="text-[11px] text-slate-400">${b[1]}</div><div class="text-xl font-extrabold ${b[0] === '90+' || b[0] === 'never' ? 'text-rose-400' : b[0] === '61-90' ? 'text-amber-400' : ''}">${n.toLocaleString('en-IN')}</div></button>`; }).join('')}</div>
+    <div class="glass-card rounded-2xl p-3 sm:p-4 space-y-3">
+      <div class="flex flex-wrap items-end gap-2">
+        <div><label class="field-label">Search</label><input type="text" class="input-dark !h-8 text-xs" value="${escapeHtml(f.q)}" placeholder="Party / ID / ERP ID" onchange="state.ageFilter.q=this.value; renderCurrentModule();" /></div>
+        ${many ? `<div><label class="field-label">Salesperson</label><select class="input-dark !h-8 text-xs" onchange="state.ageFilter.person=this.value; renderCurrentModule();"><option value="">All</option>${visibleTeam().map(s => `<option ${f.person === s.fullName ? 'selected' : ''}>${escapeHtml(s.fullName)}</option>`).join('')}</select></div>` : ''}
+        <div><label class="field-label">State</label><select class="input-dark !h-8 text-xs" onchange="state.ageFilter.st=this.value; state.ageFilter.city=''; renderCurrentModule();"><option value="">All</option>${states.map(s => `<option ${f.st === s ? 'selected' : ''}>${escapeHtml(s)}</option>`).join('')}</select></div>
+        <div><label class="field-label">City</label><select class="input-dark !h-8 text-xs" onchange="state.ageFilter.city=this.value; renderCurrentModule();"><option value="">All</option>${cities.map(c => `<option ${f.city === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}</select></div>
+        <div><label class="field-label">Days</label><select class="input-dark !h-8 text-xs" onchange="state.ageFilter.bucket=this.value; renderCurrentModule();"><option value="">All</option>${AGE_BUCKETS.map(b => `<option value="${b[0]}" ${f.bucket === b[0] ? 'selected' : ''}>${b[1]}</option>`).join('')}</select></div>
+        <label class="fs-mini !h-8 cursor-pointer"><input type="checkbox" ${f.group ? 'checked' : ''} onchange="state.ageFilter.group=this.checked; renderCurrentModule();" /> Group by salesperson</label>
+        <button type="button" class="btn !h-8 text-[11px]" onclick="state.ageFilter={ bucket: '', person: '', city: '', q: '', st: '', group: true }; renderCurrentModule();">Clear</button>
+        <div class="ml-auto">${renderExportBar('ageing', 'Party Ageing')}</div>
       </div>
-      <div class="overflow-x-auto"><table class="w-full text-xs text-left">
-        <thead><tr class="text-[10px] uppercase text-slate-400 border-b border-slate-800"><th class="py-2 pr-3">Party</th><th class="py-2 pr-3">City</th><th class="py-2 pr-3">Salesperson</th><th class="py-2 pr-3">Last contact</th><th class="py-2 pr-3">Days</th><th></th></tr></thead>
-        <tbody>${rows.slice(0, 500).map(r => `<tr class="border-b border-slate-800/60">
-          <td class="py-2 pr-3 font-semibold">${escapeHtml(partyLabel(r.p))}<div class="text-[10px] font-mono text-cyan-400">${escapeHtml(r.p.partyId)}</div></td>
-          <td class="py-2 pr-3">${escapeHtml(r.p.city || '')}</td><td class="py-2 pr-3">${escapeHtml(allottedList(r.p).join(', ') || '—')}</td>
-          <td class="py-2 pr-3">${r.a ? `${fmtDateIN(r.a.date)}<div class="text-[10px] text-slate-400">${escapeHtml(r.a.type)} · ${escapeHtml(r.a.by || '')}</div>` : '<span class="text-rose-400">Never</span>'}</td>
-          <td class="py-2 pr-3 font-bold ${r.days === null || r.days > 90 ? 'text-rose-400' : r.days > 60 ? 'text-amber-400' : 'text-emerald-400'}">${r.days === null ? '—' : r.days}</td>
-          <td class="py-2 text-right whitespace-nowrap">${r.p.mobile ? `<button type="button" onclick="waOpen(${jsArg(r.p.mobile)}, ${jsArg('Namaste ' + partyLabel(r.p) + ' ji,\n')})" class="btn !h-7 !px-2 text-[11px]">WhatsApp</button>` : ''}
-            ${canAccess('tour-plan', 'create') ? `<button type="button" onclick="navigate('tour-plan')" class="btn !h-7 !px-2 text-[11px]">Plan visit</button>` : ''}</td>
-        </tr>`).join('') || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No parties.</td></tr>`}</tbody>
+      <div class="ag-wrap"><table class="w-full text-xs text-left ag-table">
+        <thead><tr><th>Party</th><th>City</th><th>Salesperson</th><th>Last contact</th><th>Days</th><th></th></tr></thead>
+        <tbody>${body || `<tr><td colspan="6" class="py-6 text-center text-slate-400">No parties.</td></tr>`}</tbody>
+        <tfoot><tr><td colspan="6"><div class="flex flex-wrap items-center gap-1.5"><b class="mr-1">Total</b><span class="ag-pill">Parties: <b>${rows.length.toLocaleString('en-IN')}</b></span>${bucketCells(tc)}</div></td></tr></tfoot>
       </table></div>
-      ${rows.length > 500 ? `<div class="text-[11px] text-slate-400">Showing 500 of ${rows.length}. Export for the full list.</div>` : ''}
+      ${f.group ? '<div class="text-[11px] text-slate-500">Tap a salesperson to open the list. A party with two salespersons is counted under each of them; the Total counts it once.</div>' : ''}
+      ${shownRows >= LIMIT ? `<div class="text-[11px] text-slate-400">Showing ${LIMIT} rows. Export for the full list.</div>` : ''}
     </div>
   </div>`;
 }
@@ -18861,6 +19473,7 @@ function historyRows() {
 // ---------------- Follow-up reminders ----------------
 function notifyUser(title, body, moduleId) {
   showToast(`🔔 ${title}: ${body}`, 'info', 9000);
+  try { sfx('notify'); } catch (e) { /* ignore */ }
   if (window.AndroidBridge && AndroidBridge.notify) { try { AndroidBridge.notify(title, body); return; } catch (e) { /* fall back */ } }
   if ('Notification' in window) {
     if (Notification.permission === 'granted') {
@@ -21931,6 +22544,10 @@ enhanceAllFormsLayout = function(root, modId) {
 
   window.takeId = function(kind) {
     const prefix = getPrefixForKind(kind);
+    // v11.52: on a Cloud server the server gives the number (in order, no clash between phones); this phone only
+    // gives a temporary one. (Before, every phone counted "highest number on this phone + 1", so two phones
+    // could make the same number and the server had to change one of them.)
+    if (typeof isCloud === 'function' && isCloud() && typeof SERVER_NUMBERED !== 'undefined' && SERVER_NUMBERED[kind]) return prefix + tempSuffix();
     const { usedSet, maxNum, persisted } = collectExistingIdsAndMax(kind);
     const seqKey = (typeof ID_SEQ_KEY !== 'undefined') ? ID_SEQ_KEY[kind] : null;
 
@@ -21978,6 +22595,7 @@ enhanceAllFormsLayout = function(root, modId) {
 
   window.peekId = function(kind) {
     const prefix = getPrefixForKind(kind);
+    if (typeof isCloud === 'function' && isCloud() && typeof SERVER_NUMBERED !== 'undefined' && SERVER_NUMBERED[kind]) return prefix + '(auto)';
     const { usedSet, maxNum } = collectExistingIdsAndMax(kind);
     if (typeof state !== 'undefined' && state.idPool && Array.isArray(state.idPool[kind])) {
       for (const candidate of state.idPool[kind]) {
@@ -22710,30 +23328,52 @@ enhanceAllFormsLayout = function(root, modId) {
 // formSettings.appLook, which goes to the Cloud server with the other settings.
 // ============================================================================
 (function adminLookSync() {
+  // v11.52: everything Admin sets for the look and the app goes to the server — the same on the web app,
+  // Android, Windows and iPhone, and on Admin's own other devices too. Sound / vibration / zoom stay per phone.
+  const UIS_SHARED = ['motion', 'scroll', 'shrink', 'count'];
   function snap() {
+    let uis = {}; try { const u = JSON.parse(localStorage.getItem('ambika_uis') || '{}'); UIS_SHARED.forEach(k => { if (k in u) uis[k] = u[k]; }); } catch (_) {}
+    const sc = state.tourStopCfg || {}, al = Object.assign({}, state.tourAlarmCfg || {}); delete al.checkedIds;
     return { theme: state.ambikaTheme || '', mode: state.theme || 'dark', glass: !!state.transparentGlassMenu,
-      nav: localStorage.getItem('ambika_navlook') || '', login: localStorage.getItem('ambika_login_look') || '', wa: localStorage.getItem('ambika_wa_look') || '' };
+      nav: localStorage.getItem('ambika_navlook') || '', login: localStorage.getItem('ambika_login_look') || '', wa: localStorage.getItem('ambika_wa_look') || '',
+      uis: JSON.stringify(uis), waReplies: localStorage.getItem('ambika_wa_replies') || '',
+      stop: JSON.stringify({ enabled: sc.enabled, minStopMins: sc.minStopMins, radiusMeters: sc.radiusMeters }), alarm: JSON.stringify(al) };
   }
+  const bare = o => { const c = Object.assign({}, o || {}); delete c.at; return JSON.stringify(c); };
   let pushT = null, applying = false;
-  function adminChanged() {
+  function adminChanged(force) {
     if (applying || !state.session || !isAdmin()) return;
     const s = snap();
-    if (JSON.stringify(s) === JSON.stringify((state.formSettings || {}).appLook || {})) return;
+    if (force !== true && bare(s) === bare((state.formSettings || {}).appLook)) return;
+    s.at = Date.now();
+    try { localStorage.setItem('ambika_look_at', String(s.at)); } catch (_) {}
     state.formSettings.appLook = s;
     saveState();
     clearTimeout(pushT);
     if (isCloud() && typeof pushSettingsToServer === 'function') pushT = setTimeout(() => pushSettingsToServer(), 1500);
   }
+  window.lookChanged = adminChanged;
+  window.lookPushNow = function () {
+    if (!isAdmin()) return;
+    adminChanged(true);
+    showToast(isCloud() ? 'This look and these settings are sent — every phone, computer and the web app get them at their next sync.' : 'Saved. Connect the Cloud server to send it to other devices.', 'success', 6000);
+  };
   window.applyAdminLook = function () {
-    if (!state.session || isAdmin()) return;
+    if (!state.session) return;
     const s = (state.formSettings || {}).appLook;
     if (!s) return;
+    // Admin's own device: take the server copy only when it is newer than what this device last set.
+    if (isAdmin() && !(Number(s.at) > Number(localStorage.getItem('ambika_look_at') || 0))) return;
     const key = JSON.stringify(s);
     if (window.__lookApplied === key) return;
     window.__lookApplied = key;
     applying = true;
     try {
-      [['nav', 'ambika_navlook'], ['login', 'ambika_login_look'], ['wa', 'ambika_wa_look']].forEach(([k, ls]) => { if (s[k]) localStorage.setItem(ls, s[k]); else localStorage.removeItem(ls); });
+      if (s.at) try { localStorage.setItem('ambika_look_at', String(s.at)); } catch (_) {}
+      [['nav', 'ambika_navlook'], ['login', 'ambika_login_look'], ['wa', 'ambika_wa_look'], ['waReplies', 'ambika_wa_replies']].forEach(([k, ls]) => { if (!(k in s)) return; if (s[k]) localStorage.setItem(ls, s[k]); else localStorage.removeItem(ls); });
+      if (s.uis) try { const mine = JSON.parse(localStorage.getItem('ambika_uis') || '{}'); localStorage.setItem('ambika_uis', JSON.stringify(Object.assign(mine, JSON.parse(s.uis)))); if (typeof uisApply === 'function') uisApply(); } catch (_) {}
+      if (s.stop) try { const v = JSON.parse(s.stop); if (v && v.minStopMins) { state.tourStopCfg = Object.assign(state.tourStopCfg || {}, v); localStorage.setItem('ambika_tour_stop_cfg_v1', JSON.stringify(state.tourStopCfg)); } } catch (_) {}
+      if (s.alarm) try { const v = JSON.parse(s.alarm); if (v && v.alarmTime) state.tourAlarmCfg = Object.assign(state.tourAlarmCfg || {}, v, { checkedIds: (state.tourAlarmCfg || {}).checkedIds || {} }); } catch (_) {}
       try { state.navLook = s.nav ? JSON.parse(s.nav) : undefined; } catch (_) {}
       if (s.mode && s.mode !== state.theme && typeof applyTheme === 'function') applyTheme(s.mode);
       if (s.theme && typeof window.applyAmbikaTheme === 'function') window.applyAmbikaTheme(s.theme, s.glass);
@@ -22758,7 +23398,7 @@ enhanceAllFormsLayout = function(root, modId) {
   }
   function hook() {
     ['applyAmbikaTheme', 'setAmbikaMode', 'toggleTransparentGlassMenu', 'toggleTheme'].forEach(wrap);
-    ['setNavLook', 'setLoginLook', 'waSetLook'].forEach(n => {
+    ['setNavLook', 'setLoginLook', 'waSetLook', 'uisSet', 'uisApplyLogin', 'waSaveReply', 'waDelReply', 'saveTourStopConfig', 'toggleTourStopTracking', 'saveTourAlarmConfig'].forEach(n => {
       const f = window[n]; if (typeof f !== 'function' || f.__lookAfter) return;
       const w = function () { const r = f.apply(this, arguments); adminChanged(); return r; };
       w.__lookAfter = true; window[n] = w;
